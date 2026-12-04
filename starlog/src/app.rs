@@ -981,126 +981,131 @@ impl StarlogApp {
         let mut close: Option<bool> = None; // Some(true) = save, Some(false) = cancel
 
         egui::Modal::new(egui::Id::unique("sighting_form")).show(ctx, |ui| {
-            ui.set_width(540.0);
-            let title = if form.editing.is_some() {
-                "Edit sighting"
-            } else {
-                "Log a sighting"
-            };
-            ui.label(RichText::new(title).size(22.0).color(TEXT_BRIGHT));
-            ui.label(RichText::new(&star_name).color(ACCENT));
-            ui.add_space(10.0);
+            // Scroll if the form (with lots of photos) is taller than the window.
+            let max_h = (ctx.content_rect().height() - 80.0).max(200.0);
+            egui::ScrollArea::vertical().max_height(max_h).show(ui, |ui| {
+                ui.set_width(540.0);
+                let title = if form.editing.is_some() {
+                    "Edit sighting"
+                } else {
+                    "Log a sighting"
+                };
+                ui.label(RichText::new(title).size(22.0).color(TEXT_BRIGHT));
+                ui.label(RichText::new(&star_name).color(ACCENT));
+                ui.add_space(10.0);
 
-            egui::Grid::new("sighting_grid")
-                .num_columns(2)
-                .spacing(vec2(12.0, 10.0))
-                .show(ui, |ui| {
-                    ui.label(RichText::new("When").color(TEXT_DIM));
-                    ui.horizontal(|ui| {
-                        ui.add(
-                            egui::TextEdit::singleline(&mut form.date)
-                                .desired_width(110.0)
-                                .hint_text("YYYY-MM-DD"),
-                        );
-                        ui.add(
-                            egui::TextEdit::singleline(&mut form.time)
-                                .desired_width(60.0)
-                                .hint_text("HH:MM"),
-                        );
-                        if ui.small_button("Now").clicked() {
-                            let now = Local::now().naive_local();
-                            form.date = now.format("%Y-%m-%d").to_string();
-                            form.time = now.format("%H:%M").to_string();
-                        }
-                    });
-                    ui.end_row();
-
-                    ui.label(RichText::new("Where").color(TEXT_DIM));
-                    ui.add(
-                        egui::TextEdit::singleline(&mut form.location)
-                            .hint_text("e.g. back garden, Brecon Beacons")
-                            .desired_width(f32::INFINITY),
-                    );
-                    ui.end_row();
-
-                    ui.label(RichText::new("Seen with").color(TEXT_DIM));
-                    egui::ComboBox::from_id_salt("equipment")
-                        .selected_text(form.equipment.label())
-                        .show_ui(ui, |ui| {
-                            for e in Equipment::ALL {
-                                ui.selectable_value(&mut form.equipment, e, e.label());
-                            }
-                        });
-                    ui.end_row();
-
-                    ui.label(RichText::new("Sky darkness").color(TEXT_DIM));
-                    ui.vertical(|ui| {
-                        ui.checkbox(&mut form.record_bortle, "Record Bortle class");
-                        if form.record_bortle {
-                            ui.add(egui::Slider::new(&mut form.bortle, 1..=9));
-                            ui.label(
-                                RichText::new(format!(
-                                    "{}  (1 = darkest, 9 = inner city)",
-                                    bortle_label(form.bortle)
-                                ))
-                                .size(11.0)
-                                .color(TEXT_DIM),
+                egui::Grid::new("sighting_grid")
+                    .num_columns(2)
+                    .spacing(vec2(12.0, 10.0))
+                    .show(ui, |ui| {
+                        ui.label(RichText::new("When").color(TEXT_DIM));
+                        ui.horizontal(|ui| {
+                            ui.add(
+                                egui::TextEdit::singleline(&mut form.date)
+                                    .desired_width(110.0)
+                                    .hint_text("YYYY-MM-DD"),
                             );
-                        }
-                    });
-                    ui.end_row();
-                });
-
-            ui.add_space(8.0);
-            ui.label(RichText::new("Notes").color(TEXT_DIM));
-            ui.add(
-                egui::TextEdit::multiline(&mut form.description)
-                    .hint_text("What did it look like? Colour, twinkling, what was nearby, the weather...")
-                    .desired_rows(4)
-                    .desired_width(f32::INFINITY),
-            );
-
-            ui.add_space(8.0);
-            ui.label(RichText::new("Photos").color(TEXT_DIM));
-            if !form.images.is_empty() {
-                let mut remove = None;
-                ui.horizontal_wrapped(|ui| {
-                    for (i, name) in form.images.iter().enumerate() {
-                        ui.vertical(|ui| {
-                            thumbnail(ui, &file_uri(&self.store.thumb_path(name)), vec2(96.0, 64.0));
-                            if ui.small_button("Remove").clicked() {
-                                remove = Some(i);
+                            ui.add(
+                                egui::TextEdit::singleline(&mut form.time)
+                                    .desired_width(60.0)
+                                    .hint_text("HH:MM"),
+                            );
+                            if ui.small_button("Now").clicked() {
+                                let now = Local::now().naive_local();
+                                form.date = now.format("%Y-%m-%d").to_string();
+                                form.time = now.format("%H:%M").to_string();
                             }
                         });
+                        ui.end_row();
+
+                        ui.label(RichText::new("Where").color(TEXT_DIM));
+                        ui.add(
+                            egui::TextEdit::singleline(&mut form.location)
+                                .hint_text("e.g. back garden, Brecon Beacons")
+                                .desired_width(f32::INFINITY),
+                        );
+                        ui.end_row();
+
+                        ui.label(RichText::new("Seen with").color(TEXT_DIM));
+                        egui::ComboBox::from_id_salt("equipment")
+                            .selected_text(form.equipment.label())
+                            .show_ui(ui, |ui| {
+                                for e in Equipment::ALL {
+                                    ui.selectable_value(&mut form.equipment, e, e.label());
+                                }
+                            });
+                        ui.end_row();
+
+                        ui.label(RichText::new("Sky darkness").color(TEXT_DIM));
+                        ui.vertical(|ui| {
+                            ui.checkbox(&mut form.record_bortle, "Record Bortle class");
+                            if form.record_bortle {
+                                ui.add(egui::Slider::new(&mut form.bortle, 1..=9));
+                                ui.label(
+                                    RichText::new(format!(
+                                        "{}  (1 = darkest, 9 = inner city)",
+                                        bortle_label(form.bortle)
+                                    ))
+                                    .size(11.0)
+                                    .color(TEXT_DIM),
+                                );
+                            }
+                        });
+                        ui.end_row();
+                    });
+
+                ui.add_space(8.0);
+                ui.label(RichText::new("Notes").color(TEXT_DIM));
+                ui.add(
+                    egui::TextEdit::multiline(&mut form.description)
+                        .hint_text(
+                            "What did it look like? Colour, twinkling, what was nearby, the weather...",
+                        )
+                        .desired_rows(4)
+                        .desired_width(f32::INFINITY),
+                );
+
+                ui.add_space(8.0);
+                ui.label(RichText::new("Photos").color(TEXT_DIM));
+                if !form.images.is_empty() {
+                    let mut remove = None;
+                    ui.horizontal_wrapped(|ui| {
+                        for (i, name) in form.images.iter().enumerate() {
+                            ui.vertical(|ui| {
+                                thumbnail(ui, &file_uri(&self.store.thumb_path(name)), vec2(96.0, 64.0));
+                                if ui.small_button("Remove").clicked() {
+                                    remove = Some(i);
+                                }
+                            });
+                        }
+                    });
+                    if let Some(i) = remove {
+                        let name = form.images.remove(i);
+                        form.removed.push(name);
+                    }
+                }
+                ui.horizontal(|ui| {
+                    if ui.button("Add photos…").clicked() {
+                        pick_files = true;
+                    }
+                    ui.label(
+                        RichText::new("or drop files on the window")
+                            .size(11.0)
+                            .color(TEXT_DIM),
+                    );
+                });
+                ui.horizontal(|ui| {
+                    ui.add(
+                        egui::TextEdit::singleline(&mut form.path_input)
+                            .hint_text("…or paste a file path")
+                            .desired_width(400.0),
+                    );
+                    if ui.button("Add").clicked() && !form.path_input.trim().is_empty() {
+                        add_path = Some(PathBuf::from(form.path_input.trim().trim_matches('"')));
+                        form.path_input.clear();
                     }
                 });
-                if let Some(i) = remove {
-                    let name = form.images.remove(i);
-                    form.removed.push(name);
-                }
-            }
-            ui.horizontal(|ui| {
-                if ui.button("Add photos…").clicked() {
-                    pick_files = true;
-                }
-                ui.label(
-                    RichText::new("or drop files on the window")
-                        .size(11.0)
-                        .color(TEXT_DIM),
-                );
             });
-            ui.horizontal(|ui| {
-                ui.add(
-                    egui::TextEdit::singleline(&mut form.path_input)
-                        .hint_text("…or paste a file path")
-                        .desired_width(400.0),
-                );
-                if ui.button("Add").clicked() && !form.path_input.trim().is_empty() {
-                    add_path = Some(PathBuf::from(form.path_input.trim().trim_matches('"')));
-                    form.path_input.clear();
-                }
-            });
-
             if let Some(err) = &form.error {
                 ui.add_space(6.0);
                 ui.label(RichText::new(err).color(DANGER));
@@ -1922,6 +1927,18 @@ mod ui_tests {
         );
         assert!(h.query_by_label("Achievement unlocked: First Light").is_some());
         assert!(h.query_by_label("Achievement unlocked: Dog Star").is_some());
+    }
+
+    #[test]
+    fn buttons_inside_the_scrolling_dialog_work() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut h = app(dir.path());
+        open_star(&mut h, "Vega");
+        click(&mut h, "+  LOG SIGHTING");
+        h.state_mut().sighting_form.as_mut().unwrap().date = "2000-01-01".into();
+        h.run_steps(3);
+        click(&mut h, "Now");
+        assert_ne!(h.state().sighting_form.as_ref().unwrap().date, "2000-01-01");
     }
 
     #[test]
