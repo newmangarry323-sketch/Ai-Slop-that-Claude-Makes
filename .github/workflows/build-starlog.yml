@@ -1,0 +1,82 @@
+name: Build Starlog
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'main'
+      - 'claude/**'
+    paths:
+      - 'starlog/**'
+      - '.github/workflows/build-starlog.yml'
+      # Screenshots come out of this workflow; committing them needs no rebuild.
+      - '!starlog/docs/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: starlog-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test and build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            bin: starlog.exe
+          - os: ubuntu-24.04
+            bin: starlog
+          - os: macos-latest
+            bin: starlog
+    defaults:
+      run:
+        working-directory: starlog
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Update Rust
+        run: rustup update stable && rustup default stable
+
+      - name: Unit and UI tests
+        run: cargo test --locked
+
+      - name: Release build
+        run: cargo build --release --locked
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: starlog-${{ runner.os }}
+          path: starlog/target/release/${{ matrix.bin }}
+          if-no-files-found: error
+
+  screenshots:
+    name: Screenshots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: starlog
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Update Rust
+        run: rustup update stable && rustup default stable
+
+      # No GPU on the runner, so render with Mesa's software Vulkan driver (lavapipe).
+      - name: Install software Vulkan
+        run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
+
+      - name: Render screenshots
+        run: cargo test --locked --features screenshots screenshots -- --nocapture
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: starlog-screenshots
+          path: starlog/target/screenshots/*.png
+          if-no-files-found: error

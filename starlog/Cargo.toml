@@ -1,0 +1,30 @@
+[package]
+name = "starlog"
+version = "0.1.0"
+edition = "2024"
+description = "Log the stars you see in the night sky, with photos and notes. Dark, Steam-style library UI."
+license = "MIT"
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+egui = "0.38"
+egui_extras = { version = "0.38", features = ["image", "file"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+rfd = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", features = ["serde"] }
+directories = "6"
+
+[dev-dependencies]
+tempfile = "3"
+egui_kittest = { version = "0.38", features = ["eframe"] }
+
+[profile.release]
+opt-level = 3
+strip = true
+
+[features]
+# Renders screenshots of the app to target/screenshots (needs a GPU or a software
+# Vulkan driver such as Mesa's lavapipe): cargo test --features screenshots screenshots
+screenshots = ["egui_kittest/wgpu", "egui_kittest/snapshot"]
