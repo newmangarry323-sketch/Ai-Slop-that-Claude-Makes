@@ -249,7 +249,10 @@ fn screenshots() {
     shoot(&mut h, "04-unseen-star");
 
     click(&mut h, "ACHIEVEMENTS");
+    // Taller, so the locked achievements with progress bars are in the picture too.
+    h.set_size(vec2(1280.0, 1180.0));
     shoot(&mut h, "05-achievements");
+    h.set_size(vec2(1280.0, 800.0));
 
     click(&mut h, "JOURNAL");
     shoot(&mut h, "06-journal");

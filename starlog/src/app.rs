@@ -946,18 +946,24 @@ impl StarlogApp {
                                                 );
                                             }
                                             None => {
-                                                ui.vertical(|ui| {
-                                                    ui.set_width(170.0);
-                                                    ui.label(
-                                                        RichText::new(format!(
-                                                            "{} / {}",
-                                                            p.current, p.target
-                                                        ))
-                                                        .size(12.0)
-                                                        .color(TEXT_DIM),
-                                                    );
-                                                    progress_bar(ui, 170.0, p.fraction());
-                                                });
+                                                // A fixed-size box so the column hugs the right edge.
+                                                let size = vec2(170.0, 34.0);
+                                                ui.allocate_ui_with_layout(
+                                                    size,
+                                                    Layout::top_down(Align::Min),
+                                                    |ui| {
+                                                        ui.set_width(170.0);
+                                                        ui.label(
+                                                            RichText::new(format!(
+                                                                "{} / {}",
+                                                                p.current, p.target
+                                                            ))
+                                                            .size(12.0)
+                                                            .color(TEXT_DIM),
+                                                        );
+                                                        progress_bar(ui, 170.0, p.fraction());
+                                                    },
+                                                );
                                             }
                                         }
                                     });
