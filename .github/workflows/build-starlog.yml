@@ -58,6 +58,8 @@ jobs:
   screenshots:
     name: Screenshots
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     timeout-minutes: 40
     defaults:
       run:
@@ -80,3 +82,21 @@ jobs:
           name: starlog-screenshots
           path: starlog/target/screenshots/*.png
           if-no-files-found: error
+
+      # Keep the README's screenshots current on work branches. Pushes made with the
+      # workflow's own token don't start new workflow runs, so this can't loop.
+      - name: Commit the screenshots
+        if: github.event_name == 'push' && startsWith(github.ref_name, 'claude/')
+        run: |
+          mkdir -p docs/screenshots
+          cp target/screenshots/*.png docs/screenshots/
+          git add docs/screenshots
+          if git diff --cached --quiet; then
+            echo "screenshots unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Starlog: update screenshots from CI"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"

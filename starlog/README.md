@@ -6,7 +6,16 @@ with, how dark the sky was, your notes, and any photos. The look borrows from th
 Steam desktop client: your stars sit in a library like games, there's one big green
 button, and there are achievements.
 
-<!-- screenshots -->
+![A star's page: banner, green LOG SIGHTING button, and the sightings list](docs/screenshots/02-star-page.png)
+
+| Library home | Logging a sighting |
+|---|---|
+| ![Library home with recent sightings](docs/screenshots/01-library-home.png) | ![The log-a-sighting dialog](docs/screenshots/03-log-sighting.png) |
+| **Achievements** | **Journal** |
+| ![Achievements page](docs/screenshots/05-achievements.png) | ![Journal grouped by night](docs/screenshots/06-journal.png) |
+
+*Screenshots are rendered by CI from a demo log. Its "photos" are generated
+images, not real astrophotography.*
 
 ## Features
 
