@@ -116,7 +116,7 @@ how the code gets along with Rust's borrowing rules.
 cargo test
 ```
 
-There are 27 tests. The model and achievement tests check saving and reloading,
+There are 28 tests. The model and achievement tests check saving and reloading,
 recovering from a corrupt file, photo import and clean-up, and achievement rules.
 The UI tests in `app.rs` use [egui_kittest](https://docs.rs/egui_kittest) to run the
 real interface without a window: they find buttons by name, click them, and check

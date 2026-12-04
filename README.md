@@ -133,4 +133,28 @@ Studio yet, so check the Output window on the first run.
 
 
 
+## Starlog (star-sighting log, Rust)
+
+A desktop app for logging the stars you see in the night sky, styled after the Steam
+client: your stars sit in a library like games, there's a green **LOG SIGHTING**
+button, and there are achievements.
+
+* a library of 52 bright named stars grouped by constellation, with search, and the
+  ones you haven't seen greyed out; add your own with **+**
+* each sighting records time, place, naked eye / binoculars / telescope / camera, sky
+  darkness (Bortle class), notes and photos
+* a journal of every sighting by night, and 13 achievements such as Orion's Belt
+  and the Big Dipper
+
+**Run:** install Rust from <https://rustup.rs>, then `cargo run --release` in
+[`starlog/`](starlog/). Windows, Linux and macOS builds come out of the
+"Build Starlog" workflow on the Actions tab.
+
+![Starlog star page](starlog/docs/screenshots/02-star-page.png)
+
+Everything is in [`starlog/`](starlog/), with a guide to how the code works and
+things to try changing.
+
+
+
 # IF YOU HAVE ISSUES WITH MY STUFF AND STUFF DONT WORK DM ME ON DISCORD @LXKAHFU I'LL FIX!
