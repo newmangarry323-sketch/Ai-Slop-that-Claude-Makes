@@ -1,0 +1,438 @@
+/* =====================================================================
+   Liquid Glass demo, styled after the iOS 27 refinements.
+   The glass recipe is in the "GLASS MATERIAL" section; the rest is layout.
+   ===================================================================== */
+
+:root {
+  /* 0 = clear, 1 = tinted. glass.js sets this from the slider. */
+  --intensity: 0.2;
+
+  /* Derived glass values. Everything scales with --intensity. */
+  --tint: calc(0.06 + var(--intensity) * 0.66);   /* how much colour the glass adds */
+  --blur: calc(1.5px + var(--intensity) * 12px);  /* frost: low when clear */
+  --sat: calc(1.7 - var(--intensity) * 0.45);     /* boost colour behind clear glass */
+
+  /* Light appearance */
+  --glass-rgb: 255, 255, 255;
+  --bg-rgb: 242, 242, 247;
+  --screen-bg: #f2f2f7;
+  --label: #0b0b0f;
+  --label-2: rgba(60, 60, 67, 0.66);
+  --edge-dark: rgba(0, 0, 0, 0.22);   /* the darkened outer edge */
+  --spec: 0.95;                        /* specular rim brightness */
+  --accent: #0a84ff;
+
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+  --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+  /* Phone geometry. The bars sit --gap from the screen edge; their radius is
+     --screen-radius minus --gap, so the curves share a centre (concentric). */
+  --screen-radius: 55px;
+  --gap: 23px;
+  --top-inset: 54px;
+  --edge: 0;  /* scroll edge visibility, 0..1, set by glass.js */
+  --clearness: max(0, 1 - var(--intensity) / 0.4);  /* 1 at fully clear, 0 from 40% up */
+}
+
+:root[data-theme="dark"] {
+  /* Dark glass is a light grey, not near-black, so it still reads as glass. */
+  --glass-rgb: 112, 112, 122;
+  --bg-rgb: 0, 0, 0;
+  --screen-bg: #000;
+  --label: #fff;
+  --label-2: rgba(235, 235, 245, 0.78);
+  --edge-dark: rgba(0, 0, 0, 0.55);
+  --spec: 0.75;
+  --accent: #409cff;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; height: 100%; }
+
+body {
+  font-family: var(--font);
+  color: var(--label);
+  background: #c9d2e6;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+:root[data-theme="dark"] body { background: #111318; }
+
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9;
+      stroke-linecap: round; stroke-linejoin: round; }
+
+.filter-store { position: absolute; width: 0; height: 0; pointer-events: none; }
+
+/* ---------- Wallpaper (behind the panel) ---------- */
+.wallpaper { position: fixed; inset: 0; overflow: hidden; z-index: 0; }
+.wallpaper i {
+  position: absolute; width: 46vmax; height: 46vmax; border-radius: 50%;
+  filter: blur(40px); opacity: 0.85; animation: drift 22s ease-in-out infinite alternate;
+}
+.wallpaper i:nth-child(1) { background: #ff8a3d; left: -10vmax; top: -12vmax; }
+.wallpaper i:nth-child(2) { background: #6a5cff; right: -12vmax; top: 10vh; animation-delay: -6s; }
+.wallpaper i:nth-child(3) { background: #19c3a6; left: 20vw; bottom: -18vmax; animation-delay: -11s; }
+.wallpaper i:nth-child(4) { background: #ff4f8b; right: 10vw; bottom: -10vmax; width: 30vmax; height: 30vmax; animation-delay: -3s; }
+:root[data-theme="dark"] .wallpaper i { opacity: 0.55; }
+@keyframes drift { to { transform: translate(6vmax, 4vmax) scale(1.12); } }
+
+/* ---------- Page layout ---------- */
+.stage {
+  position: relative; z-index: 1;
+  height: 100%;
+  display: flex; align-items: center; justify-content: center; gap: 56px;
+  padding: 24px;
+}
+
+/* =====================================================================
+   GLASS MATERIAL
+   Layers, bottom to top:
+   1. backdrop-filter: bends (SVG filter), frosts (blur), boosts colour
+   2. background-color: the tint, from the Clear/Tinted slider
+   3. box-shadow: thin dark outer edge + faint inner darkening
+   4. ::before: bright specular rim (a 1px gradient border)
+   5. ::after: soft highlight that follows the pointer
+   ===================================================================== */
+[data-glass] {
+  --tint-k: 1;                  /* per-element tint multiplier */
+  --glass-filter: blur(0px);    /* replaced by url(#…) once glass.js builds the filter */
+  position: relative;
+  isolation: isolate;
+  color: var(--label);
+  background-color: rgba(var(--glass-rgb), calc(var(--tint) * var(--tint-k)));
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat));
+  backdrop-filter: blur(var(--blur)) saturate(var(--sat));
+  box-shadow:
+    0 0 0 0.5px var(--edge-dark),                 /* defined outer edge */
+    inset 0 0 10px rgba(0, 0, 0, 0.07),           /* darker toward the rim = thickness */
+    inset 0 1px 1px rgba(255, 255, 255, 0.35),
+    0 8px 20px -12px rgba(0, 0, 0, 0.3);          /* small lift only */
+  background-size: 100% 100%;
+  transition: background-color 0.25s, box-shadow 0.25s;
+}
+
+/* Chromium only: add the refraction filter in front of the blur. */
+.refraction-on [data-glass] {
+  backdrop-filter: var(--glass-filter) blur(var(--blur)) saturate(var(--sat));
+}
+.refraction-on .panel {
+  backdrop-filter: var(--glass-filter) blur(max(16px, var(--blur))) saturate(var(--sat));
+}
+
+/* Clear variant over bright media: Apple's HIG suggests a dark dimming layer
+   of 35% opacity behind clear glass when the content under it is bright.
+   It fades out as the slider moves toward Tinted (--clearness), and only
+   applies below 40% (glass.js adds .is-clear), where white labels still read. */
+.dim-clear.is-clear .on-media[data-glass] {
+  --label: #fff;
+  --accent: #64b5ff;
+  background-image: linear-gradient(rgba(0, 0, 0, calc(0.35 * var(--clearness))), rgba(0, 0, 0, calc(0.35 * var(--clearness))));
+}
+
+[data-glass]::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 2;
+  padding: 1.25px; pointer-events: none;
+  background: linear-gradient(var(--rim-angle, 135deg),
+    rgba(255, 255, 255, var(--spec)) 0%,
+    rgba(255, 255, 255, 0.10) 28%,
+    rgba(255, 255, 255, 0) 50%,
+    rgba(255, 255, 255, 0.10) 72%,
+    rgba(255, 255, 255, calc(var(--spec) * 0.75)) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+[data-glass]::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(90% 80% at var(--gx, 30%) var(--gy, 0%),
+    rgba(255, 255, 255, calc(var(--spec) * 0.32)), transparent 60%);
+  mix-blend-mode: overlay;
+}
+
+[data-glass] > * { position: relative; z-index: 3; }
+
+/* Text on glass: a soft halo that grows as the glass gets clearer, for contrast. */
+[data-glass] {
+  text-shadow: 0 0 calc((1 - var(--intensity)) * 7px) rgba(var(--bg-rgb), 0.75);
+}
+
+/* Debug view: paint the displacement map itself on the glass. */
+.show-maps [data-glass],
+.show-maps.dim-clear.is-clear .on-media[data-glass] {
+  background-image: var(--map-url);
+  background-color: transparent;
+}
+
+.capsule { border-radius: 999px; }
+
+/* Touch feedback: glass swells a little, with a springy return. */
+.glass-btn, .search-btn, .glass-group .icon, .tab {
+  transition: transform 0.35s var(--spring);
+}
+.glass-btn:active, .search-btn:active { transform: scale(1.08); }
+.glass-group .icon:active, .tab:active { transform: scale(0.9); }
+
+/* ---------- Phone ---------- */
+.phone {
+  position: relative; flex: none;
+  width: 393px; height: 852px;
+  border-radius: var(--screen-radius);
+  overflow: hidden;
+  background: var(--screen-bg);
+  box-shadow: 0 0 0 11px #0c0c0e, 0 0 0 12.5px #3a3a3f, 0 40px 90px rgba(0, 0, 0, 0.45);
+  transition: background 0.3s;
+}
+
+.status {
+  position: absolute; z-index: 20; top: 0; left: 0; right: 0; height: 54px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 34px 0 46px; font-weight: 600; font-size: 16px; pointer-events: none;
+}
+.island { position: absolute; left: 50%; top: 11px; width: 124px; height: 36px;
+          margin-left: -62px; border-radius: 20px; background: #000; }
+.battery { width: 26px; height: 13px; border-radius: 4px; border: 1.5px solid currentColor;
+           opacity: 0.9; padding: 1.5px; }
+.battery i { display: block; height: 100%; width: 78%; border-radius: 1.5px; background: currentColor; }
+
+/* Scrolling content */
+.screen-scroll {
+  position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden;
+  padding: calc(var(--top-inset) + 58px) 16px 130px;
+  scrollbar-width: none; outline: none;
+}
+.screen-scroll::-webkit-scrollbar { display: none; }
+
+.large-title { font-size: 34px; font-weight: 700; letter-spacing: 0.01em; margin: 0 4px; }
+.subtitle { margin: 2px 4px 16px; color: var(--label-2); font-size: 15px; }
+.section { font-size: 20px; font-weight: 700; margin: 26px 4px 10px; }
+
+.hero {
+  height: 300px; border-radius: 26px; padding: 22px; color: #fff;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  background:
+    radial-gradient(60% 50% at 75% 20%, #ffd36e 0%, transparent 70%),
+    radial-gradient(70% 60% at 20% 30%, #ff6f61 0%, transparent 70%),
+    linear-gradient(180deg, #ff9a5a 0%, #2f80ed 58%, #0b3d91 100%);
+  position: relative; overflow: hidden;
+}
+.hero::after { /* sea lines */
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 45%;
+  background: repeating-linear-gradient(180deg, rgba(255,255,255,0.18) 0 2px, transparent 2px 14px);
+}
+.hero .eyebrow { margin: 0; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; font-size: 13px; opacity: 0.9; position: relative; z-index: 1; }
+.hero h2 { margin: 4px 0 0; font-size: 40px; line-height: 1.02; position: relative; z-index: 1; }
+
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; border-radius: 18px; overflow: hidden; }
+.grid div { aspect-ratio: 1; }
+
+.stripes {
+  height: 150px; border-radius: 22px; display: grid; place-items: center;
+  background: repeating-linear-gradient(90deg, #111 0 10px, #f5f5f5 10px 20px);
+}
+.stripes span { background: #fff; color: #111; padding: 6px 12px; border-radius: 99px; font-weight: 600; font-size: 14px; }
+
+.list { list-style: none; margin: 0 0 18px; padding: 0; border-radius: 18px; overflow: hidden;
+        background: rgba(var(--glass-rgb), 0.0); }
+.list li {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+  background: rgba(127, 127, 127, 0.12); margin-bottom: 1px; font-size: 17px;
+}
+.list b { width: 40px; height: 40px; border-radius: 9px;
+          background: linear-gradient(135deg, hsl(var(--h) 90% 62%), hsl(calc(var(--h) + 50) 80% 45%)); }
+.list span { margin-left: auto; color: var(--label-2); }
+
+/* Scroll edge band: uniform behind the toolbar, fading out downward. */
+.scroll-edge {
+  position: absolute; z-index: 9; top: 0; left: 0; right: 0;
+  height: calc(var(--top-inset) + 92px);
+  pointer-events: none;
+  opacity: var(--edge);
+  background: linear-gradient(rgba(var(--bg-rgb), 0.9), rgba(var(--bg-rgb), 0.72) 55%, rgba(var(--bg-rgb), 0));
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-mask: linear-gradient(#000 58%, transparent);
+  mask: linear-gradient(#000 58%, transparent);
+}
+
+/* Toolbar */
+.toolbar {
+  position: absolute; z-index: 10; left: 16px; right: 16px; top: calc(var(--top-inset) + 4px);
+  height: 46px; display: flex; align-items: center; justify-content: space-between;
+}
+.glass-btn { height: 44px; padding: 0 18px; font-weight: 600; font-size: 16px; }
+.glass-group { display: flex; height: 44px; padding: 0 4px; align-items: center; }
+.glass-group .icon { width: 42px; height: 44px; display: grid; place-items: center; }
+.inline-title { font-weight: 600; font-size: 17px; opacity: 0; transform: translateY(6px);
+                transition: opacity 0.25s, transform 0.25s; }
+.scrolled .inline-title { opacity: 1; transform: none; }
+
+/* Lens */
+.lens {
+  --tint-k: 0.25;
+  position: absolute; z-index: 12; left: 0; top: 0;
+  width: 128px; height: 128px; border-radius: 50%;
+  display: grid; place-items: end center; padding-bottom: 14px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--label-2);
+  cursor: grab; touch-action: none; user-select: none;
+  transform: translate(var(--x, 150px), var(--y, 360px)) scale(var(--s, 1));
+  transition: transform 0.4s var(--spring), background-color 0.25s;
+}
+.lens.dragging { --s: 1.1; cursor: grabbing; transition: background-color 0.25s; }
+
+/* Tab bar + search */
+.tabbar {
+  position: absolute; z-index: 10; left: var(--gap); bottom: var(--gap);
+  width: calc(100% - var(--gap) * 2 - 64px - 10px); height: 64px;
+  display: flex; padding: 4px; gap: 0;
+  transition: width 0.5s var(--spring);
+}
+.tabbar.min { width: 64px; }
+.tab {
+  flex: 1 1 0; min-width: 0; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  font-size: 10.5px; font-weight: 600; border-radius: 999px; color: var(--label);
+  transition: flex-grow 0.5s var(--spring), opacity 0.25s, transform 0.35s var(--spring), color 0.2s;
+}
+.tab svg { flex: none; }
+.tab.is-selected { color: var(--accent); }
+.tabbar.min .tab:not(.is-selected) { flex-grow: 0; opacity: 0; pointer-events: none; }
+.tabbar.min .tab span { display: none; }
+
+/* The selected-tab highlight: a small glass droplet that slides between tabs. */
+.tabbar > .pill {
+  position: absolute; z-index: 2; top: 4px; bottom: 4px; left: 0; width: 0;
+  border-radius: 999px;
+  background: rgba(127, 127, 127, 0.16);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.4);
+  transform: translateX(var(--px, 4px));
+  width: var(--pw, 0px);
+  transition: transform 0.5s var(--spring), width 0.5s var(--spring);
+}
+
+.search-btn {
+  position: absolute; z-index: 10; right: var(--gap); bottom: var(--gap);
+  width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+}
+
+/* ---------- Settings panel ----------
+   Apple's HIG: use the *regular* glass variant for text-heavy things like
+   popovers and sidebars, so it never gets as see-through as the bars. */
+.panel {
+  --tint-k: 1.15;
+  background-color: rgba(var(--glass-rgb), max(0.5, calc(var(--tint) * var(--tint-k))));
+  -webkit-backdrop-filter: blur(max(16px, var(--blur))) saturate(var(--sat));
+  backdrop-filter: blur(max(16px, var(--blur))) saturate(var(--sat));
+  width: 360px; max-height: calc(100% - 20px); overflow: auto;
+  border-radius: 30px; padding: 20px;
+  scrollbar-width: none;
+}
+.panel::-webkit-scrollbar { display: none; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.panel h2 { margin: 0; font-size: 24px; }
+.close { display: none; font-weight: 600; color: var(--accent); padding: 6px 14px; border-radius: 999px;
+         background: rgba(var(--glass-rgb), 0.85); box-shadow: inset 0 0 0 0.5px rgba(127,127,127,0.3); }
+
+.row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 14px; margin-bottom: 8px; border-radius: 16px;
+  background: rgba(var(--glass-rgb), 0.28);
+  box-shadow: inset 0 0 0 0.5px rgba(127, 127, 127, 0.25);
+  font-size: 16px;
+}
+.row.column { flex-direction: column; align-items: stretch; }
+.row-label { display: flex; justify-content: space-between; }
+.row-label output { color: var(--label-2); font-variant-numeric: tabular-nums; }
+.slider-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--label-2); }
+.slider-row input { flex: 1; }
+
+input[type="range"] { -webkit-appearance: none; appearance: none; height: 28px; background: transparent; }
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent) var(--fill, 20%), rgba(127,127,127,0.3) var(--fill, 20%));
+}
+input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(127,127,127,0.3); }
+input[type="range"]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--accent); }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 30px; height: 22px; margin-top: -8px; border-radius: 999px;
+  background: #fff; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.2), 0 3px 8px rgba(0,0,0,0.2);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 30px; height: 22px; border: 0; border-radius: 999px;
+  background: #fff; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.2), 0 3px 8px rgba(0,0,0,0.2);
+}
+
+.segmented { display: flex; padding: 2px; border-radius: 10px; background: rgba(127,127,127,0.2); }
+.segmented input { position: absolute; opacity: 0; pointer-events: none; }
+.segmented span { display: block; padding: 5px 14px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.segmented input:checked + span { background: rgba(var(--glass-rgb), 0.9); box-shadow: 0 1px 4px rgba(0,0,0,0.15); }
+:root[data-theme="dark"] .segmented input:checked + span { background: rgba(120,120,128,0.7); }
+.segmented input:focus-visible + span { outline: 2px solid var(--accent); }
+
+.switch {
+  -webkit-appearance: none; appearance: none; flex: none; margin: 0;
+  width: 51px; height: 31px; border-radius: 999px; position: relative; cursor: pointer;
+  background: rgba(120, 120, 128, 0.32); transition: background 0.25s;
+}
+.switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%;
+  background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.25); transition: transform 0.3s var(--spring);
+}
+.switch:checked { background: #34c759; }
+.switch:checked::after { transform: translateX(20px); }
+.switch:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* HIG: sliders and toggles take on a Liquid Glass look while you are
+   touching them, to show they are active. The knob turns into a clear,
+   larger droplet with a bright rim, then springs back to solid white. */
+.switch:active:not(:disabled)::after {
+  background: rgba(255, 255, 255, 0.25);
+  box-shadow: inset 0 0 0 1.25px rgba(255, 255, 255, 0.95), inset 0 0 8px rgba(0,0,0,0.12), 0 4px 10px rgba(0,0,0,0.2);
+  -webkit-backdrop-filter: blur(1px) saturate(1.6);
+  backdrop-filter: blur(1px) saturate(1.6);
+  transform: scale(1.35) translateX(-2px);
+}
+.switch:checked:active:not(:disabled)::after { transform: translateX(20px) scale(1.35); }
+input[type="range"]:active::-webkit-slider-thumb {
+  background: rgba(255, 255, 255, 0.25); transform: scale(1.35);
+  box-shadow: inset 0 0 0 1.25px rgba(255, 255, 255, 0.95), inset 0 0 8px rgba(0,0,0,0.12), 0 4px 10px rgba(0,0,0,0.2);
+}
+input[type="range"]:active::-moz-range-thumb {
+  background: rgba(255, 255, 255, 0.25); transform: scale(1.35);
+  box-shadow: inset 0 0 0 1.25px rgba(255, 255, 255, 0.95), inset 0 0 8px rgba(0,0,0,0.12), 0 4px 10px rgba(0,0,0,0.2);
+}
+input[type="range"]::-webkit-slider-thumb { transition: transform 0.3s var(--spring), background 0.2s; }
+input[type="range"]::-moz-range-thumb { transition: transform 0.3s var(--spring), background 0.2s; }
+.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.note { font-size: 13px; color: var(--label-2); margin: 4px 4px 10px; min-height: 1em; }
+.explain { font-size: 14px; line-height: 1.45; }
+.explain summary { font-weight: 600; cursor: pointer; margin: 6px 4px; }
+.explain ul { padding-left: 20px; margin: 6px 0; }
+.explain li { margin-bottom: 5px; }
+.small { font-size: 12.5px; color: var(--label-2); margin: 8px 4px 0; }
+
+/* ---------- Small screens: the phone *is* the screen ---------- */
+@media (max-width: 820px), (max-height: 700px) {
+  .stage { padding: 0; display: block; }
+  .phone { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; }
+  .status { display: none; }
+  :root { --top-inset: max(env(safe-area-inset-top), 8px); --gap: 16px; }
+  .panel {
+    position: fixed; z-index: 50; left: 8px; right: 8px; bottom: 8px; width: auto;
+    max-height: 78dvh; transform: translateY(110%); visibility: hidden;
+    transition: transform 0.45s var(--spring), visibility 0s 0.45s;
+  }
+  .panel.open { transform: none; visibility: visible; transition: transform 0.45s var(--spring); }
+  .close { display: block; }
+}
+
+/* ---------- Accessibility ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation: none !important; }
+}

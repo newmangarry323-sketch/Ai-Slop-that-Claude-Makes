@@ -130,6 +130,26 @@ Studio yet, so check the Output window on the first run.
 
 
 
+## Liquid Glass demo (web, iOS 27 style)
+
+A web page that copies the look of Apple's Liquid Glass as it is in iOS 27: a phone screen
+of photos with a floating glass toolbar, tab bar and search button, a draggable glass lens,
+and a settings panel.
+
+* a **Clear ↔ Tinted** slider, light and dark mode, and a dimming option for clear glass over photos
+* real refraction: the rim of the glass bends what's behind it (Chromium browsers), and you
+  can show the displacement maps that do the bending
+* switches and the slider turn to glass while you hold them; the tab bar shrinks as you scroll
+
+**Run it:** open [`liquid-glass-demo/index.html`](liquid-glass-demo/index.html) in Chrome or Edge.
+Safari and Firefox show it without the bending.
+
+![Liquid Glass demo](liquid-glass-demo/docs/light.jpg)
+
+Everything is in [`liquid-glass-demo/`](liquid-glass-demo/), with a guide to how the glass is
+made, things to try changing, and the sources for each design choice.
+
+
 
 
 
