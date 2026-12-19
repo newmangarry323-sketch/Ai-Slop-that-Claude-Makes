@@ -11,7 +11,7 @@
 use std::path::PathBuf;
 
 use tao::{
-    dpi::LogicalSize,
+    dpi::{LogicalPosition, LogicalSize},
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoop},
     window::WindowBuilder,
@@ -62,10 +62,31 @@ fn main() {
 
 fn run() -> Result<(), String> {
     let event_loop = EventLoop::new();
-    let window = WindowBuilder::new()
+
+    // 1180 × 960 fits the phone and the panel side by side. On smaller screens,
+    // shrink to fit and centre the window (below 700 px tall the page switches
+    // to its phone-only layout).
+    let mut size: LogicalSize<f64> = LogicalSize::new(1180.0, 960.0);
+    let mut position = None;
+    if let Some(monitor) = event_loop.primary_monitor() {
+        let screen: LogicalSize<f64> = monitor.size().to_logical(monitor.scale_factor());
+        size.width = size.width.min(screen.width * 0.92);
+        size.height = size.height.min(screen.height * 0.86);
+        let origin: LogicalPosition<f64> = monitor.position().to_logical(monitor.scale_factor());
+        position = Some(LogicalPosition::new(
+            origin.x + (screen.width - size.width) / 2.0,
+            origin.y + (screen.height - size.height) / 2.0 * 0.6, // a little above centre
+        ));
+    }
+
+    let mut window = WindowBuilder::new()
         .with_title("Liquid Glass demo")
-        .with_inner_size(LogicalSize::new(1180.0, 960.0))
-        .with_min_inner_size(LogicalSize::new(360.0, 560.0))
+        .with_inner_size(size)
+        .with_min_inner_size(LogicalSize::new(360.0, 560.0));
+    if let Some(position) = position {
+        window = window.with_position(position);
+    }
+    let window = window
         .build(&event_loop)
         .map_err(|e| format!("Couldn't open a window: {e}"))?;
 

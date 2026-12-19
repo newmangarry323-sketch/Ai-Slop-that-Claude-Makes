@@ -43,6 +43,17 @@ jobs:
       - name: Build the one-file executable
         run: cargo build --release --locked
 
+      # The build machine has the Visual C++ runtime installed, so running the
+      # .exe here can't catch a dependency on it. Look at the import table text.
+      - name: Check the exe needs no Visual C++ runtime DLL
+        shell: pwsh
+        run: |
+          $text = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes('target\release\LiquidGlass.exe'))
+          foreach ($dll in 'VCRUNTIME140.dll', 'api-ms-win-crt-runtime') {
+            if ($text -cmatch [regex]::Escape($dll)) { throw "LiquidGlass.exe imports $dll; is crt-static missing?" }
+          }
+          Write-Host 'ok: C runtime is built in'
+
       - name: Smoke-test the executable on its own
         shell: pwsh
         run: |
@@ -110,6 +121,7 @@ jobs:
 
           **``LiquidGlass.exe``**: one file, nothing to install. Windows 10 or 11, 64-bit.
 
+          * No Visual C++ Redistributable needed; the C runtime is built in.
           * It uses the Microsoft Edge WebView2 Runtime, which comes with Windows 11 and updated
             Windows 10. If it's missing, the app says so.
           * Windows SmartScreen warns on first run because the program isn't code-signed:

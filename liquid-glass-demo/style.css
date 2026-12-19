@@ -66,19 +66,6 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 
 .filter-store { position: absolute; width: 0; height: 0; pointer-events: none; }
 
-/* ---------- Wallpaper (behind the panel) ---------- */
-.wallpaper { position: fixed; inset: 0; overflow: hidden; z-index: 0; }
-.wallpaper i {
-  position: absolute; width: 46vmax; height: 46vmax; border-radius: 50%;
-  filter: blur(40px); opacity: 0.85; animation: drift 22s ease-in-out infinite alternate;
-}
-.wallpaper i:nth-child(1) { background: #ff8a3d; left: -10vmax; top: -12vmax; }
-.wallpaper i:nth-child(2) { background: #6a5cff; right: -12vmax; top: 10vh; animation-delay: -6s; }
-.wallpaper i:nth-child(3) { background: #19c3a6; left: 20vw; bottom: -18vmax; animation-delay: -11s; }
-.wallpaper i:nth-child(4) { background: #ff4f8b; right: 10vw; bottom: -10vmax; width: 30vmax; height: 30vmax; animation-delay: -3s; }
-:root[data-theme="dark"] .wallpaper i { opacity: 0.55; }
-@keyframes drift { to { transform: translate(6vmax, 4vmax) scale(1.12); } }
-
 /* ---------- Page layout ---------- */
 .stage {
   position: relative; z-index: 1;

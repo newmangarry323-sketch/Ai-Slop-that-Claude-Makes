@@ -84,8 +84,9 @@ Chromium check in a Chromium test.
 
 GitHub Actions builds it on a Windows machine
 ([`build-liquid-glass-exe.yml`](../.github/workflows/build-liquid-glass-exe.yml)). The build
-uses Microsoft's compiler (MSVC), which links the WebView2 loader into the .exe, so no DLL
-is needed. The test then runs the .exe alone in an empty folder and checks that the page
+uses Microsoft's compiler (MSVC), which links the WebView2 loader into the .exe, and
+`windows/.cargo/config.toml` turns on `crt-static`, which builds in the C runtime. So it
+needs neither `WebView2Loader.dll` nor the Visual C++ Redistributable. The test then runs the .exe alone in an empty folder and checks that the page
 loaded and refraction is on. A commit with `[release]` in its message publishes the release.
 
 To build it yourself on Windows: install Rust from https://rustup.rs, then run
