@@ -129,6 +129,17 @@ to how it works, troubleshooting and things to try changing. It has not been tes
 Studio yet, so check the Output window on the first run.
 
 
+## Escape from Hinemoa Facility (browser game)
+
+A top-down escape game in one HTML file. Jamal cracks his whip to stun security
+bots, grabs the keycard on each floor, times his run past laser grids and breaks
+out across three floors. It has 3 lives and saves your best time.
+
+**Play:** open [`hinemoa-escape/index.html`](hinemoa-escape/index.html) in a browser.
+WASD or the arrow keys move, and Space cracks the whip. The
+[folder README](hinemoa-escape/README.md) explains how to build your own floors.
+
+
 
 
 

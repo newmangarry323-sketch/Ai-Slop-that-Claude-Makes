@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escape from Hinemoa Facility</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0c0f14; color: #d8dee9;
+               font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  canvas { background: #111; max-width: 100vw; max-height: calc(100vh - 50px);
+           border: 2px solid #2a3240; border-radius: 6px; }
+  p { margin: 0; font-size: 14px; color: #8b95a5; }
+  kbd { background: #1d2430; border: 1px solid #3a4456; border-radius: 4px; padding: 1px 6px;
+        font-family: inherit; color: #d8dee9; }
+</style>
+</head>
+<body>
+<canvas id="game" width="800" height="584"></canvas>
+<p>Move <kbd>WASD</kbd> / <kbd>Arrows</kbd> · Whip <kbd>Space</kbd> · Pause <kbd>P</kbd> · Restart <kbd>R</kbd> · Sound <kbd>M</kbd></p>
+
+<script>
+'use strict';
+
+/* ==========================================================================
+   ESCAPE FROM HINEMOA FACILITY
+   A small top-down escape game in one file: plain JavaScript + <canvas>,
+   no libraries. Read it top to bottom: constants, levels, state, update
+   (game rules), draw (pictures), then the main loop.
+   ========================================================================== */
+
+// ---------- Constants: change these to tune the game ----------------------
+const TILE = 32, COLS = 25, ROWS = 17, HUD = 40;   // the map is 25 x 17 tiles of 32 px
+const W = COLS * TILE, H = ROWS * TILE + HUD;      // the HUD bar sits above the map
+
+const PLAYER_SPEED = 150;      // pixels per second
+const PLAYER_HALF  = 10;       // the player's hitbox is a 20 x 20 square
+const ROBOT_HALF   = 12;
+const VIEW_DIST    = 160;      // how far a robot can see
+const VIEW_ANGLE   = Math.PI * 40 / 180;  // half the width of its vision cone (40 degrees)
+const LOSE_TIME    = 2;        // seconds out of sight before a robot gives up the chase
+const WHIP_LEN     = 84;
+const WHIP_TIME    = 0.28;     // how long one crack of the whip lasts
+const WHIP_COOLDOWN = 0.55;
+const STUN_TIME    = 3;
+const LASER_PERIOD = 2.4, LASER_ON = 1.1, LASER_WARN = 0.35;
+const START_LIVES  = 3;
+
+// ---------- Levels ---------------------------------------------------------
+// #  wall        .  floor       S  start      K  keycard     E  exit door
+// H  robot that patrols left/right            V  robot that patrols up/down
+// L  laser grid (switches on and off)
+const LEVELS = [
+  { name: "Floor 1: Cell Block", patrol: 55, chase: 105, map: [
+    "#########################",
+    "#S....#.........#.......#",
+    "#.....#..H......#...K...#",
+    "#.....#.........#.......#",
+    "#.....####.######.......#",
+    "#.......................#",
+    "#####.#######.#####.#####",
+    "#.......#.........#.....#",
+    "#...V...#....H....#.....#",
+    "#.......#.........#.....#",
+    "#.......#.........#.....#",
+    "###.#####.........###.###",
+    "#.......................#",
+    "#..........H............#",
+    "#.......................#",
+    "#......................E#",
+    "#########################"
+  ]},
+  { name: "Floor 2: Research Labs", patrol: 65, chase: 115, map: [
+    "#########################",
+    "#S..#.......L.......#...#",
+    "#...#.......L...H...#.K.#",
+    "#...#.......L.......#...#",
+    "#...####.####.#####.#...#",
+    "#.......................#",
+    "#.##########L##########.#",
+    "#.#.......#...#.......#.#",
+    "#.#...V...#.H.#...V...#.#",
+    "#.#.......#...#.......#.#",
+    "#.####.####...####.####.#",
+    "#.......................#",
+    "#LLLLL.....######.....###",
+    "#.....................#E#",
+    "#......H..............#.#",
+    "#.......................#",
+    "#########################"
+  ]},
+  { name: "Floor 3: Reactor Core", patrol: 75, chase: 130, map: [
+    "#########################",
+    "#S......#.......#......K#",
+    "#.......#...H...#.......#",
+    "#.......L.......L....V..#",
+    "#.......#.......#.......#",
+    "####.#######.#######.####",
+    "#.......................#",
+    "#...H..........H........#",
+    "#.......................#",
+    "####.####LLLLLLL####.####",
+    "#.......#.......#.......#",
+    "#...V...#...H...#...V...#",
+    "#.......#.......#.......#",
+    "#.......L.......L.......#",
+    "#######.##########.######",
+    "#...........H..........E#",
+    "#########################"
+  ]}
+];
+
+// ---------- Game state -----------------------------------------------------
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+// state is one of: title, play, paused, cleared, gameover, won
+const game = { state: 'title', level: 0, lives: START_LIVES, levelTime: 0, totalTime: 0,
+               message: '', messageT: 0, anim: 0, muted: false };
+let grid, player, robots, lasers, keycard, exitTile, startPos, hasKey;
+
+function loadLevel(i) {
+  const L = LEVELS[i];
+  grid = []; robots = []; lasers = []; hasKey = false; keycard = null;
+  for (let r = 0; r < ROWS; r++) {
+    const row = [];
+    for (let c = 0; c < COLS; c++) {
+      const ch = L.map[r][c];
+      const cx = c * TILE + TILE / 2, cy = r * TILE + TILE / 2;
+      row.push(ch === '#' ? '#' : ch === 'E' ? 'E' : '.');
+      if (ch === 'S') startPos = { x: cx, y: cy };
+      if (ch === 'K') keycard = { x: cx, y: cy };
+      if (ch === 'E') exitTile = { c, r };
+      if (ch === 'H' || ch === 'V') robots.push(makeRobot(cx, cy, ch === 'H' ? 'h' : 'v'));
+      if (ch === 'L') {
+        // A laser beam runs horizontally if a wall or another laser is beside it.
+        const side = s => s === '#' || s === 'L';
+        const horiz = side(L.map[r][c - 1]) || side(L.map[r][c + 1]);
+        // Neighbouring lasers are half a cycle apart, so a grid flickers in a pattern.
+        lasers.push({ c, r, horiz, phase: ((c + r) % 2) * LASER_PERIOD / 2 });
+      }
+    }
+    grid.push(row);
+  }
+  game.levelTime = 0;
+  resetPositions();
+}
+
+function makeRobot(x, y, axis) {
+  return { x, y, spawnX: x, spawnY: y, homeAxis: axis, axis, dir: 1, mode: 'patrol',
+           stun: 0, lost: 0, alert: 0, angle: 0, blocked: 0, tx: x, ty: y };
+}
+
+function resetPositions() {
+  player = { x: startPos.x, y: startPos.y, fx: 1, fy: 0, whipT: 0, cool: 0, invuln: 1.5 };
+  for (const r of robots) {
+    Object.assign(r, { x: r.spawnX, y: r.spawnY, axis: r.homeAxis, dir: 1, mode: 'patrol',
+                       stun: 0, lost: 0, alert: 0, blocked: 0 });
+    r.angle = r.axis === 'h' ? 0 : Math.PI / 2;
+  }
+}
+
+function startGame() {
+  game.level = 0; game.lives = START_LIVES; game.totalTime = 0; game.messageT = 0;
+  loadLevel(0);
+  game.state = 'play';
+}
+
+// ---------- Geometry helpers ----------------------------------------------
+function isSolid(c, r) {
+  if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return true;
+  const t = grid[r][c];
+  return t === '#' || (t === 'E' && !hasKey);   // the exit is a wall until you hold the key
+}
+
+// Does a square of half-size h centred on (x, y) overlap any solid tile?
+function boxHits(x, y, h) {
+  const c0 = Math.floor((x - h) / TILE), c1 = Math.floor((x + h - 0.001) / TILE);
+  const r0 = Math.floor((y - h) / TILE), r1 = Math.floor((y + h - 0.001) / TILE);
+  for (let r = r0; r <= r1; r++)
+    for (let c = c0; c <= c1; c++)
+      if (isSolid(c, r)) return true;
+  return false;
+}
+
+// Move one axis at a time; on a hit, snap flush against the wall.
+// Returns true if the move was blocked. Moving x and y separately is what
+// lets you slide along a wall instead of sticking to it.
+function moveBox(e, dx, dy, h) {
+  let blocked = false;
+  if (dx) {
+    e.x += dx;
+    if (boxHits(e.x, e.y, h)) {
+      e.x = dx > 0 ? Math.floor((e.x + h) / TILE) * TILE - h - 0.01
+                   : (Math.floor((e.x - h) / TILE) + 1) * TILE + h + 0.01;
+      blocked = true;
+    }
+  }
+  if (dy) {
+    e.y += dy;
+    if (boxHits(e.x, e.y, h)) {
+      e.y = dy > 0 ? Math.floor((e.y + h) / TILE) * TILE - h - 0.01
+                   : (Math.floor((e.y - h) / TILE) + 1) * TILE + h + 0.01;
+      blocked = true;
+    }
+  }
+  return blocked;
+}
+
+// Walk along the line in small steps; any solid tile blocks the view.
+function lineOfSight(x1, y1, x2, y2) {
+  const steps = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 6);
+  for (let i = 1; i < steps; i++) {
+    const x = x1 + (x2 - x1) * i / steps, y = y1 + (y2 - y1) * i / steps;
+    if (isSolid(Math.floor(x / TILE), Math.floor(y / TILE))) return false;
+  }
+  return true;
+}
+
+// How far a ray goes from (x, y) in direction (dx, dy) before hitting a wall.
+function rayLength(x, y, dx, dy, max) {
+  for (let d = 4; d <= max; d += 4)
+    if (isSolid(Math.floor((x + dx * d) / TILE), Math.floor((y + dy * d) / TILE))) return d - 4;
+  return max;
+}
+
+// Shortest distance from point p to the line segment a-b.
+function segDist(px, py, ax, ay, bx, by) {
+  const vx = bx - ax, vy = by - ay, len2 = vx * vx + vy * vy;
+  const t = len2 ? Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / len2)) : 0;
+  return Math.hypot(px - (ax + vx * t), py - (ay + vy * t));
+}
+
+const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
+function turnToward(a, target, step) {
+  const d = wrapAngle(target - a);
+  return Math.abs(d) <= step ? target : a + Math.sign(d) * step;
+}
+
+function laserState(l) {
+  const t = (game.levelTime + l.phase) % LASER_PERIOD;
+  if (t < LASER_ON) return 'on';
+  if (t > LASER_PERIOD - LASER_WARN) return 'warn';
+  return 'off';
+}
+function laserRect(l) {
+  const x = l.c * TILE, y = l.r * TILE;
+  return l.horiz ? { x, y: y + TILE / 2 - 4, w: TILE, h: 8 }
+                 : { x: x + TILE / 2 - 4, y, w: 8, h: TILE };
+}
+
+// ---------- Sound (tiny synth beeps with the Web Audio API) --------------
+let audio = null;
+function beep(freq, dur, type = 'square', vol = 0.05, endFreq = 0) {
+  if (game.muted) return;
+  try {
+    audio = audio || new AudioContext();
+    const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(audio.destination);
+    o.start(t); o.stop(t + dur);
+  } catch (err) { game.muted = true; }   // no audio support: carry on silently
+}
+
+// ---------- Input ----------------------------------------------------------
+const keys = {};
+let whipQueued = false;
+const held = (...names) => names.some(n => keys[n]);
+
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
+  keys[k] = true;
+  if (e.repeat) return;
+
+  if (k === ' ' || k === 'enter') {
+    if (game.state === 'title' || game.state === 'gameover' || game.state === 'won') startGame();
+    else if (game.state === 'cleared') { game.level++; loadLevel(game.level); game.state = 'play'; }
+    else if (game.state === 'play' && k === ' ') whipQueued = true;
+  }
+  if (k === 'p') {
+    if (game.state === 'play') game.state = 'paused';
+    else if (game.state === 'paused') game.state = 'play';
+  }
+  if (k === 'r' && game.state !== 'title') startGame();
+  if (k === 'm') game.muted = !game.muted;
+});
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+addEventListener('blur', () => {               // pause if you switch tabs or windows
+  for (const k in keys) keys[k] = false;
+  if (game.state === 'play') game.state = 'paused';
+});
+
+// ---------- Rules: everything that changes each frame ---------------------
+function update(dt) {
+  game.levelTime += dt;
+  game.totalTime += dt;
+
+  // Movement: build a direction from the keys and normalise it, so
+  // moving diagonally is not faster than moving straight.
+  let ix = (held('arrowright', 'd') ? 1 : 0) - (held('arrowleft', 'a') ? 1 : 0);
+  let iy = (held('arrowdown', 's') ? 1 : 0) - (held('arrowup', 'w') ? 1 : 0);
+  if (ix || iy) {
+    const len = Math.hypot(ix, iy);
+    ix /= len; iy /= len;
+    player.fx = ix; player.fy = iy;                // the whip cracks the way you face
+    moveBox(player, ix * PLAYER_SPEED * dt, iy * PLAYER_SPEED * dt, PLAYER_HALF);
+  }
+  player.invuln = Math.max(0, player.invuln - dt);
+  player.cool   = Math.max(0, player.cool - dt);
+  player.whipT  = Math.max(0, player.whipT - dt);
+
+  if (whipQueued) {
+    whipQueued = false;
+    if (player.cool <= 0) {
+      player.whipT = WHIP_TIME; player.cool = WHIP_COOLDOWN;
+      beep(1400, 0.08, 'sawtooth', 0.04, 300);
+    }
+  }
+  if (player.whipT > 0) whipHits();
+
+  if (keycard && Math.hypot(player.x - keycard.x, player.y - keycard.y) < 20) takeKey();
+
+  if (hasKey) {
+    const ex = exitTile.c * TILE + TILE / 2, ey = exitTile.r * TILE + TILE / 2;
+    if (Math.abs(player.x - ex) < TILE / 2 && Math.abs(player.y - ey) < TILE / 2) return floorCleared();
+  }
+
+  for (const r of robots) updateRobot(r, dt);
+
+  if (player.invuln > 0) return;
+  for (const r of robots)
+    if (r.stun <= 0 && Math.hypot(player.x - r.x, player.y - r.y) < PLAYER_HALF + ROBOT_HALF)
+      return caught('A security bot grabbed Jamal!');
+  for (const l of lasers) {
+    if (laserState(l) !== 'on') continue;
+    const b = laserRect(l);
+    if (player.x + PLAYER_HALF > b.x && player.x - PLAYER_HALF < b.x + b.w &&
+        player.y + PLAYER_HALF > b.y && player.y - PLAYER_HALF < b.y + b.h)
+      return caught('Zapped by a laser grid!');
+  }
+}
+
+function whipTip() {
+  const p = 1 - player.whipT / WHIP_TIME;              // 0 → 1 over the crack
+  const reach = p < 0.5 ? p * 2 : (1 - p) * 2;          // out, then back in
+  const max = rayLength(player.x, player.y, player.fx, player.fy, WHIP_LEN);  // walls stop it
+  return { x: player.x + player.fx * max * reach, y: player.y + player.fy * max * reach, reach };
+}
+
+function whipHits() {
+  const tip = whipTip();
+  for (const r of robots) {
+    if (r.stun > 0) continue;
+    if (segDist(r.x, r.y, player.x, player.y, tip.x, tip.y) < ROBOT_HALF + 4) {
+      r.stun = STUN_TIME; r.mode = 'stunned';
+      beep(220, 0.25, 'square', 0.06, 60);
+    }
+  }
+  // The whip can also snag the keycard from a distance.
+  if (keycard && segDist(keycard.x, keycard.y, player.x, player.y, tip.x, tip.y) < 14) takeKey();
+}
+
+function takeKey() {
+  hasKey = true; keycard = null;
+  showMessage('Keycard acquired! The exit door is unlocked.');
+  beep(660, 0.1, 'triangle', 0.08); setTimeout(() => beep(990, 0.15, 'triangle', 0.08), 90);
+}
+
+function updateRobot(r, dt) {
+  const L = LEVELS[game.level];
+  r.alert = Math.max(0, r.alert - dt);
+  if (r.stun > 0) {
+    r.stun -= dt;
+    if (r.stun <= 0) r.mode = 'patrol';
+    return;
+  }
+
+  const dx = player.x - r.x, dy = player.y - r.y, d = Math.hypot(dx, dy) || 1;
+  const toPlayer = Math.atan2(dy, dx);
+  const clear = () => lineOfSight(r.x, r.y, player.x, player.y);
+
+  if (r.mode === 'patrol') {
+    // Spotted? Must be close, inside the cone, and not behind a wall.
+    if (player.invuln <= 0 && d < VIEW_DIST &&
+        Math.abs(wrapAngle(toPlayer - r.angle)) < VIEW_ANGLE && clear()) {
+      r.mode = 'chase'; r.lost = 0; r.alert = 0.8; r.tx = player.x; r.ty = player.y;
+      beep(880, 0.12, 'square', 0.05); setTimeout(() => beep(880, 0.12, 'square', 0.05), 150);
+      return;
+    }
+    // Walk back and forth; turn around at walls. If stuck both ways, switch axis.
+    const s = L.patrol * dt * r.dir;
+    if (moveBox(r, r.axis === 'h' ? s : 0, r.axis === 'v' ? s : 0, ROBOT_HALF)) {
+      r.dir *= -1;
+      if (++r.blocked > 3) { r.axis = r.axis === 'h' ? 'v' : 'h'; r.blocked = 0; }
+    } else r.blocked = 0;
+    const facing = r.axis === 'h' ? (r.dir > 0 ? 0 : Math.PI) : (r.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+    r.angle = turnToward(r.angle, facing, 6 * dt);
+  } else {
+    // Chase: head for where Jamal was last seen. Give up after LOSE_TIME out of sight.
+    if (d < VIEW_DIST * 1.4 && clear()) { r.lost = 0; r.tx = player.x; r.ty = player.y; }
+    else r.lost += dt;
+    if (r.lost > LOSE_TIME || player.invuln > 0) { r.mode = 'patrol'; return; }
+    const tx = r.tx - r.x, ty = r.ty - r.y, td = Math.hypot(tx, ty);
+    if (td > 2) {
+      const s = L.chase * dt;
+      moveBox(r, tx / td * s, ty / td * s, ROBOT_HALF);
+      r.angle = turnToward(r.angle, Math.atan2(ty, tx), 8 * dt);
+    }
+  }
+}
+
+function caught(msg) {
+  game.lives--;
+  beep(300, 0.4, 'sawtooth', 0.07, 60);
+  if (game.lives <= 0) { game.state = 'gameover'; return; }
+  showMessage(msg + '  Back to the start of the floor.');
+  resetPositions();
+}
+
+function floorCleared() {
+  beep(523, 0.12, 'triangle', 0.08);
+  setTimeout(() => beep(659, 0.12, 'triangle', 0.08), 120);
+  setTimeout(() => beep(784, 0.25, 'triangle', 0.08), 240);
+  if (game.level === LEVELS.length - 1) {
+    game.state = 'won';
+    const best = loadBest();
+    game.newBest = !best || game.totalTime < best;
+    if (game.newBest) saveBest(game.totalTime);
+  } else game.state = 'cleared';
+}
+
+function showMessage(text) { game.message = text; game.messageT = 2.5; }
+
+// The best time survives a page reload. Some browsers block storage for
+// local files, so failures fall back to "no best time".
+function loadBest() { try { return parseFloat(localStorage.getItem('hinemoaBest')) || 0; } catch (e) { return 0; } }
+function saveBest(t) { try { localStorage.setItem('hinemoaBest', String(t)); } catch (e) { /* not saved */ } }
+const fmtTime = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+
+// ---------- Drawing --------------------------------------------------------
+function rrect(x, y, w, h, rad) {
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, rad); else ctx.rect(x, y, w, h);
+}
+
+function drawMap() {
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const x = c * TILE, y = r * TILE, t = grid[r][c];
+    if (t === '#') {
+      ctx.fillStyle = '#3b4556'; ctx.fillRect(x, y, TILE, TILE);
+      ctx.fillStyle = '#4e5a70'; ctx.fillRect(x, y, TILE, 5);
+      ctx.strokeStyle = '#2a313e'; ctx.strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1);
+    } else {
+      ctx.fillStyle = (r + c) % 2 ? '#1a1f29' : '#1c222d'; ctx.fillRect(x, y, TILE, TILE);
+      if (t === 'E') {
+        ctx.fillStyle = hasKey ? '#2e9e5b' : '#a83232'; ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText(hasKey ? 'EXIT' : 'LOCK', x + TILE / 2, y + TILE / 2 + 4);
+      }
+    }
+  }
+}
+
+function drawLasers() {
+  for (const l of lasers) {
+    const s = laserState(l), b = laserRect(l);
+    // little emitters at both ends of the beam
+    ctx.fillStyle = '#6b2b2b';
+    if (l.horiz) { ctx.fillRect(b.x, b.y - 2, 4, 12); ctx.fillRect(b.x + b.w - 4, b.y - 2, 4, 12); }
+    else { ctx.fillRect(b.x - 2, b.y, 12, 4); ctx.fillRect(b.x - 2, b.y + b.h - 4, 12, 4); }
+    if (s === 'on') {
+      ctx.fillStyle = 'rgba(255,40,40,0.35)'; ctx.fillRect(b.x - 2, b.y - 2, b.w + 4, b.h + 4);
+      ctx.fillStyle = '#ff4a4a'; ctx.fillRect(b.x + (l.horiz ? 0 : 2), b.y + (l.horiz ? 2 : 0),
+                                              l.horiz ? b.w : 4, l.horiz ? 4 : b.h);
+    } else if (s === 'warn' && Math.floor(game.anim * 20) % 2) {
+      ctx.fillStyle = 'rgba(255,80,80,0.35)'; ctx.fillRect(b.x, b.y, b.w, b.h);
+    }
+  }
+}
+
+function drawKey() {
+  if (!keycard) return;
+  const bob = Math.sin(game.anim * 4) * 3;
+  ctx.save(); ctx.translate(keycard.x, keycard.y + bob);
+  ctx.fillStyle = 'rgba(255,215,0,0.2)'; ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffd23f'; rrect(-9, -6, 18, 12, 2); ctx.fill();
+  ctx.fillStyle = '#7a5d00'; ctx.fillRect(-6, -2, 8, 3);
+  ctx.restore();
+}
+
+function drawRobot(r) {
+  if (r.stun <= 0) {
+    // Vision cone: cast 20 rays across it and stop each one at the first wall,
+    // so the cone shows exactly what the robot can see.
+    ctx.fillStyle = r.mode === 'chase' ? 'rgba(255,60,60,0.18)' : 'rgba(255,220,80,0.12)';
+    ctx.beginPath(); ctx.moveTo(r.x, r.y);
+    const N = 20;
+    for (let i = 0; i <= N; i++) {
+      const a = r.angle - VIEW_ANGLE + 2 * VIEW_ANGLE * i / N;
+      const d = rayLength(r.x, r.y, Math.cos(a), Math.sin(a), VIEW_DIST);
+      ctx.lineTo(r.x + Math.cos(a) * d, r.y + Math.sin(a) * d);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.save(); ctx.translate(r.x, r.y);
+  ctx.fillStyle = r.stun > 0 ? '#4c5363' : '#8a94a6';
+  rrect(-ROBOT_HALF, -ROBOT_HALF, ROBOT_HALF * 2, ROBOT_HALF * 2, 5); ctx.fill();
+  ctx.strokeStyle = '#2a2f3a'; ctx.lineWidth = 2; ctx.stroke();
+  if (r.stun > 0) {
+    // spinning sparks + a ring that runs down as the stun wears off
+    for (let i = 0; i < 3; i++) {
+      const a = game.anim * 5 + i * 2.1;
+      ctx.fillStyle = '#7fd4ff'; ctx.fillRect(Math.cos(a) * 14 - 2, Math.sin(a) * 6 - 18, 4, 4);
+    }
+    ctx.strokeStyle = '#7fd4ff'; ctx.beginPath();
+    ctx.arc(0, 0, ROBOT_HALF + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (r.stun / STUN_TIME)); ctx.stroke();
+  } else {
+    ctx.fillStyle = r.mode === 'chase' ? '#ff3b3b' : '#ffcf3b';
+    ctx.beginPath(); ctx.arc(Math.cos(r.angle) * 6, Math.sin(r.angle) * 6, 4, 0, Math.PI * 2); ctx.fill();
+  }
+  if (r.alert > 0) {
+    ctx.fillStyle = '#ff3b3b'; ctx.font = 'bold 18px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('!', 0, -18);
+  }
+  ctx.restore();
+}
+
+function drawPlayer() {
+  if (player.invuln > 0 && Math.floor(game.anim * 12) % 2) return;   // blink after respawn
+  if (player.whipT > 0) {
+    const tip = whipTip();
+    const hx = player.x + player.fx * 8, hy = player.y + player.fy * 8;
+    const wave = Math.sin(tip.reach * Math.PI) * 10;            // the whip curves as it flies
+    ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(hx, hy);
+    ctx.quadraticCurveTo((hx + tip.x) / 2 - player.fy * wave, (hy + tip.y) / 2 + player.fx * wave, tip.x, tip.y);
+    ctx.stroke();
+    if (tip.reach > 0.85) {
+      ctx.fillStyle = '#fff6c2'; ctx.beginPath(); ctx.arc(tip.x, tip.y, 5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.save(); ctx.translate(player.x, player.y);
+  ctx.fillStyle = '#f08a24'; ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();   // orange jumpsuit
+  ctx.strokeStyle = '#7a3e05'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#2b3a55'; ctx.beginPath();                                                   // cap
+  ctx.arc(-player.fx * 2, -player.fy * 2, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff';                                                                       // eyes
+  const px = -player.fy, py = player.fx;
+  for (const s of [-1, 1]) {
+    ctx.beginPath(); ctx.arc(player.fx * 6 + px * 3 * s, player.fy * 6 + py * 3 * s, 1.8, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawHud() {
+  ctx.fillStyle = '#141922'; ctx.fillRect(0, 0, W, HUD);
+  ctx.fillStyle = '#2a3240'; ctx.fillRect(0, HUD - 2, W, 2);
+  ctx.font = 'bold 16px system-ui'; ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left'; ctx.fillStyle = '#d8dee9';
+  ctx.fillText(LEVELS[game.level].name, 12, HUD / 2);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ff5c6c'; ctx.fillText('♥'.repeat(Math.max(0, game.lives)), W / 2 - 60, HUD / 2);
+  ctx.fillStyle = hasKey ? '#ffd23f' : '#5a6375';
+  ctx.fillText(hasKey ? 'KEYCARD ✓' : 'KEYCARD –', W / 2 + 60, HUD / 2);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#d8dee9';
+  ctx.fillText(fmtTime(game.totalTime) + (game.muted ? '  🔇' : ''), W - 12, HUD / 2);
+  ctx.textBaseline = 'alphabetic';
+}
+
+// Draws text across several lines so it fits inside maxW pixels.
+function wrapText(text, x, y, maxW, lineH) {
+  let line = '';
+  for (const word of text.split(' ')) {
+    const test = line ? line + ' ' + word : word;
+    if (ctx.measureText(test).width > maxW && line) { ctx.fillText(line, x, y); line = word; y += lineH; }
+    else line = test;
+  }
+  ctx.fillText(line, x, y);
+  return y + lineH;
+}
+
+function overlay(title, lines, color = '#ffd23f') {
+  ctx.fillStyle = 'rgba(8,10,14,0.82)'; ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = color; ctx.font = 'bold 38px system-ui';
+  let y = H / 2 - 40 - lines.length * 12;
+  ctx.fillText(title, W / 2, y);
+  y += 44;
+  ctx.font = '17px system-ui'; ctx.fillStyle = '#d8dee9';
+  for (const l of lines) y = wrapText(l, W / 2, y, W - 160, 24);
+}
+
+function draw() {
+  ctx.fillStyle = '#0b0e13'; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.translate(0, HUD);
+  drawMap(); drawLasers(); drawKey();
+  for (const r of robots) drawRobot(r);
+  drawPlayer();
+  ctx.restore();
+  drawHud();
+
+  if (game.messageT > 0 && game.state === 'play') {
+    ctx.globalAlpha = Math.min(1, game.messageT);
+    ctx.fillStyle = 'rgba(8,10,14,0.85)'; rrect(W / 2 - 290, H - 54, 580, 36, 8); ctx.fill();
+    ctx.fillStyle = '#ffd23f'; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText(game.message, W / 2, H - 31);
+    ctx.globalAlpha = 1;
+  }
+
+  const best = loadBest();
+  if (game.state === 'title') overlay('ESCAPE FROM HINEMOA FACILITY', [
+    'Jamal has been locked up deep inside the Hinemoa Facility. All he has is his trusty whip.',
+    'On each floor: find the yellow keycard, then reach the exit door. Security bots patrol the halls. Stay out of their yellow vision cones, or crack the whip to stun them for 3 seconds. Red laser grids switch on and off, so time your run.',
+    best ? `Best escape: ${fmtTime(best)}` : '',
+    'Press SPACE to start'
+  ]);
+  else if (game.state === 'paused') overlay('PAUSED', ['Press P to keep going']);
+  else if (game.state === 'cleared') overlay('FLOOR CLEARED', [
+    `${LEVELS[game.level].name} is behind you.`,
+    `Next: ${LEVELS[game.level + 1].name}`, 'Press SPACE to continue'], '#5fd38d');
+  else if (game.state === 'gameover') overlay('CAUGHT', [
+    `Jamal was dragged back to his cell on ${LEVELS[game.level].name}.`, 'Press SPACE to try again'], '#ff5c6c');
+  else if (game.state === 'won') overlay('JAMAL ESCAPED!', [
+    `He broke out of the Hinemoa Facility in ${fmtTime(game.totalTime)}.`,
+    game.newBest ? 'New best time!' : `Best time: ${fmtTime(best)}`,
+    'Press SPACE to play again'], '#5fd38d');
+}
+
+// ---------- Main loop ------------------------------------------------------
+// requestAnimationFrame calls this about 60 times a second. dt is the time
+// since the last frame, capped so a lag spike can't teleport anyone through a wall.
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  game.anim += dt;
+  if (game.state === 'play') update(dt);
+  if (game.messageT > 0) game.messageT -= dt;
+  draw();
+  requestAnimationFrame(frame);
+}
+
+loadLevel(0);   // floor 1 is drawn behind the title screen
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
