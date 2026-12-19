@@ -23,8 +23,13 @@
   // ---------- 1. Feature check ----------
   // Safari and Firefox parse url() in backdrop-filter but don't render it,
   // so we check for a Chromium engine instead of using CSS.supports().
+  // navigator.userAgentData only exists on secure (https or local) pages, so
+  // fall back to the user-agent text, e.g. inside the Windows app.
+  // "Chrome/" appears in Chrome, Edge, Opera and WebView2, but not in Firefox,
+  // Safari, or Chrome on iPhone (which says "CriOS" and uses Safari's engine).
   const brands = (navigator.userAgentData && navigator.userAgentData.brands) || [];
-  const canRefract = brands.some(b => /Chromium/i.test(b.brand));
+  const canRefract = brands.some(b => /Chromium/i.test(b.brand)) ||
+                     (!navigator.userAgentData && /\bChrome\/\d/.test(navigator.userAgent));
 
   // ---------- 2. Displacement map ----------
   // Signed distance from point (px, py) to a rounded rectangle centred on 0,0.

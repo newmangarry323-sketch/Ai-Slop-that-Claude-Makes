@@ -7,6 +7,10 @@ It is plain HTML, CSS and JavaScript, with no libraries, no build step and no im
 **Run it:** open `index.html` in Chrome, Edge or another Chromium browser.
 Safari and Firefox work too, but without the bending (see "Browser support").
 
+**Or on Windows:** download `LiquidGlass.exe` from the
+[Liquid Glass release](https://github.com/newmangarry323-sketch/Ai-Slop-that-Claude-Makes/releases/tag/liquid-glass-v1.0.0).
+It's one file with the whole page inside (see "The Windows app").
+
 ![Demo, light mode](docs/light.jpg)
 
 ![Demo, dark mode with displacement maps showing](docs/dark-maps.jpg)
@@ -65,6 +69,28 @@ turns refraction off elsewhere. You still get blur, tint, rims and everything el
 I didn't test it in Safari or Firefox; the fallback was checked by hiding the
 Chromium check in a Chromium test.
 
+## The Windows app
+
+`windows/` holds a small Rust program (`src/main.rs`) that turns the page into `LiquidGlass.exe`:
+
+* At compile time, `include_str!` copies `index.html`, `style.css` and `glass.js` into the
+  program, and `build_page()` puts the CSS and JS inside the HTML. So the .exe is the only file.
+* It opens a window with [tao](https://crates.io/crates/tao) and shows the page with
+  [wry](https://crates.io/crates/wry), the web-view library Tauri is built on. On Windows,
+  wry uses WebView2, the Chromium-based engine that comes with Windows 10 and 11, so the
+  refraction works like it does in Edge.
+* WebView2 keeps a cache folder, which the app puts in `%LOCALAPPDATA%\LiquidGlassDemo`
+  instead of next to the .exe.
+
+GitHub Actions builds it on a Windows machine
+([`build-liquid-glass-exe.yml`](../.github/workflows/build-liquid-glass-exe.yml)). The build
+uses Microsoft's compiler (MSVC), which links the WebView2 loader into the .exe, so no DLL
+is needed. The test then runs the .exe alone in an empty folder and checks that the page
+loaded and refraction is on. A commit with `[release]` in its message publishes the release.
+
+To build it yourself on Windows: install Rust from https://rustup.rs, then run
+`cargo build --release` in `windows/`. The .exe ends up in `windows/target/release/`.
+
 ## Things to try (learn by changing it)
 
 1. In `style.css`, change `--tint` or `--blur` in `:root`. Which matters more for readability?
@@ -102,6 +128,10 @@ environment, so check them yourself. Apple's own pages above don't mention these
   The darker edge, brighter highlights, defined borders and lighter dark mode came from here,
   attributed to a MacRumors summary. That is second-hand.
 * Design for Native: https://designfornative.com/what-designers-need-to-know-about-ios-27/
+
+Windows app: the WebView2 loader is static only for MSVC builds. I checked that in the
+source of the `webview2-com-sys` crate 0.39.1, which links `WebView2LoaderStatic` for
+`target_env = "msvc"` and `WebView2Loader.dll` otherwise.
 
 Web techniques (standard references, not re-checked for this demo):
 

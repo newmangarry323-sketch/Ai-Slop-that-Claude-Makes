@@ -144,6 +144,11 @@ and a settings panel.
 **Run it:** open [`liquid-glass-demo/index.html`](liquid-glass-demo/index.html) in Chrome or Edge.
 Safari and Firefox show it without the bending.
 
+**Windows app:** `LiquidGlass.exe` from the
+[Liquid Glass release](https://github.com/newmangarry323-sketch/Ai-Slop-that-Claude-Makes/releases/tag/liquid-glass-v1.0.0).
+It's one file, nothing to install (Windows 10/11, 64-bit). SmartScreen warns because it
+isn't code-signed: choose **More info**, then **Run anyway**.
+
 ![Liquid Glass demo](liquid-glass-demo/docs/light.jpg)
 
 Everything is in [`liquid-glass-demo/`](liquid-glass-demo/), with a guide to how the glass is

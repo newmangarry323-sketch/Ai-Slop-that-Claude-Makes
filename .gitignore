@@ -6,3 +6,6 @@ dist/
 
 # release notes are generated from CHANGELOG.md during the build
 cadence/notes/
+
+# Rust build output for the Liquid Glass Windows app
+liquid-glass-demo/windows/target/

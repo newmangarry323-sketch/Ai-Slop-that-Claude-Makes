@@ -1,0 +1,24 @@
+[package]
+name = "liquid-glass"
+version = "1.0.0"
+edition = "2021"
+description = "Liquid Glass demo (iOS 27 style) as a Windows app"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "LiquidGlass"
+path = "src/main.rs"
+
+[dependencies]
+tao = "0.38"
+wry = "0.58"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

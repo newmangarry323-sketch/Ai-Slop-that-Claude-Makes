@@ -1,0 +1,127 @@
+name: Build LiquidGlass.exe
+
+on:
+  workflow_dispatch:
+    inputs:
+      republish:
+        description: >-
+          Delete and re-publish the release for the version in
+          liquid-glass-demo/windows/Cargo.toml. Leave off to only build and check.
+        type: boolean
+        default: false
+  push:
+    branches:
+      - 'main'
+      - 'claude/**'
+    paths:
+      - 'liquid-glass-demo/**'
+      - '.github/workflows/build-liquid-glass-exe.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: liquid-glass-demo/windows
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show the Rust toolchain
+        run: |
+          rustup show active-toolchain
+          cargo --version
+
+      # The MSVC target links Microsoft's WebView2 loader statically, so the
+      # .exe needs no DLL beside it. (A MinGW build would need WebView2Loader.dll.)
+      - name: Test (the page is inlined correctly)
+        run: cargo test --release --locked
+
+      - name: Build the one-file executable
+        run: cargo build --release --locked
+
+      - name: Smoke-test the executable on its own
+        shell: pwsh
+        run: |
+          # Run the .exe alone in an empty folder, to prove it needs no other files.
+          $alone = New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\alone"
+          Copy-Item target\release\LiquidGlass.exe $alone
+          $report = "$env:RUNNER_TEMP\smoke.json"
+          $env:LIQUID_GLASS_SMOKE_TEST = $report
+
+          $p = Start-Process -FilePath "$alone\LiquidGlass.exe" -PassThru
+          $deadline = (Get-Date).AddSeconds(90)
+          while (-not (Test-Path $report) -and -not $p.HasExited -and (Get-Date) -lt $deadline) {
+            Start-Sleep -Milliseconds 500
+          }
+          Start-Sleep -Seconds 2   # let the glass finish drawing for the screenshot
+
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$env:RUNNER_TEMP\LiquidGlass-screenshot.png")
+
+          $exited = $p.HasExited
+          if (-not $exited) { Stop-Process -Id $p.Id -Force }
+          if ($exited) { throw "LiquidGlass.exe quit early (exit code $($p.ExitCode))" }
+          if (-not (Test-Path $report)) { throw 'The page never reported back: WebView2 did not load it' }
+
+          $r = Get-Content $report -Raw | ConvertFrom-Json
+          Write-Host "page report: $($r | ConvertTo-Json -Compress)"
+          if ($r.classes -notmatch 'refraction-on') { throw 'Refraction is off inside the app' }
+          if ($r.filters -lt 6 -or $r.mapsBuilt -lt 6) { throw 'Glass filters were not built' }
+
+          $extra = Get-ChildItem $alone | Where-Object Name -ne 'LiquidGlass.exe'
+          if ($extra) { throw "The app wrote files beside itself: $($extra.Name -join ', ')" }
+
+          Get-Item target\release\LiquidGlass.exe | Format-List Name, Length
+          Write-Host 'ok: runs alone, page loaded, refraction on'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LiquidGlass-windows
+          path: |
+            liquid-glass-demo/windows/target/release/LiquidGlass.exe
+            ${{ runner.temp }}/LiquidGlass-screenshot.png
+            ${{ runner.temp }}/smoke.json
+
+      - name: Publish the release
+        if: contains(github.event.head_commit.message, '[release]') || inputs.republish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          $tag = "liquid-glass-v$v"
+
+          # An existing tag can't be moved by the releases API, so drop and recreate it.
+          gh release view $tag --json tagName *> $null
+          if ($LASTEXITCODE -eq 0) { gh release delete $tag --yes --cleanup-tag }
+          $global:LASTEXITCODE = 0
+
+          @"
+          A web demo of Apple's Liquid Glass look, in the iOS 27 style, as one Windows program.
+
+          ### Download
+
+          **``LiquidGlass.exe``**: one file, nothing to install. Windows 10 or 11, 64-bit.
+
+          * It uses the Microsoft Edge WebView2 Runtime, which comes with Windows 11 and updated
+            Windows 10. If it's missing, the app says so.
+          * Windows SmartScreen warns on first run because the program isn't code-signed:
+            choose **More info**, then **Run anyway**.
+          * It keeps a small WebView2 cache in ``%LOCALAPPDATA%\LiquidGlassDemo``. Delete that
+            folder to remove every trace.
+
+          ``LiquidGlass-screenshot.png`` is what the build machine saw when it tested this build.
+
+          Source, a guide to how the glass works, and sources for each design choice:
+          [liquid-glass-demo/](https://github.com/${{ github.repository }}/tree/${{ github.sha }}/liquid-glass-demo)
+          "@ | Out-File -Encoding utf8 notes.md
+
+          gh release create $tag target\release\LiquidGlass.exe "$env:RUNNER_TEMP\LiquidGlass-screenshot.png" `
+            --target ${{ github.sha }} --title "Liquid Glass demo $v (Windows)" --notes-file notes.md
