@@ -164,7 +164,7 @@
     root.style.setProperty('--intensity', v);
     root.classList.toggle('is-clear', v < 0.4);
     intensity.style.setProperty('--fill', intensity.value + '%');
-    intensityOut.textContent = v < 0.15 ? 'Clear' : v > 0.85 ? 'Tinted' : Math.round(v * 100) + '%';
+    intensityOut.textContent = v < 0.15 ? 'Ultra-clear' : v > 0.85 ? 'Fully tinted' : Math.round(v * 100) + '%';
   }
 
   // Dimming layer for clear glass over photos (see .dim-clear in style.css).

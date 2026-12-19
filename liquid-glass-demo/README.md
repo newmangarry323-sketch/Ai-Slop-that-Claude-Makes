@@ -16,11 +16,11 @@ Safari and Firefox work too, but without the bending (see "Browser support").
 | On screen | iOS design idea it shows |
 |---|---|
 | Glass toolbar, tab bar and search button over the photos | Glass is a separate layer for controls and navigation that floats over the content. The content is not glass. |
-| **Clear ↔ Tinted** slider | Apple's iOS 27 page (seen as a search summary) says people can set the glass anywhere from almost clear to fully tinted. |
+| **Ultra-clear ↔ Tinted** slider | New in iOS 27: "a new slider in Settings lets you personalize its appearance from ultra-clear to fully tinted" (Apple Support). |
 | Bars use see-through glass, the panel uses frostier glass | The *clear* variant is for controls over photos and video. The *regular* variant is for text-heavy things like popovers and sidebars. |
 | **Dim clear glass over photos** | Over bright content, clear glass can get a dark dimming layer at 35% opacity. |
 | Hold a switch or the slider | Sliders and toggles take on a glass look only while you're touching them. |
-| Bending only at the rim | The edge refracts and the middle stays flat, so labels stay readable. |
+| Bending only at the rim | Apple says iOS 27 has "more uniform refraction and improved contrast" for readability. Here the edge refracts and the middle stays flat, so labels stay readable. |
 | Thin dark outline + bright rim, small shadow | Reported iOS 27 changes: a darker edge, brighter highlights and more defined borders. |
 | Band behind the top bar while scrolling | The scroll edge effect blurs and fades the content behind the bar. |
 | Dark mode glass is mid-grey, not black | Reported iOS 27 change: lighter glass in dark mode. |
@@ -86,12 +86,16 @@ Read in full for this demo (on Apple's developer site):
   ends at September 9, 2025, so this is guidance still in force for iOS 27, not new in it.
 * Apple Developer News, "Design kits for iOS, iPadOS, and macOS 27 are here" (June 23, 2026):
   https://developer.apple.com/news/?id=e2lxw9l1. Confirms "Updates to Liquid Glass" but doesn't list them.
+* Apple, iOS 27 page: https://www.apple.com/os/ios/. Quote: "Updates to Liquid Glass ensure exceptional
+  readability with more uniform refraction and improved contrast. … a new slider lets you easily
+  customize how Liquid Glass looks, from ultraclear to fully tinted."
+* Apple Support, About iOS 27 Updates: https://support.apple.com/en-us/149076. Quote: "Liquid Glass
+  refinements improve overall readability, and a new slider in Settings lets you personalize its
+  appearance from ultra-clear to fully tinted."
 
-Seen only as search-result summaries. The pages themselves couldn't be loaded from the
-build environment, so check them yourself:
+Seen only as search-result summaries. The pages couldn't be loaded from the build
+environment, so check them yourself. Apple's own pages above don't mention these details:
 
-* Apple, iOS 27 page: https://www.apple.com/os/ios/. The clear-to-tinted slider, more even refraction, stronger contrast.
-* Apple Support, About iOS 27 Updates: https://support.apple.com/en-us/149076
 * Tom's Guide: https://www.tomsguide.com/phones/iphones/ios-27-has-a-bunch-of-changes-including-a-refined-liquid-glass-design-but-how-much-has-changed-from-ios-26
 * Tech Times: https://www.techtimes.com/articles/317975/20260608/apple-liquid-glass-ios-27-wwdc-2026-brings-refinements-developers-must-adopt-today.htm
 * Liquid Glass Design blog: https://liquidglassdesign.com/blog/ios-27-liquid-glass-changes.
