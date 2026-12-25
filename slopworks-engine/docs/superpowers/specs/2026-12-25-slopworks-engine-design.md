@@ -46,7 +46,7 @@ sculpting, an asset store, visual scripting, 2D sprites.
 - Works from a single file, offline, with nothing to install.
 - Runs in a Chromium-based browser and in WebView2; other browsers should work.
   Needs WebGL 2, which MDN lists as widely available since September 2021 [1].
-- No runtime libraries. TypeScript and esbuild are used only to build it.
+- No runtime libraries. TypeScript, esbuild and Rust are used only to build it.
 - Public-domain repo (Unlicense): nothing in it may carry a conflicting licence.
 - "Similar to Unity" means familiar names and workflow, written from scratch. Not
   affiliated with Unity, Minecraft or CastleMiner Z, and the README says so.
@@ -62,6 +62,26 @@ sculpting, an asset store, visual scripting, 2D sprites.
 A was offered in chat and accepted. For scripts the choice was C# syntax over plain
 JavaScript because "what you learn carries over" was the stated reason.
 
+### Which language runs the heavy work
+
+Asked for during the build: "can you use a language faster than C and JS". No general
+language is meaningfully faster than C, so the question became how close to C a browser can
+get. One block-world job (3D noise, light flood fill, mesh with corner shading, one
+16×16×128 chunk) written four times and timed on the build machine:
+
+| Language | Time per chunk | Against C |
+|---|---|---|
+| C, gcc -O3 | 0.79 ms | 1× |
+| Rust | 0.81 ms | about the same |
+| Rust as WebAssembly, in V8 | 0.94 ms | 1.2× |
+| JavaScript, in V8 | 1.43 ms | 1.8× |
+
+So noise, the block world and physics are written in Rust and compiled to WebAssembly.
+Published measurements agree in direction: WebAssembly averaged 45% (Firefox) and 55%
+(Chrome) slower than native code over SPEC CPU [11]. Scripts stay C#, which is what makes
+the engine feel like Unity. The editor's panels stay TypeScript: they wait for clicks, so
+speed gains nothing there.
+
 ## The engine
 
 - **World model**: GameObjects in a tree, components on them, scenes, prefabs. Left-handed,
@@ -71,8 +91,8 @@ JavaScript because "what you learn carries over" was the stated reason.
 - **Graphics**: WebGL 2, sun with cascaded shadows, point and spot lights, metal/smooth
   materials, sky with sun, moon, stars and clouds, fog, bloom, particles.
 - **Physics**: boxes, spheres, capsules; rigid bodies that stack; triggers; raycasts; a
-  character controller. Written here.
-- **Block world**: `VoxelWorld`, a component like any other. Chunks, light that floods
+  character controller. Written here, in Rust.
+- **Block world**: `VoxelWorld`, a component like any other, with its insides in Rust. Chunks, light that floods
   from the sky and from lamps, corner shading, water, collisions. A *block set* asset lists
   the blocks; you can add one in the Inspector without code.
 - **Sound**: imported files, or small sound recipes edited with sliders.
@@ -125,7 +145,7 @@ colours and sounds.
 
 ## Sources
 
-Sites 1–10 were read as search summaries; most are blocked from the build environment.
+Sites 1–11 were read as search summaries; most are blocked from the build environment.
 
 1. [MDN: WebGL2RenderingContext](https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext)
 2. [Unity Manual: Set fixed timestep](https://docs.unity3d.com/6000.2/Documentation/Manual/physics-optimization-cpu-frequency.html)
@@ -137,3 +157,4 @@ Sites 1–10 were read as search summaries; most are blocked from the build envi
 8. [NaGuide: CastleMiner Z, the world's zones](https://naguide.com/castleminer-z-the-worlds-zones)
 9. [CastleMiner Z Wiki: Crafting](https://castleminerz.fandom.com/wiki/Crafting)
 10. [Minecraft Wiki: Mob spawning](https://minecraft.wiki/w/Mob_spawning)
+11. [Jangda et al., Not So Fast: Analyzing the Performance of WebAssembly vs. Native Code, USENIX ATC 2019](https://www.usenix.org/conference/atc19/presentation/jangda)

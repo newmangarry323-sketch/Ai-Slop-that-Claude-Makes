@@ -1,0 +1,21 @@
+Grass 6 Stone 77 Grass Grass
+Grass Stone 5
+nothingharddirt
+7
+Dirt
+True True 1
+Left, Top 5 True False Both None 8 Left Top
+Both
+Stone Dirt False Air True Grass
+Air,Stone,Dirt,Grass,Grass,None|Left|Right|Both|Top 2 True
+Dirt=3 Air=1 True
+Dirt None Air
+Air Stone Air
+Dirt True False Dirt True
+B 200
+Stone False
+Air
+Air True
+-1 True 5 Dirt
+2
+Dirt

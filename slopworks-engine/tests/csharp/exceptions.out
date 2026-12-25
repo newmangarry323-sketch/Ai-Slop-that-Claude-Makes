@@ -1,0 +1,31 @@
+NullReferenceException: Object reference not set to an instance of an object.
+NullReferenceException: Object reference not set to an instance of an object.
+NullReferenceException: Object reference not set to an instance of an object.
+NullReferenceException: Object reference not set to an instance of an object.
+InvalidCastException: Unable to cast object of type 'System.String' to type 'System.Int32'.
+InvalidCastException: Unable to cast object of type 'System.Int32' to type 'System.String'.
+DivideByZeroException: Attempted to divide by zero.
+DivideByZeroException: Attempted to divide by zero.
+FormatException: The input string 'abc' was not in a correct format.
+FormatException: The input string '' was not in a correct format.
+OverflowException: Value was either too large or too small for an Int32.
+ArgumentOutOfRangeException: startIndex cannot be larger than length of string. (Parameter 'startIndex')
+IndexOutOfRangeException: Index was outside the bounds of the array.
+GameException: default game error
+DeepException: [deep]
+NotImplementedException: The method or operation is not implemented.
+ArgumentNullException: Value cannot be null. (Parameter 'target')
+ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'slot')
+ArgumentException: Bad value (Parameter 'size')
+InvalidOperationException: Nullable object must have a value.
+ArgumentNullException: Value cannot be null. (Parameter 'match')
+NotSupportedException: nope
+ArgumentException: Requested value 'Blursday' was not found.
+NullReferenceException: Object reference not set to an instance of an object.
+f0 f1 f2 -1 -2 10
+7 True [deep]
+kept True True
+t1 t2 t3 3
+ArgumentException: neg
+InvalidOperationException: no name
+depth 50
