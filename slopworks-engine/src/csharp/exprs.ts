@@ -8,7 +8,7 @@ import { literal, mark, text, variable } from './out';
 import { type Flow, type Local, CLEAR, Fn, NO_SCAN, merge, withUnset, without } from './scope';
 import {
   type Const, type Field, type FileCtx, type Method, type Named, type Param, type Prop, type Type, type TypeDef, type TypeParam,
-  ERROR, NULL, NUM, VOID, argMap, isDelegate, isEnum, isInt, isInterface, isNum, isRef, isStruct, isValue, mayBeStruct, named, needsBox, primOf, same, show, sub,
+  ERROR, NULL, VOID, argMap, isDelegate, isEnum, isInt, isNum, isRef, isStruct, isValue, named, needsBox, primOf, same, show, sub,
 } from './types';
 
 /** Stands where the text cursor is while looking for autocomplete suggestions. */
@@ -217,8 +217,8 @@ export abstract class Exprs extends Ops {
     if (name.includes(CURSOR)) { this.onCursor?.({ k: 'member', of: o }); return this.bad(at); }
     const targs = e.targs?.map(t => this.resolve(t)); if (targs?.some(t => t.k === 'error')) return this.bad(at);
     if (o.k === 'ns') {
-      const node: A.TypeNode = { k: 'tname', name, args: e.targs ?? [], at: nameAt }, d = this.table.find(o.ns!, name + (e.targs ? '`' + e.targs.length : ''));
-      if (d) return { k: 'type', t: named(d, targs ?? []), js: '', at }; void node;
+      const d = this.table.find(o.ns!, name + (e.targs ? '`' + e.targs.length : ''));
+      if (d) return { k: 'type', t: named(d, targs ?? []), js: '', at };
       if (this.table.hasNs(`${o.ns}.${name}`)) return { k: 'ns', t: VOID, js: '', at, ns: `${o.ns}.${name}` };
       return this.err('CS0234', `There is no '${name}' in ${o.ns}.${didYouMean(name, this.table.names(o.ns!))}`, nameAt);
     }
@@ -292,7 +292,7 @@ export abstract class Exprs extends Ops {
 
   private index(e: X<'index'>): Val {
     const { at } = e, o = this.opened.get(e) ?? this.operand(e.obj), t = o.t, special = e.args[0]?.e;
-    if (t.k === 'error') { e.args.forEach(a => this.value(a.e)); return this.bad(at); }
+    if (t.k === 'error') { e.args.forEach(a => { if (a.e.k !== 'fromend' && a.e.k !== 'range') this.value(a.e); }); return this.bad(at); }
     if (e.args.length === 1 && (special.k === 'fromend' || special.k === 'range')) return this.fromEnd(e, o, special);
     if (t.k === 'array') {
       const is = e.args.map(a => { const v = this.operand(a.e); return v.t.k === 'error' ? v : this.typeFits(v.t, this.C.int) || v.c !== undefined ? this.to(v, this.C.int) : isInt(v.t) ? v : this.to(v, this.C.int); });
@@ -324,18 +324,16 @@ export abstract class Exprs extends Ops {
   private fromEnd(e: X<'index'>, o: Val, x: X<'fromend' | 'range'>): Val {
     const t = o.t, size = t.k === 'array' && t.rank === 1 || primOf(t) === 'string' ? '.length' : isSystem(t, 'List') ? '._a.length' : null;
     if (!size) return this.err('CS0021', `'${x.k === 'range' ? '..' : '^'}' works on arrays, lists and text, not on ${show(t)}`, x.at);
-    return ((): Val => {
-      const a = this.temp(), spot = (p: A.Expr | undefined, dflt: string) => !p ? dflt : p.k === 'fromend' ? `(${a}${size}-${this.to(this.operand(p.e), this.C.int).js}|0)` : this.to(this.operand(p), this.C.int).js;
-      if (x.k === 'fromend') {
-        const i = spot(x, ''), n = this.temp(), pre = [`${a}=${o.js}`, `${n}=${i}`], elem = t.k === 'array' ? t.elem : primOf(t) === 'string' ? this.C.char : (t as Named).args[0];
-        if (t.k === 'array') return this.placed(elem, { what: 'elem', name: 'item', pre, obj: a, args: [`$i(${n},${a}.length)`], pure: true, read: (q, [k]) => `${q}[${k}]`, write: (q, [k], v) => `${q}[${k}]=${v}`, ref: (q, [k]) => `${this.out.rt('ref')}(${q},${k})` }, e.at);
-        const via = primOf(t) === 'string' ? this.via('str') : null;
-        return this.placed(elem, { what: 'index', name: 'item', pre, obj: a, args: [n], pure: true, mute: true, no: via ? ['CS0200', "Text can't be changed in place"] : undefined, read: (q, [k]) => via ? `${via}.get_At(${q},${k})` : `${q}.get_Item(${k})`, write: (q, [k], v) => `${q}.set_Item(${k},${v})` }, e.at);
-      }
-      const from = spot(x.a, '0'), to = spot(x.b, a + size);
-      if (isSystem(t, 'List')) return this.err('CS0000', 'Use .GetRange(start, count) to take a part of a list', x.at);
-      return this.val(t, `(${a}=${o.js},${this.out.rt('part')}(${a},${from},${to}${t.k === 'array' ? ',' + this.tok(t.elem) : ''}))`, e.at, { sure: true });
-    })();
+    const a = this.temp(), spot = (p: A.Expr | undefined, dflt: string) => !p ? dflt : p.k === 'fromend' ? `(${a}${size}-${this.to(this.operand(p.e), this.C.int).js}|0)` : this.to(this.operand(p), this.C.int).js;
+    if (x.k === 'fromend') {
+      const i = spot(x, ''), n = this.temp(), pre = [`${a}=${o.js}`, `${n}=${i}`], elem = t.k === 'array' ? t.elem : primOf(t) === 'string' ? this.C.char : (t as Named).args[0];
+      if (t.k === 'array') return this.placed(elem, { what: 'elem', name: 'item', pre, obj: a, args: [`$i(${n},${a}.length)`], pure: true, read: (q, [k]) => `${q}[${k}]`, write: (q, [k], v) => `${q}[${k}]=${v}`, ref: (q, [k]) => `${this.out.rt('ref')}(${q},${k})` }, e.at);
+      const via = primOf(t) === 'string' ? this.via('str') : null;
+      return this.placed(elem, { what: 'index', name: 'item', pre, obj: a, args: [n], pure: true, mute: true, no: via ? ['CS0200', "Text can't be changed in place"] : undefined, read: (q, [k]) => via ? `${via}.get_At(${q},${k})` : `${q}.get_Item(${k})`, write: (q, [k], v) => `${q}.set_Item(${k},${v})` }, e.at);
+    }
+    const from = spot(x.a, '0'), to = spot(x.b, a + size);
+    if (isSystem(t, 'List')) return this.err('CS0000', 'Use .GetRange(start, count) to take a part of a list', x.at);
+    return this.val(t, `(${a}=${o.js},${this.out.rt('part')}(${a},${from},${to}${t.k === 'array' ? ',' + this.tok(t.elem) : ''}))`, e.at, { sure: true });
   }
 
   // --- calls -----------------------------------------------------------------------------------------
@@ -361,7 +359,7 @@ export abstract class Exprs extends Ops {
     if (f.k === 'group') {
       let g = f.group!; const o = g.obj;
       if (o?.k === 'val' && o.t.k === 'named' && isDelegate(o.t) && g.name === 'Invoke') return this.callDelegate(o, args, at, g.at);
-      if (o?.k === 'val' && isStruct(o.t) && !o.fresh && !isVariable(o) && o.place && !g.ms[0]?.m.owner.ext && !EASY.has(g.name)) g = { ...g, obj: { ...o, js: `${o.js}.$clone()`, fresh: true } }; // changing a copy
+      if (o?.k === 'val' && isStruct(o.t) && !o.fresh && o.place && (!isVariable(o) || o.place.no?.[0] === 'CS0191') && !g.ms[0]?.m.owner.ext && !EASY.has(g.name)) g = { ...g, obj: { ...o, js: `${o.js}.$clone()`, fresh: true } }; // changing a copy
       const r = this.call(g, args, at); return { ...r, nameAt: g.at };
     }
     if (f.k === 'val' && isDelegate(f.t)) return this.callDelegate(this.real(f), args, at, f.at);
@@ -370,7 +368,7 @@ export abstract class Exprs extends Ops {
   }
   private callDelegate(f: Val, args: ArgV[], at: A.At, nameAt: A.At): Val {
     const s = this.sig(f.t)!, m: Method = { k: 'method', name: f.e && (f.e.k === 'name' || f.e.k === 'member') ? f.e.name : 'Invoke', js: '', owner: this.def, isStatic: true, access: 'public', virtual: false, abstract: false, override: false, sealed: false, attrs: [], tps: [], ret: s.ret, params: s.params, isExtension: false, erased: false };
-    const r = this.call({ name: m.name, ms: [{ m, map: null, owner: this.def.self, depth: 0 }], obj: null, at: nameAt, local: { name: m.name, js: f.js, t: f.t, at, fn: this.fn, ref: false } }, args, at);
+    const r = this.call({ name: m.name, ms: [{ m, map: null, owner: this.def.self, depth: 0 }], obj: null, at: nameAt, local: { name: m.name, js: f.js.includes('=>') ? `(${f.js})` : f.js, t: f.t, at, fn: this.fn, ref: false } }, args, at);
     return r;
   }
   override write(f: Found<Method>, map: Map<TypeParam, Type> | null, obj: Val | null, args: string[], at?: A.At): string {
@@ -401,7 +399,8 @@ export abstract class Exprs extends Ops {
       return this.err(seen.length === 1 && args.length < seen[0].m.params.length ? 'CS7036' : fit.length ? 'CS1503' : 'CS1729', `${name} can't be made from ${args.length ? fit.length ? 'these values' : `${args.length} value${args.length > 1 ? 's' : ''}` : 'nothing'}. ${sigs.length ? `Use ${sigs.join(' or ')}` : `Use new ${name}()`}`, at);
     }
     const m = c.f.m, r = this.finishCall({ ...c }, { name: d.name, ms: seen, obj: null, at, local: { name: '', js: '\x03', t, at, fn: this.fn, ref: false } }, args, at), inner = r.js.slice(2, -1);
-    const make = on ? !d.ext ? `${on}.${m.js}(${inner})` : d.twoStep ? `${on}.$ctor(${inner})` : '' : !d.ext ? `new ${cls()}().${m.js}(${inner})` : d.twoStep ? `new ${cls()}().$ctor(${inner})` : d.via && m.js ? `${this.via(d.via)}.${m.js}(${inner})` : m.js.startsWith('$') ? `${cls()}.${m.js}(${[...toks, inner].filter(x => x).join(',')})` : `new ${cls()}(${[...toks, inner].filter(x => x).join(',')})`;
+    // `: this(…)` has to run this class's constructor, even when a class that inherits from it has one with the same parameters.
+    const make = on === 'this' && d.kind === 'class' ? `${cls()}.prototype.${m.js}.call(${['this', inner].filter(x => x).join(',')})` : on ? !d.ext ? `${on}.${m.js}(${inner})` : d.twoStep ? `${on}.$ctor(${inner})` : '' : !d.ext ? `new ${cls()}().${m.js}(${inner})` : d.twoStep ? `new ${cls()}().$ctor(${inner})` : d.via && m.js ? `${this.via(d.via)}.${m.js}(${inner})` : m.js.startsWith('$') ? `${cls()}.${m.js}(${[...toks, inner].filter(x => x).join(',')})` : `new ${cls()}(${[...toks, inner].filter(x => x).join(',')})`;
     return this.val(t, make, at, { fresh: true });
   }
   /** Is there a constructor without parameters to call in this class or one it inherits from? */
@@ -421,10 +420,9 @@ export abstract class Exprs extends Ops {
   }
   private createAs(e: X<'new'>, t: Type, given: ArgV[] | null): Val {
     const { at } = e; let v: Val;
-    if (t.k === 'param') { if (t.p.isClass && false) return this.bad(at); v = this.val(t, `${this.tok(t)}.make()`, at, { fresh: true }); }
+    if (t.k === 'param') v = this.val(t, `${this.tok(t)}.make()`, at, { fresh: true });
     else if (t.k === 'named' && isDelegate(t)) { const a = given ?? this.args(e.args); return a.length === 1 ? this.to(a[0].v, t) : this.err('CS0149', `new ${show(t)}(…) needs one method in the brackets`, at); }
-    else if (t.k === 'named' && !primOf(t)) v = this.construct(t, given ?? this.args(e.args), at);
-    else if (t.k === 'named' && primOf(t) === 'string') v = this.construct(t, given ?? this.args(e.args), at);
+    else if (t.k === 'named' && (!primOf(t) || primOf(t) === 'string')) v = this.construct(t, given ?? this.args(e.args), at);
     else if (primOf(t) === 'object') v = this.val(t, `new ${this.out.rt('Obj')}()`, at, { fresh: true });
     else if (t.k === 'named' || t.k === 'nullable') v = this.zeroVal(t, at);
     else return this.err('CS1526', `'new' can't make ${show(t)} here`, at);
@@ -656,12 +654,9 @@ export abstract class Exprs extends Ops {
   }
   protected defaultValue(p: Param, t: Type, owner: Method): string {
     if (p.mode === 'params') return `${this.tok((t as Extract<Type, { k: 'array' }>).elem)}.arr(0)`;
-    const { v } = { v: this.trial(() => this.within(owner.owner, true, () => this.expr(p.def!))).r };
+    const v = this.trial(() => this.within(owner.owner, true, () => this.expr(p.def!))).r;
     if (v.k === 'open') return v.open!.to(t)?.js ?? 'null';
     return v.c !== undefined ? literal((this.implicit(v, t) ?? v).c ?? v.c) : (this.implicit(v, t) ?? v).js;
   }
   protected unset(l: Local) { this.flow = withUnset(this.flow, l); }
-  protected structLocal(t: Type) { return mayBeStruct(t) && t.k !== 'nullable'; }
-  protected isIface(t: Type) { return isInterface(t); }
-  protected prims() { return NUM; }
 }

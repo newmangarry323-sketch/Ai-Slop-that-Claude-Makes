@@ -1,0 +1,30 @@
+order: early Base() Derived()
+Derived(field-derivede5-d) 60 BkD base hidden | derived hidden/base hidden | base static derived static 70 Leaf(field-leaf/derivede5-d) Derived(field-derivede5)
+1,1,6,0,0 4 12 36 7 4
+logic: G1 G0 G2 G3 yes
+compound 7: idx G4 idx
+11/3 20/1 30/1 112/3 113/3 2/null 112/3 3/3 112 8/3 11/3
+112/3 112 0/3
+try0=3: try end finally G3
+try1=1: try G1 finally
+try2=2: try mine7 G2 finally
+wrapped<bad (Parameter 'how')>: try how finally
+using: open a open b use close b close a open c body close c
+nested: inner MyErrormine
+5 -128 -25536 0 -2147483648 4294967295 -2147483649 2 -3 -2 -5 15 d 101 e 195 122 0 -1294967296 -1.5 2.5 1000 11 -6
+[] 10 False True -1 True 4 not T True none 1
+15
+x3y12c1.5True
+int long float double int char string object params2 float,float params3 params0 long string object | 12c0 12z0 45c0 1232 02q0
+ba 31 2/null False 3 4 14 14 0
+null negative big int7 empty s3 base1 10 pair7 roundish Sq array3 Single Char
+area 4.0; circle; True 0 2 0
+acmnqx c
+origin y axis x axis diag2 q1 other | zero on x 4 one 9 p7 ? ?
+4 k
+610 7 4 2 9,9,9 26 True
+m1m2d3 3
+8 a 007|  3.14|FF|1,234,568|25.6 %|2.5|1.23e+004 0.333 3.4028235E+38 True 0.30000000000000004 100000000 10000000000000000 -0 False Infinity
+o=3 t=3+5 f=4
+l10h2e1o1
+10 12 3 1 10 --- ok a1b c bcd 3

@@ -1,7 +1,7 @@
 // Numbers, arrays, enums, maths, console, conversion, random numbers, dates.
 import { parseReal, parseWhole, type NumKind } from '../format';
 import { Box, Enumerator, MDArray, T, Type, bind, calls, combine, compare, cp, eq, hash, iter, remove, sameDelegate, str, typeOf } from '../runtime';
-import { ArgumentException, FormatException, OverflowException, NullReferenceException, badArg, fail, nullArg, outOfRange, IndexOutOfRangeException } from './exceptions';
+import { ArgumentException, DivideByZeroException, FormatException, OverflowException, NullReferenceException, badArg, fail, nullArg, outOfRange, IndexOutOfRangeException } from './exceptions';
 import { composite, enumFormat, number } from './text';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -111,7 +111,6 @@ const roundTo = (x: number, n: number, f: (x: number) => number) => { if (n < 0 
 const clamp = (x: number, lo: number, hi: number) => { if (lo > hi) fail(ArgumentException, `'${str(lo)}' cannot be greater than ${str(hi)}.`); return x < lo ? lo : x > hi ? hi : x; };
 const sign = (x: number) => { if (x !== x) fail(OverflowException, 'Function does not accept floating point Not-a-Number values.'); return x > 0 ? 1 : x < 0 ? -1 : 0; };
 export const MathLib = { Clamp: clamp, Log: (x: number, b?: number) => b === undefined ? Math.log(x) : b === 2 ? Math.log2(x) : b === 10 ? Math.log10(x) : Math.log(x) / Math.log(b), Round: (x: number, n?: number) => n === undefined ? even(x) : roundTo(x, n, even), RoundHow: (x: number, mode: number) => mode ? away(x) : even(x), RoundHow2: (x: number, n: number, mode: number) => roundTo(x, n, mode ? away : even), Sign: sign, DivRem: (a: number, b: number, r: Ref) => { if (b === 0) fail(DivideByZeroException); r.v = a % b + 0; return Math.trunc(a / b); } };
-import { DivideByZeroException } from './exceptions';
 export const MathFLib = { Round: (x: number, n?: number) => Math.fround(n === undefined ? even(x) : roundTo(x, n, even)), Sign: sign };
 
 export class Random {

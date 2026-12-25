@@ -238,8 +238,8 @@ export class Parser {
     if (this.isId('var') && next.t === 'id') { this.advance(); const name = this.ident(); return { k: 'pvar', name, at: this.at(start) }; }
     if (['<', '>', '<=', '>='].includes(this.tok.v) && this.tok.t === 'op') { const op = this.advance().v, e = this.binary(9); return { k: 'prel', op, e, at: this.at(start) }; }
     if (this.is('(')) {
-      const inner = this.attempt(() => { this.advance(); const p = this.pattern(); if (!this.is(')')) return null; this.advance(); return p; });
-      if (inner) return inner;
+      const inner = this.attempt(() => this.parts());
+      if (inner) return inner.length === 1 ? inner[0] : { k: 'ppos', items: inner, name: this.patternName(), at: this.at(start) };
     }
     if (this.is('{')) return this.propPattern(undefined, start);
     // `Type name`, `Type { … }` or `Type` on its own look like expressions until we see what follows.
@@ -247,8 +247,9 @@ export class Parser {
       this.quietTernary = true;
       let type: TypeNode;
       try { type = this.type(); } finally { this.quietTernary = false; }
-      if (this.tok.t === 'id' && !['and', 'or', 'when'].includes(this.tok.v)) { const name = this.advance().v; return { k: 'ptype', type, name, at: this.at(start) }; }
+      const name = this.patternName(); if (name) return { k: 'ptype', type, name, at: this.at(start) };
       if (this.is('{') && type.k === 'tname') return this.propPattern(type, start);
+      if (this.is('(') && type.k === 'tname') { const items = this.parts(); return items && { k: 'ppos', type, items, name: this.patternName(), at: this.at(start) }; }
       const simple = type.k === 'tname' && !type.args.length && !PREDEFINED.has(type.name);
       if (this.is('(') || (simple && ['+', '-', '*', '/', '|', '<<'].includes(this.tok.v))) return null;
       // A bare name could be a type or a constant; the type checker decides.
@@ -262,8 +263,14 @@ export class Parser {
     this.expect('{'); const props: { name: string; p: Pattern }[] = [];
     while (!this.is('}')) { const name = this.ident('A property name'); this.expect(':'); props.push({ name, p: this.pattern() }); if (!this.eat(',')) break; }
     this.expect('}');
-    const name = this.tok.t === 'id' && !['and', 'or', 'when'].includes(this.tok.v) ? this.advance().v : undefined;
-    return { k: 'pprop', type, props, name, at: this.at(start) };
+    return { k: 'pprop', type, props, name: this.patternName(), at: this.at(start) };
+  }
+  private patternName(): string | undefined { return this.tok.t === 'id' && !['and', 'or', 'when'].includes(this.tok.v) ? this.advance().v : undefined; }
+  /** `(pattern, pattern)` */
+  private parts(): Pattern[] | null {
+    this.advance(); const out: Pattern[] = [];
+    do { if (this.tok.t === 'id' && this.peek().v === ':') { this.advance(); this.advance(); } out.push(this.pattern()); } while (this.eat(','));
+    return this.eat(')') ? out : null;
   }
 
   private unary(): Expr {
@@ -364,7 +371,7 @@ export class Parser {
 
   /** `from x in list where x > 2 orderby x select x * 2`, turned into the method calls it stands for. */
   private query(): Expr {
-    const start = this.advance(), v = this.ident(); this.expect('in');
+    const start = this.advance(); let v = this.ident(); this.expect('in');
     let e = this.conditional(0), done = false;
     const call = (name: string, body: Expr, at: At) => { const params = [{ name: v, at }]; e = { k: 'call', fn: { k: 'member', obj: e, name, cond: false, nameAt: at, at: e.at }, args: [{ e: { k: 'lambda', params, body, at: body.at } }], at: this.at(start) }; };
     while (!done) {
@@ -380,6 +387,7 @@ export class Parser {
         call('GroupBy', this.expression(), at); done = true;
       } else if (['let', 'join', 'from'].includes(word)) this.fail('CS0000', `'${word}' inside a query is not supported. Use a foreach loop instead`);
       else this.fail('CS0742', "A query has to end with 'select' or 'group'");
+      if (done && this.isId('into')) { this.advance(); v = this.ident(); done = false; } // goes on with the results
     }
     return e;
   }
@@ -550,6 +558,7 @@ export class Parser {
       case 'return': { this.advance(); const e = this.is(';') || this.is('}') ? undefined : this.expression(); this.semi(); return done({ k: 'return' as const, e }); }
       case 'throw': { this.advance(); const e = this.is(';') ? undefined : this.expression(); this.semi(); return done({ k: 'throw' as const, e }); }
       case 'try': return this.tryStmt();
+      case 'ref': this.fail('CS0000', "'ref' variables are not supported. Use the field or array item itself instead");
       case 'goto': this.fail('CS0159', "'goto' is not supported. Use a loop, or a method with return");
       case 'lock': { this.advance(); this.expect('('); this.expression(); this.expect(')'); return this.statement(); }
       case 'checked': case 'unchecked': if (this.peek().v === '{') { this.advance(); return this.block(); } break;
@@ -683,7 +692,7 @@ export class Parser {
     while (this.tok.t !== 'eof' && !(this.is('}') && !top)) {
       const before = this.p;
       try {
-        if (this.is('using') || this.isId('global') && this.peek().v === 'using') this.usingDirective(u);
+        if (this.is('using') || this.isId('global') && this.peek().v === 'using') this.usingDirective(u, ns);
         else if (this.is('namespace')) {
           this.advance(); let name = this.ident(); while (this.eat('.')) name += '.' + this.ident();
           const full = ns ? `${ns}.${name}` : name;
@@ -697,14 +706,14 @@ export class Parser {
       if (this.p === before) this.advance();
     }
   }
-  private usingDirective(u: CompilationUnit) {
+  private usingDirective(u: CompilationUnit, ns: string) {
     const t = this.tok; if (this.isId('global')) this.advance(); this.advance();
     const isStatic = this.eat('static'); let alias: string | undefined;
     if (this.tok.t === 'id' && this.peek().v === '=') { alias = this.advance().v; this.advance(); }
     let name = this.ident('A namespace'); while (this.eat('.')) name += '.' + this.ident();
     if (this.is('<')) this.typeArgs();
     const at = this.at(t);
-    this.semi(); u.usings.push({ name, alias, isStatic, at });
+    this.semi(); u.usings.push({ name, alias, isStatic, ns, at });
   }
 
   private attributes(): Attr[] {

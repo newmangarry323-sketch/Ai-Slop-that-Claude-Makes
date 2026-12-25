@@ -62,7 +62,7 @@ export class Compiler {
     return { diagnostics: sorted(), scripts, types };
   }
 
-  complete(files: SourceFile[], path: string, offset: number): Completion[] { return complete(files, path, offset, this.api, (list, only) => this.check(list, [], only)); }
+  complete(files: SourceFile[], path: string, offset: number): Completion[] { return complete(files, path, offset, (list, only) => this.check(list, [], only)); }
 
   // --- for the Inspector --------------------------------------------------------------
 

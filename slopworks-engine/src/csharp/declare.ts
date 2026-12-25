@@ -63,6 +63,8 @@ export class TypeTable {
 }
 
 export class Declarer {
+  /** `using` lines, looked up once all namespaces are known. */
+  private readonly waiting: { file: FileCtx; name: string; inside: string; at: A.At }[] = [];
   constructor(readonly table: TypeTable, readonly ext: boolean, readonly report: Report) { }
 
   /** Adds the types of one file. Call `link` once all files are in. */
@@ -70,8 +72,7 @@ export class Declarer {
     const file: FileCtx = { path: unit.file, usings: [], statics: [], aliases: new Map(), reported: new Set() };
     for (const u of unit.usings) {
       const name = NS_ALIAS[u.name] ?? u.name;
-      if (u.alias) file.aliases.set(u.alias, name); else if (u.isStatic) file.statics.push(name); else file.usings.push(name);
-      if (!u.alias && !u.isStatic && !this.ext) pendingUsings.push([file, name, u.at]);
+      if (u.alias) file.aliases.set(u.alias, name); else if (u.isStatic) file.statics.push(name); else this.waiting.push({ file, name, inside: u.ns, at: u.at });
     }
     for (const t of unit.types) this.addType(t, NS_ALIAS[t.ns] ?? t.ns, null, file);
     return file;
@@ -98,7 +99,12 @@ export class Declarer {
 
   link() {
     const mine = this.table.all;
-    if (!this.ext) for (const [file, name, at] of pendingUsings.splice(0)) if (!this.table.hasNs(name) && !KNOWN_ELSEWHERE.test(name)) this.report('CS0246', `The namespace '${name}' doesn't exist.${didYouMean(name, this.namespaceNames())}`, at, file);
+    for (const { file, name, inside, at } of this.waiting) {
+      let full = name; // inside `namespace Game`, `using Items;` can mean Game.Items
+      for (let ns = inside; ns; ns = ns.includes('.') ? ns.slice(0, ns.lastIndexOf('.')) : '') if (this.table.hasNs(`${ns}.${name}`)) { full = `${ns}.${name}`; break; }
+      file.usings.push(full);
+      if (!this.ext && !this.table.hasNs(full) && !KNOWN_ELSEWHERE.test(full)) this.report('CS0246', `The namespace '${name}' doesn't exist.${didYouMean(name, this.namespaceNames())}`, at, file);
+    }
     for (const def of mine) this.header(def);
     for (const def of mine) this.breakCycles(def);
     for (const def of mine) { this.members(def); }
@@ -239,7 +245,7 @@ export class Declarer {
       if (this.explicits.has(m)) continue;
       if (m.override) {
         const o = this.overridden(def, m);
-        if (o) { m.js = o.js; if (m.k === 'method' && o.k === 'method' && !same(m.ret, o.ret) && !R.inherits(m.ret, o.ret)) this.report('CS0508', `'${m.name}' returns ${show(m.ret)}, but the method it overrides returns ${show(o.ret)}`, m.at!, def.file); continue; }
+        if (o) { m.js = o.js; if (m.k === 'prop' && o.k === 'prop') { m.get ??= o.get; m.set ??= o.set; } if (m.k === 'method' && o.k === 'method' && !same(m.ret, o.ret) && !R.inherits(m.ret, o.ret)) this.report('CS0508', `'${m.name}' returns ${show(m.ret)}, but the method it overrides returns ${show(o.ret)}`, m.at!, def.file); continue; }
       }
       let js = m.name === 'this' && m.k === 'prop' ? 'Item' + suffix(m.params) : m.k === 'method' && !(isScript && MESSAGES.has(m.name)) ? m.name + suffix(m.params, m.tps.length) : m.name;
       if (m.isStatic ? JS_STATIC.has(js) || JS_MEMBER.has(js) : js.startsWith('_') || JS_MEMBER.has(js)) js += '$';
@@ -297,6 +303,7 @@ export class Declarer {
         const impl = this.implementation(def, im, map);
         if (!impl) {
           if (i.def.ext && (i.def.name === 'IEnumerator' && im.name === 'Reset' || im.name === 'Dispose' && i.def.name !== 'IDisposable')) continue;
+          if (im.k === 'method' && (im.decl as A.MethodDecl | undefined)?.body) continue; // already told that this doesn't work
           const what = im.k === 'method' ? `${show(sub(im.ret, map))} ${im.name}(${im.params.map(p => show(sub(p.type, map)) + ' ' + p.name).join(', ')})` : im.name;
           this.report('CS0535', `'${def.name}' says it is ${/^[AEIOU]/.test(i.def.name) ? 'an' : 'a'} ${show(i)}, but doesn't have a public '${what}'`, def.decl!.at, def.file);
         } else if (impl.js !== im.js) {
@@ -339,6 +346,7 @@ export class Declarer {
       if (node.name === 'object' || node.name in NUM || node.name === 'string' || node.name === 'bool') return this.prim(node.name);
     }
     const found = this.lookup(node, ctx);
+    if (!found && node.name === 'ValueTuple' && node.args.length > 1) return { k: 'tuple', items: node.args.map(a => this.resolve(a, ctx)), names: node.args.map(() => undefined) };
     if (!found) { this.unknownType(node, ctx); node.args.forEach(a => this.resolve(a, ctx)); return ERROR; }
     if (found.k === 'param') return found;
     const args = node.args.map(a => this.resolve(a, ctx)), t: Type = named(found.def, [...found.args, ...args]);
@@ -385,8 +393,6 @@ export class Declarer {
     this.report('CS0246', same_ ? `'${name}' is in ${same_.ns}. Add 'using ${same_.ns};' at the top of the file` : `There is no type called '${name}'.${didYouMean(name, new Set(all.filter(d => !d.ns || d.ns === ENGINE_NS || ctx.file.usings.includes(d.ns)).map(d => d.name)))}`, node.at, ctx.file);
   }
 }
-
-const pendingUsings: [FileCtx, string, A.At][] = [];
 
 function getOrAdd<K, V>(map: Map<K, V>, key: K, make: () => V): V { let v = map.get(key); if (v === undefined) map.set(key, v = make()); return v; }
 function accessOf(mods: string[], dflt: Access): Access { return mods.includes('public') ? 'public' : mods.includes('protected') ? 'protected' : mods.includes('private') ? 'private' : mods.includes('internal') ? 'internal' : dflt; }

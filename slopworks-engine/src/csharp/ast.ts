@@ -61,7 +61,9 @@ export type Pattern = { at: At } & (
   | { k: 'prel'; op: string; e: Expr }
   | { k: 'pnot'; p: Pattern }
   | { k: 'pbin'; op: 'and' | 'or'; l: Pattern; r: Pattern }
-  | { k: 'pprop'; type?: TypeNode; props: { name: string; p: Pattern }[]; name?: string });
+  | { k: 'pprop'; type?: TypeNode; props: { name: string; p: Pattern }[]; name?: string }
+  /** `(0, var y)`: the parts of a tuple or of something with Deconstruct. */
+  | { k: 'ppos'; type?: TypeNode; items: Pattern[]; name?: string });
 
 export interface Declarator { name: string; init?: Expr; at: At }
 export type Block = { k: 'block'; stmts: Stmt[]; at: At };
@@ -114,4 +116,4 @@ export interface TypeDecl {
   at: At;
 }
 
-export interface CompilationUnit { file: string; usings: { name: string; alias?: string; isStatic: boolean; at: At }[]; types: TypeDecl[] }
+export interface CompilationUnit { file: string; usings: { name: string; alias?: string; isStatic: boolean; /** The namespace it is written in. */ ns: string; at: At }[]; types: TypeDecl[] }

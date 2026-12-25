@@ -79,7 +79,7 @@ export abstract class Stmts extends Exprs {
         return { js: test ? `(${test}&&${c.js})` : c.js, t: start, f: start, v: n };
       }
       case 'ptype': return this.matchType(this.typeOf(p.type) ?? this.resolve(p.type), p.name, v, at);
-      case 'pprop': return this.matchProps(p, v);
+      case 'pprop': case 'ppos': return this.matchParts(p, v);
       default: return never();
     }
   }
@@ -104,7 +104,7 @@ export abstract class Stmts extends Exprs {
       got = isValue(inner) && !isValue(t) || inner.k === 'param' && isRef(t) ? this.implicit(this.val(inner, v.js, at, { pure: true }), t)! : this.val(t, v.js, at, { pure: true });
     } else {
       this.probing++; const can = this.explicit(this.val(from, v.js, at), t) && !(isNum(from) || isEnum(from)); this.probing--; if (!can) return wrong();
-      const x = from.k === 'param' ? this.box(v) : v.js, easy = t.k === 'named' && t.def.kind === 'class' && !primOf(t) && !t.args.length;
+      const x = from.k === 'param' ? this.box(v) : v.js, easy = t.k === 'named' && t.def.kind === 'class' && !primOf(t) && !t.def.via && !t.args.length;
       test = easy ? `(${x} instanceof ${this.cls(t)})` : `${this.tok(t)}.is(${x})`;
       got = isRef(t) && t.k !== 'param' ? this.val(t, x, at, { pure: from.k !== 'param' }) : this.val(t, `${this.tok(t)}.as(${x})`, at);
     }
@@ -112,16 +112,20 @@ export abstract class Stmts extends Exprs {
     const l = this.declare(name, t, at, {}, true), js = this.set(l, got);
     return { js: test === 'true' ? `(${js},true)` : `(${test}&&(${js},true))`, t: start, f: withUnset(start, l), v: { ...this.local(l, at, true), place: undefined } };
   }
-  private matchProps(p: Extract<A.Pattern, { k: 'pprop' }>, v: Val): Match {
+  private matchParts(p: Extract<A.Pattern, { k: 'pprop' | 'ppos' }>, v: Val): Match {
     const start = this.flow, tests: string[] = []; let x = v, f = start;
     const hold = (y: Val): Val => { if (y.pure) return y; const n = this.temp(); tests.push(`(${n}=${y.js},true)`); return { ...y, js: n, pure: true, place: undefined }; };
     if (p.type) { const m = this.matchType(this.resolve(p.type), undefined, v, p.at); if (m.js !== 'true') tests.push(m.js); x = m.v; }
     else if (isRef(v.t) || v.t.k === 'nullable' || v.t.k === 'param') { tests.push(`(${v.js}!=null)`); if (v.t.k === 'nullable') x = this.val(v.t.elem, v.js, p.at, { pure: true }); }
     x = hold(x);
-    for (const q of p.props) {
+    const check = (q: A.Pattern, m: Val) => { const r = this.match(q, hold(m)); if (r.js !== 'true') tests.push(r.js); this.flow = r.t; f = merge(f, r.f); };
+    if (p.k === 'ppos') {
+      const parts = x.t.k === 'error' ? null : this.parts(x, p.items.length, p.at); if (parts?.pre) tests.push(`(${parts.pre},true)`);
+      p.items.forEach((q, i) => check(q, parts?.vals[i] ?? this.bad(q.at)));
+    } else for (const q of p.props) {
       const found = x.t.k === 'error' ? undefined : this.find(x.t, q.name)[0]; let m: Val;
       if (found && found.m.k !== 'method') m = this.real(this.memberVal(x, found as Found<Field | Prop>, q.p.at, q.p.at)); else m = x.t.k === 'error' ? this.bad(q.p.at) : this.err('CS0117', `'${show(x.t)}' has no '${q.name}'`, q.p.at);
-      const r = this.match(q.p, hold(m)); if (r.js !== 'true') tests.push(r.js); this.flow = r.t; f = merge(f, r.f);
+      check(q.p, m);
     }
     let t = this.flow;
     if (p.name && p.name !== '_') { const l = this.declare(p.name, x.t, p.at, {}, true); tests.push(`(${this.set(l, x)},true)`); f = withUnset(f, l); t = without(t, l); }

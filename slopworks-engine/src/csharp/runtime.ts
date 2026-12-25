@@ -39,7 +39,7 @@ export class Type {
       case 'bool': return typeof x === 'boolean';
       case 'string': return typeof x === 'string';
       case 'object': return true;
-      case 'struct': case 'class': return this.cls !== null && x instanceof this.cls && (!this.args.length || !x.T || x.T === this.args[0]);
+      case 'struct': case 'class': if (ODD[this.FullName]) return ODD[this.FullName](x); return typeof this.cls === 'function' && x instanceof this.cls && (!this.args.length || !x.T || x.T === this.args[0]);
       case 'interface': { const all = x.constructor.$all as Set<Type> | undefined; return all ? all.has(this) : duck(this, x); }
       case 'delegate': return typeof x === 'function';
       case 'nullable': return this.args[0].is(x);
@@ -212,6 +212,11 @@ function typeOfClass(C: Any, o?: Any): Type | null {
   const up = Object.getPrototypeOf(C); return up && up !== Function.prototype ? typeOfClass(up, o) : null;
 }
 
+/** Classes that JavaScript's own values belong to. */
+const ODD: Record<string, (x: Any) => boolean> = {
+  'System.Array': x => Array.isArray(x) || ArrayBuffer.isView(x) || x instanceof MDArray, 'System.Enum': x => x instanceof Box && x.t.kind === 'enum', 'System.Delegate': x => typeof x === 'function', 'System.Type': x => x instanceof Type,
+  'System.ValueType': x => typeof x === 'number' || typeof x === 'boolean' || x instanceof Box || typeOf(x).kind === 'struct',
+};
 const DUCK: Record<string, (x: Any) => boolean> = {
   IEnumerable: x => typeof x === 'string' || Array.isArray(x) || ArrayBuffer.isView(x) || typeof x.GetEnumerator === 'function', IEnumerator: x => typeof x.MoveNext === 'function',
   IComparable: x => typeof x !== 'object' || x instanceof Box || typeof x.CompareTo === 'function', IEquatable: x => typeof x !== 'object' || x instanceof Box || typeof x.Equals === 'function', IFormattable: x => typeof x === 'number' || x instanceof Box, IDisposable: x => typeof x.Dispose === 'function',

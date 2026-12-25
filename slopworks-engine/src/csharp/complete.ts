@@ -12,7 +12,7 @@ const KEYWORDS = 'abstract as base bool break byte case catch char class const c
 const WORD = /[\w@]/;
 
 type Checked = { units: A.CompilationUnit[]; table: TypeTable; emitter: Emitter } | null;
-export function complete(files: SourceFile[], path: string, offset: number, api: TypeTable, check: (files: SourceFile[], only: string) => Checked): Completion[] {
+export function complete(files: SourceFile[], path: string, offset: number, check: (files: SourceFile[], only: string) => Checked): Completion[] {
   const source = files.find(f => f.path === path)?.text ?? ''; let from = offset, to = offset;
   while (from > 0 && WORD.test(source[from - 1])) from--;
   while (to < source.length && WORD.test(source[to])) to++;
@@ -24,7 +24,7 @@ export function complete(files: SourceFile[], path: string, offset: number, api:
     const unit = c.units.find(u => u.file === path); try { if (unit) e.unit(unit); } catch { /* the rest of the file may be anything */ }
     if (found) return (found as Completion[]).sort((a, b) => a.name.toLowerCase() < b.name.toLowerCase() ? -1 : a.name.toLowerCase() > b.name.toLowerCase() ? 1 : 0);
   }
-  void api; return [];
+  return [];
 }
 
 function* list(at: Cursor, e: Emitter, table: TypeTable): Generator<Completion> {
@@ -36,7 +36,6 @@ function* list(at: Cursor, e: Emitter, table: TypeTable): Generator<Completion> 
     const v = at.of;
     if (v.k === 'ns') { for (const d of table.everything()) if (!d.outer && d.ns === v.ns) yield* once(typeItem(d)); return; }
     if (v.k === 'type') { yield* members(v.t, true); return; }
-    if (v.t.k === 'tuple') v.t.names.forEach((n, i) => { if (n) seen.delete(n); void i; });
     if (v.t.k === 'tuple') for (const [i, t] of v.t.items.entries()) yield* once({ name: v.t.names[i] ?? `Item${i + 1}`, kind: 'field', detail: show(t) });
     if (v.t.k === 'nullable') { yield* once({ name: 'HasValue', kind: 'property', detail: 'bool HasValue' }); yield* once({ name: 'Value', kind: 'property', detail: `${show(v.t.elem)} Value` }); }
     else yield* members(v.t, false);

@@ -1,0 +1,24 @@
+0 0 Wood x64 | Wood x6 | Stone x5
+Torch: 1 wood                     |  True|True
+Hut: 60 wood + 5 stone            |  True|True
+Tower: 99 stone                   | False|False
+Wood x9 | Leaves x1 | Dirt x3 | Torch x4
+0:Wood x64 1:Wood x6 2:Stone x5 1:Wood x5 4:Torch x4 1:none 0:Wood x9 2:none 1:Leaves x1
+4 1
+151438001 0.4716 0.31516 6,5,4,4,4,4,4,4,4
+........gggg/...........g/............/............/............/............/............/............/g.........../g.........../g.........../gg........../
+22 steps: (0, 5, 0) (0, 5, -1) (0, 5, -2) (0, 5, -3) (1, 6, -3) … (12, 8, -9)
+12 Up Left, Right, Up, Front, Back Left, Up Left, Right, Down, Front, Back
+dirty 0,0 air=653 dirty 1,-2 air=528 
+12 8 -9 (99, 8, 5) (13, 8, -9) (13, 8, -9) 112 (-99, -8, -5) True True (0, 0, 0)
+caught axis 3
+(7, 5, 0) (7, 5, 0) (7, -1, 0) (0, 5, 0)
+(13, 8, -9)
+(13, 8, 42)
+1 idle>chase>attack0>attack1>attack2>chase>attack0>attack1>attack2>chase>flee(9.0)>flee(4.5)>flee(2.3)>flee(1.1) x=10.281 hp=2 gone
+2 idle>chase>flee(9.0)>flee(4.5)>flee(2.3)>flee(1.1) x=-2.719 hp=3 gone
+3 2 [end]
+10 20 c b=2, z=1 FalseTrue
+x0y121 y1z122 z2{123 
+False:2:4 True:1:9 
+0/3 1/3 2/3 p q 

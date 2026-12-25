@@ -1,8 +1,7 @@
 // Text: string and char members, composite formatting, StringBuilder.
 import { BadFormat, formatNumber, type NumKind } from '../format';
-import { Box, T, type Type, enumText, iter, str, typeOf, eq } from '../runtime';
-import { FormatException, badArg, fail, nullArg, outOfList, outOfRange } from './exceptions';
-import { IndexOutOfRangeException } from './exceptions';
+import { Box, T, type Type, enumText, eq, hash, iter, str, typeOf } from '../runtime';
+import { FormatException, IndexOutOfRangeException, badArg, fail, nullArg, outOfList, outOfRange } from './exceptions';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Any = any;
@@ -17,10 +16,10 @@ const ch = String.fromCharCode;
 const notNegative = (n: number, name: string) => { if (n < 0) outOfRange(name, `${name} ('${n}') must be a non-negative value.`, n); };
 const SPACE = /[\s\u0085]+/;
 
-function pieces(parts: string[], options = 0, count = 0): string[] {
+function pieces(parts: string[], options = 0): string[] {
   if (options & 2) parts = parts.map(p => p.trim());
   if (options & 1) parts = parts.filter(p => p !== '');
-  return count ? parts : parts;
+  return parts;
 }
 const strings = (a: string[]) => T.string.from(a);
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -132,6 +131,5 @@ export class StringBuilder {
 }
 
 export const objLib = {
-  ToString: (x: Any) => { if (nothing(x)) x.ToString(); return str(x); }, Equals: (x: Any, y: Any) => { if (nothing(x)) x.Equals(y); return eq(x, y); }, GetHashCode: (x: Any) => { if (nothing(x)) x.GetHashCode(); return hashOf(x); }, GetType: (x: Any) => { if (nothing(x)) x.GetType(); return typeOf(x); }, Same: eq,
+  ToString: (x: Any) => { if (nothing(x)) x.ToString(); return str(x); }, Equals: (x: Any, y: Any) => { if (nothing(x)) x.Equals(y); return eq(x, y); }, GetHashCode: (x: Any) => { if (nothing(x)) x.GetHashCode(); return hash(x); }, GetType: (x: Any) => { if (nothing(x)) x.GetType(); return typeOf(x); }, Same: eq,
 };
-import { hash as hashOf } from '../runtime';

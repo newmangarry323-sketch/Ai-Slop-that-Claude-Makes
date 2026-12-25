@@ -1,6 +1,6 @@
 // Lists, dictionaries, sets, queues and stacks, in .NET's order and with its errors.
-import { Enumerator, Seq, T, type Type, arrayOf, compare, cp, eq, ext, hash, iter, iterBoxed, str, typeOf } from '../runtime';
-import { ArgumentException, InvalidOperationException, KeyNotFoundException, NotSupportedException, badArg, fail, nullArg, outOfList, outOfRange } from './exceptions';
+import { Enumerator, Seq, T, type Type, compare, cp, eq, hash, iter, iterBoxed, typeOf } from '../runtime';
+import { ArgumentException, InvalidOperationException, KeyNotFoundException, NotSupportedException, fail, nullArg, outOfList, outOfRange } from './exceptions';
 import { arrLib } from './system';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -192,4 +192,3 @@ export const Enumerable = {
   Range: (a: number, n: number) => { if (n < 0) outOfRange('count'); return seq(function* () { for (let i = 0; i < n; i++) yield a + i; }); }, Repeat: (x: Any, n: number) => { if (n < 0) outOfRange('count'); return seq(function* () { for (let i = 0; i < n; i++) yield x; }); }, Empty: () => seq(function* () { }),
 };
 export const collections = { List, KeyValuePair, Dictionary, SortedDictionary, SortedList, HashSet, SortedSet, Queue, Stack, PriorityQueue, LinkedList, LinkedListNode, Comparer, EqualityComparer, Enumerable };
-void ext; void arrayOf; void badArg; void str;
