@@ -1,7 +1,7 @@
 // Finding members, choosing between methods with the same name, and calling them.
 import type * as A from './ast';
 import { Convert, type Found, type Group, type Val, keyOf, modeOf } from './convert';
-import { distance } from './declare';
+import { } from './declare';
 import { type Local, without } from './scope';
 import { ENGINE_NS } from './declare';
 import {
@@ -376,12 +376,6 @@ export abstract class Calls extends Convert {
     return pre.length ? `(${pre.join(',')},${f(names)})` : f(names);
   }
 
-  /** Names close to a wrong one, most likely first. */
-  protected closest(name: string, names: Iterable<string>): string | null {
-    let best: string | null = null, score = Math.max(1, Math.floor(name.length / 3)) + 0.5;
-    for (const n of names) { if (n === name || n.includes('$') || n.includes('.')) continue; const d = distance(name, n) + (n[0] === name[0] ? 0 : 0.25); if (d < score) { score = d; best = n; } }
-    return best;
-  }
   *memberNames(t: Type): Generator<string> { for (const b of this.everyBase(t)) if (b.k === 'named') for (const [n, ms] of b.def.members) if (ms.some(m => this.canSee(m))) yield n; }
   protected groupVal(g: Group, at: A.At): Val { return { k: 'group', t: VOID, js: '', at, group: g }; }
 }

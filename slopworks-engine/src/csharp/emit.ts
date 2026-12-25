@@ -105,7 +105,7 @@ export class Emitter extends Stmts {
     if (walk(def)) this.err('CS0523', `'${def.name}' contains itself, so it would never end. Make it a class`, def.decl!.at);
   }
   private attributes(list: A.Attr[]) {
-    for (const a of list) { const node = (name: string): Extract<A.TypeNode, { k: 'tname' }> => ({ k: 'tname', name, args: [], at: a.at }), ctx = this.ctx(); if (!this.declarer.lookup(node(a.name), ctx) && !this.declarer.lookup(node(a.name + 'Attribute'), ctx)) this.declarer.unknownType(node(a.name), ctx); }
+    for (const a of list) { const node = (name: string): Extract<A.TypeNode, { k: 'tname' }> => ({ k: 'tname', name, qual: a.qual, args: [], at: a.at }), ctx = this.ctx(); if (!this.declarer.lookup(node(a.name), ctx) && !this.declarer.lookup(node(a.name + 'Attribute'), ctx)) this.declarer.unknownType(node(a.name), ctx); }
   }
 
   private method(def: TypeDef, m: Method, js: string, body: A.Block | A.Expr, what: string, prefix = ''): string {

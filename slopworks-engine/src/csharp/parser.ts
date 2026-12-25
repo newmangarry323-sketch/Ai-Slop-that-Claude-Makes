@@ -164,7 +164,7 @@ export class Parser {
       this.expect(')');
     }
     if (!isDelegate) this.expect('=>');
-    const body = this.is('{') ? this.block() : this.expression();
+    const body = this.is('{') ? this.block() : this.is('throw') ? this.throwExpr() : this.expression();
     return { k: 'lambda', params, body, at: this.at(start) };
   }
 
@@ -210,7 +210,7 @@ export class Parser {
     this.advance(); this.expect('{'); const arms: SwitchArm[] = [];
     while (!this.is('}')) {
       const t = this.tok, p = this.pattern();
-      const when = this.isId('when') ? (this.advance(), this.expression()) : undefined;
+      const when = this.isId('when') ? (this.advance(), this.binary(0)) : undefined; // `when x => …` is not a lambda
       this.expect('=>');
       const value = this.is('throw') ? this.throwExpr() : this.expression();
       arms.push({ p, when, value, at: this.at(t) });
@@ -721,7 +721,7 @@ export class Parser {
           }
           this.expect(')');
         }
-        out.push({ name: (type as { name: string }).name.replace(/Attribute$/, ''), args, at: this.at(t) });
+        const { name, qual } = type as Extract<TypeNode, { k: 'tname' }>; out.push({ name: name.replace(/Attribute$/, ''), qual, args, at: this.at(t) });
         if (!this.eat(',')) break;
       }
       this.expect(']');

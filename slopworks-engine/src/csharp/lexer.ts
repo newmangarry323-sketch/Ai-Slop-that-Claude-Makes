@@ -21,6 +21,12 @@ const isDigit = (c: string) => c >= '0' && c <= '9';
 const ESCAPES: Record<string, string> = { n: '\n', t: '\t', r: '\r', '0': '\0', '\\': '\\', '"': '"', "'": "'", a: '\x07', b: '\b', f: '\f', v: '\v', e: '\x1b' };
 
 /** Splits C# source into tokens. Reports problems to `errors` and carries on. */
+/** The text of a `///` comment: only the summary, without tags. */
+function plain(doc: string): string | undefined {
+  const main = /<summary>([^]*?)<\/summary>/.exec(doc)?.[1] ?? doc.replace(/<(param|returns|remarks|typeparam|exception|example)\b[^]*?(<\/\1>|$)/g, '');
+  return main.replace(/<(?:see|seealso|paramref|typeparamref)\s+(?:cref|name|langword)="(?:\w:)?([^"]*)"\s*\/?>/g, '$1').replace(/<\/?\w+[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim() || undefined;
+}
+
 export class Lexer {
   private i = 0; private line = 1; private lineStart = 0;
   private doc = ''; private ifs: { active: boolean; taken: boolean; parent: boolean }[] = [];
@@ -112,7 +118,7 @@ export class Lexer {
   next(): Token {
     this.skip();
     const s = this.s, start = this.i, line = this.line, col = start - this.lineStart + 1, c = s[start];
-    const doc = this.doc || undefined; this.doc = '';
+    const doc = this.doc ? plain(this.doc) : undefined; this.doc = '';
     const make = (t: TokenKind, extra: Partial<Token> = {}): Token => ({ t, v: s.slice(start, this.i), start, end: this.i, line, col, doc, ...extra });
     if (c === undefined) return make('eof');
 
@@ -147,7 +153,7 @@ export class Lexer {
       return make('num', { value: Number(big), num });
     }
     const last = text[text.length - 1].toLowerCase(), value = Number(text.replace(/[fFdDmM]$/, ''));
-    return make('num', { value, num: last === 'f' ? 'float' : last === 'm' ? 'decimal' : 'double' });
+    return make('num', { value: last === 'f' ? Math.fround(value) : value, num: last === 'f' ? 'float' : last === 'm' ? 'decimal' : 'double' });
   }
 
   private escape(): string {

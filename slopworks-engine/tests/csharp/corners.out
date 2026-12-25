@@ -1,0 +1,80 @@
+dict set existing ok
+dict add InvalidOperationException: Collection was modified; enumeration operation may not execute.
+dict remove ok
+dict clear ok
+dict keys add InvalidOperationException: Collection was modified; enumeration operation may not execute.
+set add InvalidOperationException: Collection was modified; enumeration operation may not execute.
+set remove ok
+set add same ok
+list set InvalidOperationException: Collection was modified; enumeration operation may not execute.
+list remove last InvalidOperationException: Collection was modified; enumeration operation may not execute.
+list remove InvalidOperationException: Collection was modified; enumeration operation may not execute.
+list sort InvalidOperationException: Collection was modified; enumeration operation may not execute.
+list clear InvalidOperationException: Collection was modified; enumeration operation may not execute.
+list foreach m InvalidOperationException: Collection was modified; enumeration operation may not execute.
+queue InvalidOperationException: Collection was modified; enumeration operation may not execute.
+stack InvalidOperationException: Collection was modified after the enumerator was instantiated.
+linked InvalidOperationException: Collection was modified after the enumerator was instantiated.
+sorteddict InvalidOperationException: Collection was modified after the enumerator was instantiated.
+linq list InvalidOperationException: Collection was modified; enumeration operation may not execute.
+list neg ArgumentOutOfRangeException: Non-negative number required. (Parameter 'capacity')
+insert ArgumentOutOfRangeException: Index must be within the bounds of the List. (Parameter 'index')
+getrange ArgumentException: Offset and length were out of bounds for the array or count is greater than the number of elements from index to the end of the source collection.
+removerange ArgumentException: Offset and length were out of bounds for the array or count is greater than the number of elements from index to the end of the source collection.
+setidx ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')
+removelast InvalidOperationException: The LinkedList is empty.
+dict null ArgumentNullException: Value cannot be null. (Parameter 'key')
+dict keyobj KeyNotFoundException: The given key '7' was not present in the dictionary.
+list null add ArgumentNullException: Value cannot be null. (Parameter 'collection')
+2resize ok
+copy ArgumentException: Destination array was not long enough. Check the destination index, length, and the array's lower bounds. (Parameter 'destinationArray')
+copyto ArgumentException: Destination array was not long enough. Check the destination index, length, and the array's lower bounds. (Parameter 'destinationArray')
+min InvalidOperationException: Sequence contains no elements
+avg InvalidOperationException: Sequence contains no elements
+elementat ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')
+single InvalidOperationException: Sequence contains more than one element
+first pred InvalidOperationException: Sequence contains no matching element
+todict ArgumentException: An item with the same key has already been added. Key: 1
+md IndexOutOfRangeException: Index was outside the bounds of the array.
+peek InvalidOperationException: Queue empty.
+speek InvalidOperationException: Stack empty.
+substr ArgumentOutOfRangeException: Index and length must refer to a location within the string. (Parameter 'length')
+substrneg ArgumentOutOfRangeException: startIndex ('-1') must be a non-negative value. (Parameter 'startIndex')
+Actual value was -1.
+remove ArgumentOutOfRangeException: startIndex cannot be larger than length of string. (Parameter 'startIndex')
+insert ArgumentOutOfRangeException: startIndex ('9') must be less than or equal to '3'. (Parameter 'startIndex')
+Actual value was 9.
+format FormatException: Index (zero based) must be greater than or equal to zero and less than the size of the argument list.
+format2 FormatException: Input string was not in a correct format. Failure to parse near offset 1. Format item ends prematurely.
+fmt FormatException: Format specifier was invalid.
+parsebool FormatException: String 'x' was not recognized as a valid Boolean.
+intparse ArgumentNullException: Value cannot be null. (Parameter 's')
+byte OverflowException: Value was either too large or too small for an unsigned byte.
+pad ArgumentOutOfRangeException: totalWidth ('-1') must be a non-negative value. (Parameter 'totalWidth')
+Actual value was -1.
+char FormatException: String must be exactly one character long.
+replace ArgumentException: The value cannot be an empty string. (Parameter 'oldValue')
+clamp ArgumentException: '5' cannot be greater than 2.
+rnd ArgumentOutOfRangeException: 'minValue' cannot be greater than maxValue. (Parameter 'minValue')
+rnd2 ArgumentOutOfRangeException: maxValue ('-5') must be a non-negative value. (Parameter 'maxValue')
+Actual value was -5.
+conv FormatException: The input string 'x' was not in a correct format.
+convbig OverflowException: Value was either too large or too small for an Int32.
+sb ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')
+sbins ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than or equal to the size of the collection. (Parameter 'index')
+nullable InvalidOperationException: Nullable object must have a value.
+switch SwitchExpressionException: Non-exhaustive switch expression failed to match its input.
+Unmatched value was 5.
+Bcast enum ok
+cast InvalidCastException: Unable to cast object of type 'System.Int32' to type 'System.Single'.
+castnull NullReferenceException: Object reference not set to an instance of an object.
+castarr InvalidCastException: Unable to cast object of type 'System.Int32[]' to type 'System.String[]'.
+castlist InvalidCastException: Unable to cast object of type 'System.Collections.Generic.List`1[System.Int32]' to type 'System.Collections.Generic.List`1[System.String]'.
+A B B D 3 A/B/C/D 0/5/5/-1 X, Y 0 9 X, Y, Z X, Z 7 5 00000004 enum ok
+(1, 2.5, a, , c, True, B) True True tuple ok
+[a, 1.5] kvp ok
+[][] nul ok
+Dictionary`2 System.Collections.Generic.Dictionary`2[System.String,System.Collections.Generic.List`1[System.Int32]] System.Int32[,] Nullable`1 Int32[] Program+E ValueTuple`2 System.Action System.Func`1[System.Int32] E System.ValueTuple`2[System.Int32,System.Int32] types ok
+1434747710 1 5 0.5227642760252413 38 87 random ok
+2 4 -2 2.35 1 3 -1 2 3 -3 2 4 44 -2147483648 -2147483648 A 4294967295 -9223372036854775808 3 6 0.33333334 0.33333334 math ok
+4 2 a||b |a|b| 0 5 -1 1 1 -1 ß 1 ab_c True x.a.True TEST 5   |     1.5|  a 01/02/2024 03:04:05 2024-01-02 03:04:05 01:02:05.5000000 01:30 01:01:01 str ok

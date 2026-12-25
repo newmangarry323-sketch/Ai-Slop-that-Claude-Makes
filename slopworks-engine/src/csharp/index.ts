@@ -7,9 +7,9 @@ import { setLibrary } from './runtime';
 
 const { numbers } = system;
 setLibrary({
-  sys: { ...system, ...collections, ...exceptions, StringBuilder: txt.StringBuilder },
+  sys: { ...system, ...collections, ...exceptions, Math: system.MathLib, MathF: system.MathFLib, StringBuilder: txt.StringBuilder },
   via: { obj: txt.objLib, cmp: system.cmpLib, bool: system.boolLib, char: txt.charLib, str: txt.strLib, arr: system.arrLib, enm: system.enmLib, fn: system.fnLib, coll: collLib, ...numbers },
-  formatAs: txt.formatAs, align: txt.align, chr: String.fromCharCode,
+  io: system.io, formatAs: txt.formatAs, align: txt.align, chr: String.fromCharCode,
 });
 
 export { Compiler, type FieldInfo, type FieldType, type Result, type ScriptType, type SourceFile } from './compiler';

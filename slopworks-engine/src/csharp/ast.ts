@@ -85,7 +85,7 @@ export type Stmt = { at: At } & (
   | { k: 'localfn'; fn: MethodDecl }
   | { k: 'empty' });
 
-export interface Attr { name: string; args: { name?: string; e: Expr }[]; at: At }
+export interface Attr { name: string; qual?: TypeNode; args: { name?: string; e: Expr }[]; at: At }
 export interface Param { name: string; type: TypeNode; mode?: 'ref' | 'out' | 'in' | 'params' | 'this'; def?: Expr; at: At }
 export interface TParam { name: string; constraints: TypeNode[] }
 interface MemberBase { mods: string[]; attrs: Attr[]; doc?: string; at: At }

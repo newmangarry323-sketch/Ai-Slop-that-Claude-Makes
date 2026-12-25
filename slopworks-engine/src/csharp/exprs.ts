@@ -17,6 +17,9 @@ export type Cursor = { k: 'scope'; def: TypeDef; isStatic: boolean; locals: Loca
 type X<K extends A.Expr['k']> = Extract<A.Expr, { k: K }>;
 const EASY = new Set(['ToString', 'Equals', 'GetHashCode', 'CompareTo', 'GetType']);
 
+/** Conditions that say more than true or false: which variables have a value then. */
+export const splits = (e: A.Expr): boolean => e.k === 'is' || e.k === 'un' && e.op === '!' && splits(e.e) || e.k === 'bin' && (e.op === '&&' || e.op === '||');
+
 export abstract class Exprs extends Ops {
   /** Variables declared inside the current statement's expressions. */
   pending: string[] = [];
@@ -53,7 +56,7 @@ export abstract class Exprs extends Ops {
       case 'call': return this.invoke(e);
       case 'new': return this.create(e, e.type ? this.resolve(e.type) : null);
       case 'newarr': return this.newArray(e);
-      case 'arrinit': return { k: 'open', t: ERROR, js: '', at, open: { fits: t => t.k === 'array', to: t => t.k === 'array' ? this.arrayFrom(e, t) : this.err('CS0622', `Values in { } can only fill an array here. For ${show(t)}, write new ${show(t)} { … }`, at) } };
+      case 'arrinit': return { k: 'open', t: NULL, js: '', at, open: { fits: t => t.k === 'array', to: t => t.k === 'array' ? this.arrayFrom(e, t) : this.err('CS0622', `Values in { } can only fill an array here. For ${show(t)}, write new ${show(t)} { … }`, at) } };
       case 'un': return this.un(e);
       case 'inc': return this.inc(e, true);
       case 'bin': return this.bin(e);
@@ -234,6 +237,7 @@ export abstract class Exprs extends Ops {
     if (t.k === 'null') return this.err('CS0023', "null has no members", nameAt);
     if (t.k === 'nullable') { const v = this.nullableMember(o, t.elem, name, at, nameAt, calling); if (v) return v; }
     if (t.k === 'tuple') { const i = /^Item[1-7]$/.test(name) ? Number(name[4]) - 1 : t.names.indexOf(name); if (i >= 0 && i < t.items.length) return this.val(t.items[i], `${o.js}.Item${i + 1}`, at, { pure: o.pure, nameAt, place: { what: 'field', name, pre: [], obj: o.js, args: [], pure: !!o.pure, no: isVariable(o) ? undefined : ['CS1612', `This tuple is a copy, so changing '${name}' in it would do nothing. Put it in a variable first`, o.at], read: x => `${x}.Item${i + 1}`, write: (x, _, v) => `${x}.Item${i + 1}=${v}`, ref: x => `${this.out.rt('ref')}(${x},"Item${i + 1}")` } }); }
+    if (isDelegate(t) && name === 'Invoke') return calling ? this.groupVal({ name, ms: [], obj: o, at: nameAt }, at) : o;
     const seen = t.k === 'tuple' || t.k === 'nullable' ? this.C.object : t, found = this.find(seen, name), first = found[0]?.m, usable = first && (first.k === 'method' || !calling || isDelegate(sub(first.type, found[0].map)));
     if (usable && first.k === 'method') return this.groupVal({ name, ms: found as Found<Method>[], obj: o, targs, at: nameAt }, at);
     if (usable) return this.memberVal(o, found[0] as Found<Field | Prop>, at, nameAt);
@@ -360,10 +364,9 @@ export abstract class Exprs extends Ops {
       if (o?.k === 'val' && isStruct(o.t) && !o.fresh && !isVariable(o) && o.place && !g.ms[0]?.m.owner.ext && !EASY.has(g.name)) g = { ...g, obj: { ...o, js: `${o.js}.$clone()`, fresh: true } }; // changing a copy
       const r = this.call(g, args, at); return { ...r, nameAt: g.at };
     }
-    if (fn.k === 'member' && fn.name === 'Invoke' && f.k === 'val') return f;
     if (f.k === 'val' && isDelegate(f.t)) return this.callDelegate(this.real(f), args, at, f.at);
     if (f.k === 'type') return this.err('CS1955', `'${show(f.t)}' is a type. To make a new one, write 'new ${show(f.t)}(…)'`, f.at);
-    return this.err('CS1955', `${f.e && f.e.k !== 'lambda' ? `'${this.where(f.e)}'` : 'This'} is not a method, so it can't be called with ( )`, f.at);
+    return this.err('CS1955', `${fn.k === 'name' || fn.k === 'member' ? `'${fn.name}'` : 'This'} is not a method, so it can't be called with ( )`, f.at);
   }
   private callDelegate(f: Val, args: ArgV[], at: A.At, nameAt: A.At): Val {
     const s = this.sig(f.t)!, m: Method = { k: 'method', name: f.e && (f.e.k === 'name' || f.e.k === 'member') ? f.e.name : 'Invoke', js: '', owner: this.def, isStatic: true, access: 'public', virtual: false, abstract: false, override: false, sealed: false, attrs: [], tps: [], ret: s.ret, params: s.params, isExtension: false, erased: false };
@@ -506,7 +509,7 @@ export abstract class Exprs extends Ops {
     return this.val(t, `${this.tok(t)}.as(${needsBox(v.t) || v.t.k === 'param' ? this.box(v) : v.js})`, e.at);
   }
   private un(e: X<'un'>): Val {
-    if (e.op === '!') return this.logic(e);
+    if (e.op === '!' && splits(e.e)) return this.logic(e);
     if (e.op === '-' && e.e.k === 'lit') { if (e.e.type === 'uint' && e.e.value === 2147483648) return this.constVal(this.C.int, -2147483648, e.at); if (e.e.type === 'ulong' && e.e.value === 9223372036854775808) return this.constVal(this.C.long, -9223372036854775808, e.at); }
     return this.unary(e.op, this.operand(e.e), e.at);
   }

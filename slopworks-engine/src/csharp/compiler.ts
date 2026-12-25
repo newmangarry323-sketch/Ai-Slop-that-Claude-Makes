@@ -56,7 +56,7 @@ export class Compiler {
     const units = c.units.map(u => ({ path: u.file, ...c.emitter.unit(u) }));
     if (diagnostics.some(d => d.severity === 'error')) return { diagnostics: sorted(), scripts: [], types: [] };
     // Static values start after the ones they may need.
-    const rank = new Map<TypeDef, number>(), visit = (d: TypeDef) => { if (rank.has(d) || d.ext) return; rank.set(d, -1); if (d.base?.k === 'named') visit(d.base.def); c.emitter.mentions.get(d)?.forEach(visit); rank.set(d, rank.size); }; c.table.all.forEach(visit);
+    let next = 0; const rank = new Map<TypeDef, number>(), visit = (d: TypeDef) => { if (rank.has(d) || d.ext) return; rank.set(d, -1); if (d.base?.k === 'named') visit(d.base.def); c.emitter.mentions.get(d)?.forEach(visit); rank.set(d, next++); }; c.table.all.forEach(visit);
     const scripts = units.map(u => { const mine = c.table.all.filter(d => d.file.path === u.path && (d.kind === 'class' || d.kind === 'struct')); return { path: u.path, js: u.out.finish(u.path, u.body, mine.length ? `$rt.o({${mine.map(d => `${JSON.stringify(d.id)}:${rank.get(d)}`).join(',')}});` : '') }; });
     const types = c.table.all.map(d => this.describe(d, c.emitter)).filter((t): t is ScriptType => t !== null);
     return { diagnostics: sorted(), scripts, types };

@@ -133,8 +133,10 @@ export class Random {
 
 export const io = { write: (_: string): void => { } };
 const chars = (a: ArrayLike<number>) => String.fromCharCode(...Array.from(a));
-export const Console = {
-  WriteLine: (x: Any = '') => io.write(str(x) + '\n'), WriteLineFormat: (f: string, a: Any) => io.write(composite(f, a) + '\n'), WriteLineChars: (a: Any) => io.write(chars(a) + '\n'), WriteLineFloat: (x: number) => io.write(T.float.str(x) + '\n'),
+export const Console: Record<string, (...a: Any[]) => void> = {
+  // Console.WriteLine(int) and the like know the type, so `1E+15` and `x` come out right.
+  ...Object.fromEntries(['bool', 'char', 'int', 'uint', 'long', 'ulong', 'float', 'double'].flatMap(k => { const t = (T as Any)[k] as Type; return [['WriteLine_' + k, (x: Any) => io.write(t.str(x) + '\n')], ['Write_' + k, (x: Any) => io.write(t.str(x))]]; })),
+  WriteLine: (x: Any = '') => io.write(str(x) + '\n'), WriteLineFormat: (f: string, a: Any) => io.write(composite(f, a) + '\n'), WriteLineChars: (a: Any) => io.write(chars(a) + '\n'),
   Write: (x: Any) => io.write(str(x)), WriteFormat: (f: string, a: Any) => io.write(composite(f, a)),
 };
 const toInt = (x: Any): number => { if (nothing(x)) return 0; if (x instanceof Box) return x.t === T.char ? x.v : toInt(x.v); if (typeof x === 'string') return numbers.int.Parse(x); if (typeof x === 'boolean') return x ? 1 : 0; const r = even(x); if (!(r >= -2147483648 && r <= 2147483647)) fail(OverflowException, 'Value was either too large or too small for an Int32.'); return r + 0; };

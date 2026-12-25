@@ -2,7 +2,7 @@
 import type * as A from './ast';
 import { type LambdaInfo, isSystem } from './calls';
 import { type Found, type Val } from './convert';
-import { Exprs } from './exprs';
+import { Exprs, splits } from './exprs';
 import { literal, mark, variable } from './out';
 import { type Exit, type Flow, type Local, CLEAR, DEAD, Fn, merge, scan, withUnset, without } from './scope';
 import {
@@ -19,8 +19,6 @@ interface Match extends Cond { v: Val }
 /** Everything needed to translate the inside of a method. */
 export interface Body { kind: Fn['kind']; isStatic: boolean; ret: Type; params: Param[]; tps?: TypeParam[]; body: A.Block | A.Expr; at: A.At; what: string; parent?: Fn; before?(): string; after?: string }
 
-/** Conditions that say more than true or false: which variables have a value then. */
-const splits = (e: A.Expr) => e.k === 'is' || e.k === 'un' && e.op === '!' || e.k === 'bin' && (e.op === '&&' || e.op === '||');
 const KEYWORDS = new Set(['int', 'float', 'double', 'string', 'bool', 'char', 'object', 'byte', 'sbyte', 'short', 'ushort', 'uint', 'long', 'ulong', 'decimal']);
 const asExpr = (n: A.TypeNode): A.Expr | null => {
   if (n.k !== 'tname' || n.args.length) return null;

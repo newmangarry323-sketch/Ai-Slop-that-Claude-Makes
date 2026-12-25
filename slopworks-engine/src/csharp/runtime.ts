@@ -312,6 +312,30 @@ const STRUCT: Record<string, Any> = {
   GetHashCode(this: Any) { let h = 17; for (const k of Object.keys(this)) h = Math.imul(h, 31) + hash(this[k]) | 0; return h; },
 };
 
+// --- numbers and parts --------------------------------------------------------------------------
+
+const zero = (): never => X.fail(X.DivideByZeroException);
+const LONG = 9223372036854775808;
+/** Whole numbers divide towards zero, and never by zero. */
+const maths = {
+  div: (a: number, b: number) => { if (b === 0) zero(); if (b === -1 && a === -2147483648) X.fail(X.OverflowException); return a / b | 0; },
+  udiv: (a: number, b: number) => { if (b === 0) zero(); return Math.floor(a / b); },
+  ldiv: (a: number, b: number) => { if (b === 0) zero(); return Math.trunc(a / b) + 0; },
+  mod: (a: number, b: number) => { if (b === 0) zero(); return a % b + 0; },
+  /** Casts from numbers with a decimal point. Too large or not a number gives the smallest value, as in .NET. */
+  f2i: (x: number) => x > -2147483649 && x < 2147483648 ? x | 0 : -2147483648,
+  f2l: (x: number) => x >= -LONG && x < LONG ? Math.trunc(x) + 0 : -LONG,
+  f2ul: (x: number) => x !== x ? LONG : x >= 0 ? Math.trunc(x) + 0 : Number(BigInt.asUintN(64, BigInt(Math.trunc(Math.max(x, -LONG))))),
+  u64: (x: number) => x < 0 ? x + 2 * LONG : x,
+  big: (op: string, a: number, b: number, signed: boolean) => { const x = BigInt(Math.trunc(a)), y = BigInt(Math.trunc(b)), r = op === '&' ? x & y : op === '|' ? x | y : op === '^' ? x ^ y : op === '<<' ? x << (y & 63n) : op === '~' ? ~x : x >> (y & 63n); return Number(signed ? BigInt.asIntN(64, r) : BigInt.asUintN(64, r)); },
+};
+/** `a[from..to]`, for text and arrays. */
+function part(a: Any, from: number, to: number, elem?: Type): Any {
+  if (a === null || a === undefined) X.fail(X.NullReferenceException);
+  if (from < 0 || from > a.length || to < from || to > a.length) X.outOfRange(elem ? 'length' : from < 0 || from > a.length ? 'startIndex' : 'length');
+  return elem ? elem.from(Array.from(a.slice(from, to) as ArrayLike<Any>, cp)) : a.slice(from, to);
+}
+
 /** A variable passed with `ref` that lives in an object or an array. */
 class FieldRef { constructor(private readonly o: Any, private readonly k: Any) { if (o == null) X.fail(X.NullReferenceException); } get v() { return this.o[this.k]; } set v(x) { this.o[this.k] = x; } }
 
@@ -337,7 +361,7 @@ function tick(): number { if (performance.now() - loopClock.start > limit) X.fai
 export interface Script { path: string; js: string }
 export interface Host { /** Engine classes by name. */ engine: Record<string, Any>; /** Where Console.Write goes. */ write(text: string): void }
 /** What the compiler says about each type. */
-interface Def { n: string; s: string; k: Kind; p?: number; i?: (...t: Type[]) => Type[]; e?: [string, number][]; f?: boolean; a?: [string, string, boolean][]; o?: number }
+interface Def { n: string; s: string; k: Kind; p?: number; i?: (...t: Type[]) => Type[]; e?: [string, number][]; f?: boolean; a?: [string, string, boolean][] }
 type Build = (...t: Type[]) => Class;
 
 export type Library = Record<string, Any>;
@@ -348,23 +372,26 @@ export const setLibrary = (l: Library) => { library = l; };
 export class Runtime {
   private readonly defs = new Map<string, { d: Def; build: Build | null }>();
   private readonly types = new Map<string, Type>();
-  private readonly built: { cls: Any; o: number }[] = [];
+  private readonly built: { cls: Any; id: string }[] = [];
+  /** The order in which static values start, so that each finds what it needs. */
+  private readonly order: Record<string, number> = {};
   private ready = false;
   readonly helpers: Library;
   constructor(readonly host: Host) {
     this.helpers = {
-      ...library, sys: library, write: (s: string) => host.write(s), T, Obj, Box, Tup, Type, MDArray, X, ex: X.caught, str, eq, hash, compare, cp, typeOf, bind, combine, remove, sameDelegate, iter, iterBoxed, tick, arrayOf, nullableOf, tupleOf, ext,
-      def: (d: Def, build: Build | null) => { if (!this.defs.has(d.n)) this.defs.set(d.n, { d, build }); }, u: (id: string, ...a: Type[]) => this.type(id, a), cls: (id: string, ...a: Type[]) => this.cls(id, a),
+      ...library, T, Obj, Box, Tup, Type, MDArray, X, ex: X.caught, str, eq, hash, compare, cp, typeOf, bind, combine, remove, sameDelegate, iter, iterBoxed, tick, arrayOf, nullableOf, tupleOf, ext,
+      def: (d: Def, build: Build | null) => { if (!this.defs.has(d.n)) this.defs.set(d.n, { d, build }); }, o: (order: Record<string, number>) => { Object.assign(this.order, order); }, u: (id: string, ...a: Type[]) => this.type(id, a), cls: (id: string, ...a: Type[]) => this.cls(id, a),
       i: (i: number, n: number) => { if (i < 0 || i >= n) X.fail(X.IndexOutOfRangeException); return i; },
-      div: (a: number, b: number) => { if (b === 0) X.fail(X.DivideByZeroException); return Math.trunc(a / b); }, mod: (a: number, b: number) => { if (b === 0) X.fail(X.DivideByZeroException); return a % b + 0; },
+      ...maths, part, set: (o: Any, v: Any) => { Object.assign(o, v); },
       nv: (x: Any) => x === null || x === undefined ? X.fail(X.InvalidOperationException, 'Nullable object must have a value.') : x,
       nn: (x: Any) => x === null || x === undefined ? X.fail(X.NullReferenceException) : x,
       ref: (o: Any, k: Any) => new FieldRef(o, k), thrower: (e: unknown) => { throw e; },
       noMatch: (x: string) => X.fail(X.SwitchExpressionException, `Non-exhaustive switch expression failed to match its input.\nUnmatched value was ${x}.`),
       seq: (o: Any, g: (...a: Any[]) => Iterator<Any>, a: Any[]) => new Seq(() => g.apply(o, a)), enu: (o: Any, g: (...a: Any[]) => Iterator<Any>, a: Any[]) => new Enumerator(g.apply(o, a)),
       md: (t: Type, ...d: number[]) => { if (d.some(n => n < 0)) X.fail(X.OverflowException); return new MDArray(t.arr(d.reduce((a, b) => a * b, 1)), d, t); },
-      big: (op: string, a: number, b: number, signed: boolean) => { const x = BigInt(Math.trunc(a)), y = BigInt(Math.trunc(b)), r = op === '&' ? x & y : op === '|' ? x | y : op === '^' ? x ^ y : op === '<<' ? x << (y & 63n) : op === '~' ? ~x : x >> (y & 63n); return Number(signed ? BigInt.asIntN(64, r) : BigInt.asUintN(64, r)); },
-      clamp: (x: number, prim: string) => { const n = Math.trunc(x); if (n !== n) return 0; const [lo, hi] = prim === 'long' ? [-9223372036854775808, 9223372036854775807] : prim === 'ulong' ? [0, 18446744073709551615] : prim === 'uint' ? [0, 4294967295] : [-2147483648, 2147483647]; return prim === 'int' && (n < lo || n > hi) ? lo : n < lo ? lo : n > hi ? hi : n; },
+      mdOf: (t: Type, d: number[], items: Any[]) => new MDArray(t.from(items), d, t),
+      /** Length of a list while walking it, which stops when it has been changed. */
+      len: (l: Any, version: number) => { if (l._v !== version) X.fail(X.InvalidOperationException, 'Collection was modified; enumeration operation may not execute.'); return l._a.length; },
     };
   }
 
@@ -392,7 +419,7 @@ export class Runtime {
     const all = new Set<Type>(Object.getPrototypeOf(C).$all ?? []), add = (x: Type) => { if (all.has(x)) return; all.add(x); x.extends?.().forEach(add); };
     d.i?.(...args).forEach(add); C.$all = all;
     for (const [alias, name, isProp] of d.a ?? []) if (!Object.prototype.hasOwnProperty.call(P, alias)) Object.defineProperty(P, alias, isProp ? { get() { return this[name]; }, set(v) { this[name] = v; }, configurable: true } : { value(...a: Any[]) { return this[name](...a); }, writable: true, configurable: true });
-    if (this.ready) { C.$sd?.(); C.$cctor?.(); } else this.built.push({ cls: C, o: d.o ?? 0 });
+    if (this.ready) { C.$sd?.(); C.$cctor?.(); } else this.built.push({ cls: C, id });
     return C;
   }
   finish(links: (() => void)[]): Map<string, Class> {
@@ -400,7 +427,7 @@ export class Runtime {
     links.forEach(f => f());
     this.built.forEach(b => b.cls.$sd?.());
     this.ready = true; loopClock.start = performance.now();
-    this.built.sort((a, b) => a.o - b.o).forEach(b => b.cls.$cctor?.());
+    this.built.sort((a, b) => (this.order[a.id] ?? 0) - (this.order[b.id] ?? 0)).forEach(b => b.cls.$cctor?.());
     const out = new Map<string, Class>();
     for (const [id, t] of this.types) if (t.cls && !t.args.length) { out.set(id, t.cls); const short = id.slice(Math.max(id.lastIndexOf('.'), id.lastIndexOf('+')) + 1); if (!out.has(short)) out.set(short, t.cls); }
     return out;
@@ -414,10 +441,10 @@ function runScript(js: string) {
 }
 /** Runs translated scripts and gives back their classes by name. Static values start fresh each time. */
 export function load(scripts: Script[], host: Host): Map<string, Class> {
-  const g = globalThis as Any, units: Unit[] = [], rt = new Runtime(host);
+  const g = globalThis as Any, units: Unit[] = [], rt = new Runtime(host); if (library.io) library.io.write = host.write;
   if ((Error as Any).stackTraceLimit < 40) (Error as Any).stackTraceLimit = 40;
   for (const s of scripts) {
-    const before = units.length; g.$slop = (u: Unit) => { units.push(u); };
+    const before = units.length; g.$slop = (_: string, u: Unit) => { units.push(u); };
     try { runScript(s.js); } finally { delete g.$slop; }
     if (units.length === before) throw new Error(`${s.path} could not be loaded`);
   }

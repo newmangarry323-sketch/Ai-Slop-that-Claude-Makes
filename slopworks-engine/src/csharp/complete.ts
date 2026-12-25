@@ -20,9 +20,9 @@ export function complete(files: SourceFile[], path: string, offset: number, api:
   // Half-written code can mean several things, so try some ways it could go on.
   for (const tail of ['', '()', ';', ' x;', ' x(){}']) {
     const text = source.slice(0, from) + CURSOR + tail + source.slice(to), c = check(files.map(f => f.path === path ? { path, text } : f), path); if (!c) continue;
-    let hit: Cursor | null = null; const e = c.emitter; e.onCursor = x => { hit ??= x; };
+    let found: Completion[] | null = null; const e = c.emitter; e.onCursor = x => { found ??= [...list(x, e, c.table)]; };
     const unit = c.units.find(u => u.file === path); try { if (unit) e.unit(unit); } catch { /* the rest of the file may be anything */ }
-    if (hit) return [...list(hit, e, c.table)].sort((a, b) => a.name.toLowerCase() < b.name.toLowerCase() ? -1 : a.name.toLowerCase() > b.name.toLowerCase() ? 1 : 0);
+    if (found) return (found as Completion[]).sort((a, b) => a.name.toLowerCase() < b.name.toLowerCase() ? -1 : a.name.toLowerCase() > b.name.toLowerCase() ? 1 : 0);
   }
   void api; return [];
 }
@@ -30,7 +30,7 @@ export function complete(files: SourceFile[], path: string, offset: number, api:
 function* list(at: Cursor, e: Emitter, table: TypeTable): Generator<Completion> {
   const seen = new Set<string>(), once = function* (c: Completion) { if (!seen.has(c.name) && !c.name.includes(CURSOR)) { seen.add(c.name); yield c; } };
   const members = function* (t: Parameters<typeof show>[0], isStatic: boolean | null) {
-    for (const b of e.everyBase(t)) if (b.k === 'named') { const map = argMap(b); for (const ms of b.def.members.values()) for (const m of ms) if ((isStatic === null || m.isStatic === isStatic) && !m.name.includes('.') && m.name !== 'this' && e.canSee(m)) yield* once(describe(m, map)); if (isStatic !== false) for (const n of b.def.nested.values()) yield* once(typeItem(n)); }
+    for (const b of e.everyBase(t)) if (b.k === 'named' && !(isStatic && b.def.ns === 'System' && b !== t)) { const map = argMap(b); for (const ms of b.def.members.values()) for (const m of ms) if ((isStatic === null || m.isStatic === isStatic) && !m.name.includes('.') && m.name !== 'this' && e.canSee(m)) yield* once(describe(m, map)); if (isStatic !== false) for (const n of b.def.nested.values()) yield* once(typeItem(n)); }
   };
   if (at.k === 'member') {
     const v = at.of;

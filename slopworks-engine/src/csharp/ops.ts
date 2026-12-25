@@ -121,7 +121,7 @@ export abstract class Ops extends Calls {
     switch (op) {
       case '+': case '-': return done(p === 'float' ? `$f(${x}${op}${y})` : real || wide ? `(${x}${op}${y})` : whole(`${x}${op}${y}`));
       case '*': return done(p === 'float' ? `$f(${x}*${y})` : real || wide ? `(${x}*${y})` : p === 'int' ? `$M.imul(${x},${y})` : `($M.imul(${x},${y})>>>0)`);
-      case '/': return done(p === 'float' ? `$f(${x}/${y})` : real ? `(${x}/${y})` : safe ? wide ? `$M.trunc(${x}/${y})` : whole(`${x}/${y}`) : `${this.out.rt(p === 'int' ? 'div' : p === 'uint' ? 'udiv' : 'ldiv')}(${x},${y})`);
+      case '/': return done(p === 'float' ? `$f(${x}/${y})` : real ? `(${x}/${y})` : safe ? wide ? `($M.trunc(${x}/${y})+0)` : whole(`${x}/${y}`) : `${this.out.rt(p === 'int' ? 'div' : p === 'uint' ? 'udiv' : 'ldiv')}(${x},${y})`);
       case '%': return done(p === 'float' ? `$f(${x}%${y})` : real ? `(${x}%${y})` : safe && !wide ? whole(`${x}%${y}`) : `${this.out.rt('mod')}(${x},${y})`);
       case '&': case '|': case '^': return real ? null : done(wide ? `${this.out.rt('big')}("${op}",${x},${y},${p === 'long'})` : p === 'uint' ? `((${x}${op}${y})>>>0)` : `(${x}${op}${y})`);
     }
@@ -152,9 +152,10 @@ export abstract class Ops extends Calls {
     if (v.k !== 'val' || v.t.k === 'void') { const [c, m] = this.whyNot(v, this.C.object); return this.err(c, m, v.at); }
     const user = this.userOperator(op, [v], at); if (user) return user;
     if (v.t.k === 'nullable') { const elem = v.t.elem; return this.val(v.t, this.once(v, x => `(${x.js}==null?null:${this.unary(op, this.val(elem, x.js, v.at), at).js})`), at); }
+    if (op === '!') { const b = this.implicit(v, this.C.bool); if (b) return typeof b.c === 'boolean' ? this.constVal(this.C.bool, !b.c, at) : this.val(this.C.bool, `!${b.js}`, at); }
     let p = primOf(v.t); const js = v.js;
     if (op === '~' && isEnum(v.t)) return typeof v.c === 'number' ? this.constVal(v.t, ~v.c, at) : this.val(v.t, `(~${js})`, at);
-    if (p && p in NUM && op !== '!') {
+    if (p && p in NUM) {
       if (['sbyte', 'byte', 'short', 'ushort', 'char'].includes(p)) p = 'int';
       if (p === 'uint' && op === '-') p = 'long';
       const t = this.num(p), real = p === 'float' || p === 'double', wide = p === 'long' || p === 'ulong';

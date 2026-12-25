@@ -22,14 +22,19 @@ OnCollisionEnter OnCollisionStay OnCollisionExit OnTriggerEnter OnTriggerStay On
 const JS_MEMBER = new Set(['constructor', 'prototype', '__proto__', 'toString', 'valueOf', 'hasOwnProperty', 'isPrototypeOf', 'toLocaleString', 'propertyIsEnumerable', 'arguments', 'caller']);
 const JS_STATIC = new Set(['name', 'length', 'prototype', 'arguments', 'caller', 'apply', 'bind', 'call']);
 
+/** How many letters have to be added, removed, changed or swapped to get from one name to the other. */
 export function distance(a: string, b: string): number {
   a = a.toLowerCase(); b = b.toLowerCase();
-  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  let before: number[] = [], last = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
-    let prev = row[0]; row[0] = i;
-    for (let j = 1; j <= b.length; j++) { const t = row[j]; row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1); // two letters swapped
+    }
+    before = last; last = row;
   }
-  return row[b.length];
+  return last[b.length];
 }
 /** " Did you mean 'x'?" for the closest name, or nothing. */
 export function didYouMean(name: string, names: Iterable<string>): string {
