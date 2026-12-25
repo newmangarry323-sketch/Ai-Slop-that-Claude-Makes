@@ -12,6 +12,8 @@ export type Report = (code: string, message: string, at: A.At, file: FileCtx, se
 /** The engine's namespace, and the names other engines' scripts use for the same things. */
 export const ENGINE_NS = 'Slopworks';
 const NS_ALIAS: Record<string, string> = { UnityEngine: ENGINE_NS, 'UnityEngine.UI': ENGINE_NS, 'UnityEngine.SceneManagement': ENGINE_NS, 'UnityEngine.Events': ENGINE_NS };
+/** The engine's own name for a namespace scripts may know by another one. */
+export const nsName = (name: string) => NS_ALIAS[name] ?? name;
 const KNOWN_ELSEWHERE = /^(System|UnityEngine|UnityEditor|Unity|TMPro)(\.|$)/;
 
 /** Methods the engine calls by name. They keep their plain name in the output. */
@@ -51,6 +53,7 @@ export class TypeTable {
   hasNs(ns: string): boolean { for (const n of this.namespaces.keys()) if (n === ns || n.startsWith(ns + '.')) return true; return this.parent?.hasNs(ns) ?? false; }
   prim(name: string): TypeDef { return this.prims.get(name) ?? this.parent!.prim(name); }
   extensionsNamed(name: string): Method[] { return [...this.extensions.get(name) ?? [], ...this.parent?.extensionsNamed(name) ?? []]; }
+  *names(ns: string): Generator<string> { for (const d of this.namespaces.get(ns)?.values() ?? []) yield d.name; if (this.parent) yield* this.parent.names(ns); }
   *everything(): Generator<TypeDef> { yield* this.all; if (this.parent) yield* this.parent.everything(); }
 }
 
@@ -173,7 +176,8 @@ export class Declarer {
         const acc = (a?: A.Accessor) => a && accessOf(a.mods, b.access);
         if (m.isEvent && !this.ext) this.report('CS0000', 'Events with their own add and remove are not supported', m.at, def.file);
         if (auto && !m.get) this.report('CS8051', `The property '${m.name}' needs a 'get'`, m.at, def.file);
-        add({ ...b, k: 'prop', name: m.name, js: js(m, m.params ? 'Item' : m.name), type: this.resolve(m.type, ctx), params: this.params(m.params ?? [], ctx), get: acc(m.get), set: acc(m.set), auto, decl: m });
+        const prop: Prop = { ...b, k: 'prop', name: m.name, js: js(m, m.params ? 'Item' : m.name), type: this.resolve(m.type, ctx), params: this.params(m.params ?? [], ctx), get: acc(m.get), set: acc(m.set), auto, decl: m };
+        if (m.iface) this.explicit(def, prop, this.resolve(m.iface, ctx)); else add(prop);
         break;
       }
       case 'method': {
@@ -209,14 +213,15 @@ export class Declarer {
     }
   }
 
-  /** `void IThing.Go()`: only reachable through the interface. */
-  private explicit(def: TypeDef, m: Method, iface: Type) {
+  /** `void IThing.Go()`: only reachable through the interface. Gets its final JavaScript name in nameMembers. */
+  private explicit(def: TypeDef, m: Method | Prop, iface: Type) {
     if (iface.k !== 'named') return;
     const target = iface.def.members.get(m.name)?.[0];
     if (!target) { this.report('CS0539', `'${show(iface)}' has no '${m.name}'`, m.at!, def.file); return; }
-    m.name = `${show(iface)}.${m.name}`; m.js = target.js; m.virtual = true;
-    def.add(m);
+    m.name = `${show(iface)}.${m.name}`; m.virtual = true; m.access = 'public';
+    this.explicits.set(m, target); def.add(m);
   }
+  private readonly explicits = new Map<Member, Member>();
 
   // --- names in the output, overriding, interfaces ----------------------------
 
@@ -226,7 +231,7 @@ export class Declarer {
     const inherited = new Map<string, Member>();
     for (let b = def.base; b?.k === 'named'; b = b.def.base) for (const [, ms] of b.def.members) for (const m of ms) if (!m.isStatic && !inherited.has(m.js)) inherited.set(m.js, m);
     for (const list of def.members.values()) for (const m of list) {
-      if (m.name.includes('.') && m.k === 'method' && m.name !== '.cctor') continue; // explicit interface member, named already
+      if (this.explicits.has(m)) continue;
       if (m.override) {
         const o = this.overridden(def, m);
         if (o) { m.js = o.js; if (m.k === 'method' && o.k === 'method' && !same(m.ret, o.ret) && !R.inherits(m.ret, o.ret)) this.report('CS0508', `'${m.name}' returns ${show(m.ret)}, but the method it overrides returns ${show(o.ret)}`, m.at!, def.file); continue; }
@@ -242,6 +247,8 @@ export class Declarer {
       m.js = js;
     }
     def.ctors.forEach(c => { c.js = '$ctor' + suffix(c.params); });
+    // `object IEnumerator.Current` next to `int Current`: the public one keeps the name.
+    for (const list of def.members.values()) for (const m of list) { const target = this.explicits.get(m); if (target) m.js = [...def.members.values()].some(l => l.some(o => o !== m && !this.explicits.has(o) && o.js === target.js)) ? target.js + '$' + m.name.replace(/\W+/g, '_') : target.js; }
     if (!def.abstract && def.kind === 'class') this.checkAbstract(def);
     if (def.kind !== 'interface') this.bindInterfaces(def);
   }
@@ -288,8 +295,9 @@ export class Declarer {
           const what = im.k === 'method' ? `${show(sub(im.ret, map))} ${im.name}(${im.params.map(p => show(sub(p.type, map)) + ' ' + p.name).join(', ')})` : im.name;
           this.report('CS0535', `'${def.name}' says it is ${/^[AEIOU]/.test(i.def.name) ? 'an' : 'a'} ${show(i)}, but doesn't have a public '${what}'`, def.decl!.at, def.file);
         } else if (impl.js !== im.js) {
-          if (impl.owner === def && !impl.override && !aliases.some(a => a[1] === impl.js) && ![...def.members.values()].some(l => l.some(m => m !== impl && m.js === im.js))) impl.js = im.js;
-          else aliases.push([im.js, impl.js, im.k !== 'method']);
+          const taken = [...def.members.values()].some(l => l.some(m => m !== impl && m.js === im.js));
+          if (impl.owner === def && !impl.override && !aliases.some(a => a[1] === impl.js) && !taken) impl.js = im.js;
+          else if (!taken) aliases.push([im.js, impl.js, im.k !== 'method']);
         }
       }
     }
@@ -301,7 +309,7 @@ export class Declarer {
     for (let t: Type | null = def.self; t?.k === 'named'; t = this.table.relations.baseOf(t)) {
       const own = argMap(t);
       for (const [name, list] of t.def.members) for (const m of list) {
-        const explicit = m.k === 'method' && name.endsWith('.' + im.name) && m.js === im.js;
+        const explicit = this.explicits.get(m) === im;
         if (name !== im.name && !explicit || m.isStatic) continue;
         if (im.k !== 'method') { if (m.k === im.k || im.k === 'prop' && m.k === 'field' && m.isEvent || m.k === 'prop') return m; continue; }
         if (m.k !== 'method' || m.params.length !== im.params.length || m.tps.length !== im.tps.length) continue;

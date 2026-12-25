@@ -93,7 +93,7 @@ export const isPrim = (t: Type, name: string) => t.k === 'named' && t.def.prim =
 export const isNum = (t: Type) => { const p = primOf(t); return p !== undefined && p in NUM; };
 export const isInt = (t: Type) => { const p = primOf(t); return p !== undefined && NUM[p]?.int === true; };
 export const isEnum = (t: Type) => t.k === 'named' && t.def.kind === 'enum';
-export const isDelegate = (t: Type): t is Named => t.k === 'named' && t.def.kind === 'delegate';
+export const isDelegate = (t: Type): t is Named & { readonly delegate: true } => t.k === 'named' && t.def.kind === 'delegate';
 export const isInterface = (t: Type) => t.k === 'named' && t.def.kind === 'interface';
 /** Structs that are objects in JavaScript, so they have to be copied when C# copies them. */
 export const isStruct = (t: Type): boolean => t.k === 'tuple' || t.k === 'named' && t.def.kind === 'struct' && !t.def.prim || t.k === 'nullable' && isStruct(t.elem);

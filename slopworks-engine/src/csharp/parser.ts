@@ -321,6 +321,7 @@ export class Parser {
       }
       case 'id': {
         if (t.v === 'nameof' && this.peek().v === '(') { this.advance(); this.advance(); const e = this.expression(); this.expect(')'); return { k: 'nameof', e, at: this.at(t) }; }
+        if (t.v === 'from' && this.peek().t === 'id' && this.peek(2).v === 'in') return this.query();
         if (t.v === 'var' && this.peek().v === '(') {
           this.advance(); this.advance(); const names: string[] = [];
           do names.push(this.ident()); while (this.eat(','));
@@ -359,6 +360,28 @@ export class Parser {
     }
     if (PREDEFINED.has(t.v)) { this.advance(); return { k: 'type', type: { k: 'tname', name: t.v, args: [], at: this.at(t) }, at: this.at(t) }; }
     this.fail('CS1525', t.t === 'kw' ? `'${t.v}' can't be used here` : `A value was expected here, not ${this.describe(t)}`);
+  }
+
+  /** `from x in list where x > 2 orderby x select x * 2`, turned into the method calls it stands for. */
+  private query(): Expr {
+    const start = this.advance(), v = this.ident(); this.expect('in');
+    let e = this.conditional(0), done = false;
+    const call = (name: string, body: Expr, at: At) => { const params = [{ name: v, at }]; e = { k: 'call', fn: { k: 'member', obj: e, name, cond: false, nameAt: at, at: e.at }, args: [{ e: { k: 'lambda', params, body, at: body.at } }], at: this.at(start) }; };
+    while (!done) {
+      const t = this.tok, at = this.at(t), word = t.t === 'id' ? t.v : '';
+      if (word === 'where') { this.advance(); call('Where', this.expression(), at); }
+      else if (word === 'orderby') {
+        this.advance(); let name = 'OrderBy';
+        do { const key = this.expression(), down = this.isId('descending'); if (down || this.isId('ascending')) this.advance(); call(name + (down ? 'Descending' : ''), key, at); name = 'ThenBy'; } while (this.eat(','));
+      } else if (word === 'select') { this.advance(); const x = this.expression(); if (x.k !== 'name' || x.name !== v) call('Select', x, at); done = true; }
+      else if (word === 'group') {
+        this.advance(); const x = this.expression(); if (!this.isId('by')) this.fail('CS0743', "'by' was expected: group x by x.kind"); this.advance();
+        if (x.k !== 'name' || x.name !== v) this.fail('CS0000', `Only whole items can be grouped here: group ${v} by …`);
+        call('GroupBy', this.expression(), at); done = true;
+      } else if (['let', 'join', 'from'].includes(word)) this.fail('CS0000', `'${word}' inside a query is not supported. Use a foreach loop instead`);
+      else this.fail('CS0742', "A query has to end with 'select' or 'group'");
+    }
+    return e;
   }
 
   private genericArgs(): TypeNode[] | undefined {
@@ -811,12 +834,13 @@ export class Parser {
 
   private member(typeName: string, kind: string, out: Member[]) {
     const start = this.tok, doc = start.doc, attrs = this.attributes(), mods = this.modifiers(), base = { mods, attrs, doc };
-    const push = (m: object) => out.push({ ...base, ...m, at: this.at(start) } as Member);
+    let where = start; // the name, once we know where it is
+    const push = (m: object) => out.push({ ...base, ...m, at: { ...this.at(start), line: where.line, col: where.col } } as Member);
     if (this.isTypeStart()) { const decl = this.typeRest('', start, doc, attrs, mods); push({ k: 'typedecl', decl }); return; }
     if (this.is('~')) { this.advance(); this.ident(); this.params(')'); this.body(); return; }
     // Constructor
     if (this.tok.t === 'id' && this.peek().v === '(') {
-      const nameTok = this.tok, name = this.advance().v;
+      const nameTok = this.tok, name = this.advance().v; where = nameTok;
       if (name !== typeName) this.fail('CS1520', `The method '${name}' needs a return type. Write 'void ${name}(…)' if it returns nothing`, nameTok);
       const params = this.params(')'); let chain: CtorDecl['chain'];
       if (this.eat(':')) { const w = this.advance().v; if (w !== 'base' && w !== 'this') this.fail('CS1018', "'base' or 'this' was expected"); this.expect('('); chain = { kind: w, args: this.args(')') }; }
@@ -832,6 +856,7 @@ export class Parser {
       this.advance(); let op = this.advance().v; if (op === '>' && this.is('>')) { this.advance(); op = '>>'; }
       const params = this.params(')'); push({ k: 'operator', op, ret: type, params, body: this.body() }); return;
     }
+    where = this.tok;
     if (this.is('this')) { this.advance(); const params = this.params(']'); push({ k: 'prop', type, name: 'this', params, ...this.accessors() }); return; }
     const nameTok = this.tok, namePos = this.p; let name = this.ident('A name'), iface: TypeNode | undefined;
     // void IThing.Method() { }: explicit interface member
@@ -845,7 +870,7 @@ export class Parser {
       const body = this.body();
       push({ k: 'method', ret: type, name, tparams, params, body, iface }); return;
     }
-    if (this.is('{') || this.is('=>')) { push({ k: 'prop', type, name, isEvent, ...this.accessors() }); return; }
+    if (this.is('{') || this.is('=>')) { push({ k: 'prop', type, name, isEvent, iface, ...this.accessors() }); return; }
     // Field
     this.p = namePos;
     if (type.k === 'tname' && type.name === 'void') this.fail('CS0670', `'${name}' can't be void. For a method, add brackets: void ${name}()`, nameTok);

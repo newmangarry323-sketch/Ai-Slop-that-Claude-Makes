@@ -93,7 +93,7 @@ interface MemberBase { mods: string[]; attrs: Attr[]; doc?: string; at: At }
 export type FieldDecl = MemberBase & { k: 'field'; type: TypeNode; decls: Declarator[]; isEvent: boolean };
 export interface Accessor { mods: string[]; body: Block | Expr | null; at: At }
 export type PropDecl = MemberBase & {
-  k: 'prop'; type: TypeNode; name: string; params?: Param[]; isEvent?: boolean;
+  k: 'prop'; type: TypeNode; name: string; params?: Param[]; isEvent?: boolean; iface?: TypeNode;
   get?: Accessor; set?: Accessor; init?: Expr;
 };
 export type MethodDecl = MemberBase & {
