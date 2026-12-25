@@ -1,13 +1,15 @@
 // Finding members, choosing between methods with the same name, and calling them.
 import type * as A from './ast';
 import { Convert, type Found, type Group, type Val, keyOf, modeOf } from './convert';
-import { } from './declare';
 import { type Local, without } from './scope';
 import { ENGINE_NS } from './declare';
 import {
   type Access, type Member, type Method, type Named, type Param, type Type, type TypeDef, type TypeParam,
   ERROR, VOID, argMap, isInt, isInterface, isRef, isStruct, isValue, mentionsParam, needsBox, primOf, same, show, showMethod, sub,
 } from './types';
+
+/** Library functions whose result for a `float` is always a `float` already. */
+const WHOLE = /^\$M\.(abs|max|min|floor|ceil|trunc|round|sign)\(/;
 
 export interface ArgV { name?: string; mode?: 'ref' | 'out' | 'in'; v: Val; a?: A.Arg; at: A.At }
 export interface Sig { params: Param[]; ret: Type }
@@ -326,7 +328,7 @@ export abstract class Calls extends Convert {
   /** A call of exactly this method, with arguments already in JavaScript. */
   write(f: Found<Method>, map: Map<TypeParam, Type> | null, obj: Val | null, args: string[], _at?: A.At): string {
     const m = f.m, d = m.owner, self = m.isStatic ? null : !obj ? this.fn.self : obj.isBase ? 'super' : needsBox(obj.t) && d.via === 'obj' ? this.box(obj) : obj.js;
-    if (m.inline) return this.fill(m.inline, self, args);
+    if (m.inline) { const js = this.fill(m.inline, self, args); return primOf(m.ret) === 'float' && !WHOLE.test(m.inline) ? `$f(${js})` : js; } // `float` has fewer digits than JavaScript's numbers
     const toks = this.tokensFor(m, map);
     if (d.via && !obj?.isBase) return `${this.via(d.via)}.${m.js}(${[...self === null ? [] : [self], ...self !== null && d.via === 'enm' ? [this.tok(obj!.t)] : [], ...toks, ...args].join(',')})`;
     return `${self ?? this.cls(f.owner)}.${m.js}(${[...toks, ...args].join(',')})`;
