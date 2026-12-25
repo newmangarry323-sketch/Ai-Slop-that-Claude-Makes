@@ -1,0 +1,22 @@
+{
+  "name": "slopworks-engine",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A small Unity-style 3D game engine and editor with C# scripts",
+  "license": "Unlicense",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "unit": "node tools/build.mjs test",
+    "test": "npm run check && npm run unit",
+    "build": "node tools/build.mjs all",
+    "test:browser": "node tools/build.mjs all && node tools/build.mjs browser-tests",
+    "release": "node tools/build.mjs release"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}
