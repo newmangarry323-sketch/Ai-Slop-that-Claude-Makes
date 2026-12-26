@@ -20,6 +20,11 @@ person('folders and files are made, moved, renamed, copied, deleted and brought 
   await me.rightClick(folder(me, 'Materials'), 'Delete'); assert.equal(await folder(me, 'Things').count(), 0); await me.press('Control+z'); await folder(me, 'Things').click(); assert.deepEqual(await shown(me), ['Red', 'Red 1']);
 });
 
+person('new files go where they belong', async me => {
+  await me.newProject('Empty', 'Places'); const paths = () => me.ask(() => window.editor.ed.project.all().map(r => r.path).sort());
+  await me.makeFile('Material', 'Red'); await me.makeFile('Script', 'Ball'); await me.makeFile('Sound', 'Ping'); await folder(me, 'Scenes').click(); await me.makeFile('Physics material', 'Ice'); assert.deepEqual(await paths(), ['Materials/Ice.physmat', 'Materials/Red.mat', 'Scenes/Main.scene', 'Scripts/Ball.cs', 'Sounds/Ping.sound'], 'the folder that is open is the usual place for something else');
+  await folder(me, 'Places').click(); await me.files.getByRole('button', { name: 'New', exact: true }).click(); await me.choose('Folder'); await me.page.keyboard.type('Level 2'); await me.press('Enter'); await folder(me, 'Level 2').click(); await me.makeFile('Script', 'Door'); assert.ok((await paths()).includes('Level 2/Door.cs'), 'a folder of one’s own');
+});
 person('with the keyboard through files and folders', async me => {
   await me.newProject('First person', 'Keys'); await folder(me, 'Keys').click(); const all = await shown(me); await me.files.getByRole('option').first().click(); assert.ok(all.includes('Scenes') && all.includes('Scripts'));
   await me.press('End'); await me.press('Enter'); const inside = await shown(me); assert.ok(inside.length, 'the last folder is open'); await me.press('ArrowRight'); assert.equal(await me.files.locator('.grid [aria-selected=true]').count(), 1); await me.press('Backspace'); assert.deepEqual(await shown(me), all);

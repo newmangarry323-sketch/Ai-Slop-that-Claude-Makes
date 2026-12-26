@@ -108,7 +108,7 @@ fn run() -> Result<(), String> {
             Event::UserEvent(Wish::Heard | Wish::Stay) => { asked = None; *flow = ControlFlow::Wait; }
             Event::UserEvent(Wish::Close) => *flow = ControlFlow::Exit,
             Event::UserEvent(Wish::Full(on)) => window.set_fullscreen(on.then_some(Fullscreen::Borderless(None))),
-            Event::UserEvent(Wish::Title(title)) => window.set_title(&if title.is_empty() || title == TITLE { TITLE.into() } else { format!("{title} - {TITLE}") }),
+            Event::UserEvent(Wish::Title(title)) => window.set_title(if title.is_empty() { TITLE } else { &title }),
             _ => {}
         }
     });

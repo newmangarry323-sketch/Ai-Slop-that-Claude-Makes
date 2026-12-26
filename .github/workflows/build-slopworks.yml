@@ -20,6 +20,11 @@ on:
 permissions:
   contents: read
 
+# A newer push makes the build before it pointless.
+concurrency:
+  group: slopworks-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   # Everything that doesn't need Windows: types, unit tests, and the editor and the game in a real browser.
   check:
@@ -146,18 +151,6 @@ jobs:
           if ($extra) { throw "The program left files beside itself: $($extra.Name -join ', ')" }
           Get-Item target\release\SlopworksEditor.exe | Format-List Name, Length
           Write-Host 'ok: runs alone, plays, saves files, keeps the project, and saves the last change when it is closed'
-
-      # TEMPORARY: the picture in the log, because artifacts can't be reached from where this was written.
-      - name: Picture in the log
-        shell: pwsh
-        run: |
-          Add-Type -AssemblyName System.Drawing
-          foreach ($name in 'first', 'second') {
-            $big = [System.Drawing.Image]::FromFile("$env:RUNNER_TEMP\Slopworks-$name.png")
-            $file = "$env:RUNNER_TEMP\$name.jpg"; $big.Save($file, [System.Drawing.Imaging.ImageFormat]::Jpeg)
-            $text = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($file)); Write-Host "SIZE $name $($big.Width)x$($big.Height) $($text.Length)"
-            for ($i = 0; $i -lt $text.Length; $i += 4000) { Write-Host "PIC-$name $($text.Substring($i, [Math]::Min(4000, $text.Length - $i)))" }
-          }
 
       - name: Keep what it looked like
         if: always()

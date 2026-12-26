@@ -43,6 +43,6 @@ export function prefabItems(d: Desk, g: GameObject, path: string): Items {
   return [{ text: 'Open prefab', icon: 'prefab', do: () => ed.open(top._prefab) }, { text: 'Show it in the project', do: () => d.showFile(top._prefab) }, { text: `Apply changes to ${name}`, off: !changed, do: () => ed.applyPrefab(top) }, { text: 'Go back to the prefab', off: !changed, do: () => ed.revertPrefab([top]) }, { text: 'Unpack', off: ed.playing, do: () => ed.unpackPrefab([top]) }];
 }
 /** New files. `folder`: null for the place where such files usually are. */
-export function fileItems(d: Desk, folder: () => string | null): Items {
-  const own = d.ed.engine.scriptTypes().filter(t => t.menu && !FILES.some(f => f.name === t.menu)); return [...FILES.map(f => ({ text: f.name, do: () => d.newFile(f.name, folder()) })), { text: 'Scene', do: () => d.newFile('Scene', folder()) }, ...own.length ? ['-' as const, ...own.map(t => ({ text: t.menu!, do: () => d.newFile(t.menu!, folder()) }))] : []];
+export function fileItems(d: Desk, folder: (kind: string) => string | null): Items {
+  const own = d.ed.engine.scriptTypes().filter(t => t.menu && !FILES.some(f => f.name === t.menu)); return [...FILES.map(f => ({ text: f.name, do: () => d.newFile(f.name, folder(f.name)) })), { text: 'Scene', do: () => d.newFile('Scene', folder('Scene')) }, ...own.length ? ['-' as const, ...own.map(t => ({ text: t.menu!, do: () => d.newFile(t.menu!, folder(t.menu!)) }))] : []];
 }

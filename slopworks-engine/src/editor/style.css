@@ -105,9 +105,14 @@ kbd { font: inherit; color: var(--soft); }
 .window { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--panel); }
 .window > header { flex: none; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 5px 0 10px; background: var(--bar); }
 .window > header h2 { flex: none; margin-right: auto; font-weight: 600; }
-.hierarchy { flex: none; width: var(--left); }
-.inspector { flex: none; width: var(--right); }
-.files { flex: none; width: var(--split); }
+/* In narrow windows, what is needed least goes first. Everything that is hidden here has a key or stands in a menu. */
+.centre, .console { container-type: inline-size; }
+@container (max-width: 430px) { .tools .gap, .tools .gap ~ :not(:last-child) { display: none; } }
+@container (max-width: 330px) { .console > header .search { display: none; } }
+@container (max-width: 260px) { .console > header .clear { display: none; } }
+.hierarchy { flex: none; width: min(var(--left), 24vw); }
+.inspector { flex: none; width: min(var(--right), 38vw); }
+.files { flex: none; width: min(var(--split), 100% - 243px); }
 .console, .centre { flex: 1; }
 .split { flex: none; position: relative; z-index: 3; background: var(--edge); }
 .split.tall { width: 3px; cursor: col-resize; }

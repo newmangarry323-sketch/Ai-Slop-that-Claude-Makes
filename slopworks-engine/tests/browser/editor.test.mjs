@@ -46,6 +46,11 @@ test('from an empty project to a finished game', async () => {
   const game = await open('/built.html'); await until('the game runs', () => game.page.evaluate(() => window.game?.playing && window.game.clock.time > 0.2)); assert.equal(await game.page.evaluate(() => window.game.scene.roots.length), 5); assert.deepEqual(game.problems, []); await game.page.close();
 });
 
+test('in the smallest window of the Windows program nothing covers anything', async () => {
+  const me = await editor({ width: 800, height: 500 }); await me.newProject('Empty', 'Small'); const covered = () => me.ask(() => [...document.querySelectorAll('.window > header button, .window > header h2, .top button')].filter(b => b.offsetParent && !b.disabled).filter(b => { const r = b.getBoundingClientRect(), at = [[r.left + 5, r.top + r.height / 2], [r.right - 5, r.top + r.height / 2]].map(([x, y]) => document.elementFromPoint(x, y)); return !at.every(e => b.contains(e)); }).map(b => b.getAttribute('aria-label') ?? b.textContent));
+  await me.shot('editor-small'); assert.deepEqual(await covered(), []); await me.page.close();
+});
+
 test('Slopcraft Z opens and plays in the editor', async () => {
   const me = await editor(), { page } = me; await me.inside('Samples').getByRole('button', { name: /^Slopcraft Z/ }).click(); await me.ready(); await me.button('Play').click(); await me.button('Stop').waitFor(); await until('it plays', () => me.ask(() => window.editor.ed.engine.clock.time > 1), 20000); await me.shot('editor-slopcraft'); await me.button('Stop').click(); await me.button('Play').waitFor(); assert.deepEqual(await me.ask(() => window.editor.ed.log.filter(l => l.level !== 'log').map(l => l.text)), []); assert.deepEqual(me.problems, []); await page.close();
 });
