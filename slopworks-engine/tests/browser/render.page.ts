@@ -1,5 +1,5 @@
 // Small scenes for the renderer test. Each function draws one and gives back what it needs to be checked.
-import { Color, Quaternion, Vector3 } from '../../src/math/index';
+import { Color, Quaternion, Rect, Vector3 } from '../../src/math/index';
 import { Engine, GameObject, Project } from '../../src/core/index';
 import { Camera, Light, Material, MeshRenderer, Painter, setScreenSize, Texture2D } from '../../src/render/index';
 
@@ -40,6 +40,13 @@ const tests = {
   glow() { reset(); const g = thing(CUBE, v(0, 0, 0), Color.black, 1), m = g.GetComponent(MeshRenderer)!.material!; m.emission = Color.white; m.emissionIntensity = 8; draw(); const off = at(v(1.2, 0, -0.5)); engine.scene.settings.bloom = 1; draw(); return { off, on: at(v(1.2, 0, -0.5)), self: at(v(0, 0, -0.5)) }; },
   outline() { reset(); const g = thing(CUBE, v(0, 0, 0), Color.black, 2); draw(); const edge = cam.WorldToScreenPoint(v(-1, 1, -1)), before = read(edge.x - 2, edge.y, 1); painter.draw(engine.scene, { outline: [g] }); return { before, after: read(edge.x - 2, edge.y, 1), middle: at(v(0, 0, -1)) }; },
   viewports() { reset(); cam.rect.width = 0.5; const other = new GameObject('other').AddComponent(Camera)!; other.clearFlags = 2; other.backgroundColor = Color.blue; other.rect.x = 0.5; other.rect.width = 0.5; cam.backgroundColor = Color.red; draw(); return { left: read(40, 120), right: read(280, 120) }; },
+  /** A second picture inside the first one, like that of a camera in the Scene window: once with everything the editor adds, and once without. */
+  plain() {
+    const both = (plain: boolean) => {
+      reset(); const g = thing(CUBE, v(0, 0, 0), Color.black, 2), lines = [{ a: v(-3, 1.5, -1.2), b: v(3, 1.5, -1.2), color: Color.yellow }], w = canvas.width / 2, h = canvas.height; painter.draw(engine.scene, { views: [cam._view(), { ...cam._view(0.5), rect: new Rect(0.5, 0, 0.5, 1), plain }], outline: [g], lines });
+      const count = (from: number) => { let orange = 0, yellow = 0; for (let y = 4; y < h - 4; y++) for (let x = 6; x < w - 6; x += 3) { const [r, gr, b] = read(from + x, y, 0); if (r > 200 && gr > 90 && gr < 190 && b < 110) orange++; if (r > 150 && gr > 150 && b < 90) yellow++; } return { orange, yellow }; }; return [count(0), count(w)];
+    }; return { all: both(false), plain: both(true) };
+  },
   lines() { reset(); painter.draw(engine.scene, { lines: [{ a: v(-3, 0, 0), b: v(3, 0, 0), color: Color.yellow }] }); const s = cam.WorldToScreenPoint(v(0, 0, 0)); let best = 0; for (let y = -3; y <= 3; y++) best = Math.max(best, read(s.x, s.y + y, 0)[0]); return best; },
   sky() { reset(true); sun.transform.rotation = Quaternion.Euler(60, 0, 0); cam.transform.position = v(0, 1, 0); cam.transform.rotation = Quaternion.Euler(-20, 0, 0); draw(); const day = read(160, 200); sun.transform.rotation = Quaternion.Euler(-60, 0, 0); draw(); const night = read(160, 200); sun.intensity = 0; draw(); return { day, night, off: read(160, 200) }; },
   /** Skies to look at: morning, noon, dusk, night; soft and blocky. */

@@ -30,7 +30,11 @@ export class Stage {
   private readonly fonts = () => this.surface.forget();
 
   get engine() { return this.current; }
-  set engine(e: Engine) { this.unlisten(); this.current = e; e.part(UiSystem).surface = this.surface; this.unlisten = listen(e.part(InputSystem), this.root, { whole: this.options.whole, waiting: on => { this.note.textContent = on ? HINT : ''; this.note.style.display = on ? '' : 'none'; } }); }
+  set engine(e: Engine) { this.current = e; e.part(UiSystem).surface = this.surface; this.listening = this.on; }
+  /** Whether the game gets the mouse and the keyboard. */
+  get listening() { return this.on; }
+  set listening(on: boolean) { this.unlisten(); this.on = on; this.unlisten = on ? listen(this.current.part(InputSystem), this.root, { whole: this.options.whole, waiting: on => { this.note.textContent = on ? HINT : ''; this.note.style.display = on ? '' : 'none'; } }) : () => { }; }
+  private on = true;
   /** What it tells the player right now. */
   get hint() { return this.note.textContent ?? ''; }
 

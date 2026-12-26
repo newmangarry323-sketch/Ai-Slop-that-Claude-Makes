@@ -97,6 +97,8 @@ export class Project {
   async prepare() { await Promise.all(this.all().map(r => kindOf(r.path)?.prepare?.(r, this))); }
   /** Something inside a file, such as one of the meshes of a model. Its id is that of the file, with the name behind a #. */
   addPart(id: string, name: string, o: EngineObject) { o._asset = `${id}#${name}`; this.loaded.set(o._asset, o); }
+  /** What was found inside a file, such as the meshes of a model, with its name. */
+  parts(id: string): [name: string, part: EngineObject][] { this.get(id); return [...this.loaded].filter(([k, o]) => o && k.startsWith(id + '#')).map(([k, o]) => [k.slice(id.length + 1), o!]); }
   /** The object a file stands for. The same one every time. */
   get(id: string): EngineObject | null {
     const hash = id.indexOf('#'); if (hash > 0) { const have = this.loaded.get(id); if (have && !have._dead) return have; this.loaded.delete(id.slice(0, hash)); this.get(id.slice(0, hash)); return this.loaded.get(id) ?? null; }

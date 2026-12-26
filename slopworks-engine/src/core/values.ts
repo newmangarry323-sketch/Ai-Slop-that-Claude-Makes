@@ -106,8 +106,10 @@ export function fill(o: Any, fields: FieldInfo[]) {
   }
 }
 
+/** What is in an array or a List. */
+export const itemsOf = (list: Any): Any[] => list ? Array.from(iter(list)) : [];
 /** An array or List holding these items. */
-function build(t: Extract<FieldType, { k: 'list' }>, items: Any[], old: Any): Any {
+export function build(t: Extract<FieldType, { k: 'list' }>, items: Any[], old: Any): Any {
   const type = typeFor(t.of); if (old instanceof collections.List) return collections.List.of(old.T, items);
   if (!t.array && !Array.isArray(old)) return collections.List.of(type, items);
   return t.array ? type.from(items) : items;

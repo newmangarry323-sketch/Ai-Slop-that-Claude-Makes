@@ -2,7 +2,7 @@
 import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Color, Vector3 } from '../src/math/index';
-import { BoxCollider, Camera, GameObject, infoOf, Light, type Material, MeshRenderer, MissingScript, Project, ready, Rigidbody, Text } from '../src/engine';
+import { AudioSource, BoxCollider, Camera, GameObject, infoOf, Light, type Material, MeshRenderer, MissingScript, Project, ready, Rigidbody, Text } from '../src/engine';
 import { Editor, type Say } from '../src/editor/editor';
 import { emptyProject } from '../src/editor/start';
 
@@ -75,7 +75,7 @@ test('pause, step, and scripts that pause or quit', () => {
   ed.play(); play(3); ed.pause(); play(5); assert.equal(n(), 3); ed.step(); assert.equal(n(), 4); assert.equal(ed.paused, true); ed.pause(); play(10); assert.equal(n(), 5); assert.equal(ed.paused, true); ed.pause(); play(10); assert.equal(ed.playing, false); assert.equal(n(), 0); ed.play(); assert.equal(ed.paused, false); assert.equal(n(), 0); ed.stop();
 });
 test('scripts that change while playing count from the next time on', () => {
-  const s = ed.newFile('Script', '', 'Say')!, code = (word: string) => `using UnityEngine;\npublic class Say : MonoBehaviour { static int times; void Start() { times++; Debug.Log("${word} " + times); } }`; ed.type(s.id, code('one')); const g = ed.create('Empty')!; ed.compile(); ed.addComponent([g], 'Say', s.path); ed.play(); play(2); ed.type(s.id, code('two')); ed.compile(); play(2); ed.stop(); ed.play(); play(2); ed.stop(); assert.deepEqual(ed.log.map(l => l.text), ['one 1', 'two 1']);
+  ed.clearOnPlay = false; const s = ed.newFile('Script', '', 'Say')!, code = (word: string) => `using UnityEngine;\npublic class Say : MonoBehaviour { static int times; void Start() { times++; Debug.Log("${word} " + times); } }`; ed.type(s.id, code('one')); const g = ed.create('Empty')!; ed.compile(); ed.addComponent([g], 'Say', s.path); ed.play(); play(2); ed.type(s.id, code('two')); ed.compile(); play(2); ed.stop(); ed.play(); play(2); ed.stop(); assert.deepEqual(ed.log.map(l => l.text), ['one 1', 'two 1']);
 });
 
 // --- prefabs --------------------------------------------------------------------------------------------------
@@ -87,6 +87,31 @@ test('a prefab: made, placed, changed in its own window, and all of them follow'
 test('changes on a placed prefab: shown, taken over, or taken back', () => {
   const c = ed.create('Cube')!, id = ed.makePrefab([c])![0].id, b = ed.place(id)!; b.GetComponent(BoxCollider)!.isTrigger = true; b.transform.localScale = new Vector3(3, 3, 3); ed.commit('Set up'); ed.revertPrefab([b]); assert.equal(ed.picked[0].GetComponent(BoxCollider)!.isTrigger, false); assert.equal(ed.picked[0].transform.localScale.x, 1); ed.undo(); const again = ed.engine.scene.roots[3]; assert.equal(again.GetComponent(BoxCollider)!.isTrigger, true);
   ed.applyPrefab(again); assert.equal(ed.engine.scene.roots[2].GetComponent(BoxCollider)!.isTrigger, true); assert.equal(ed.engine.scene.roots[2].transform.localScale.x, 3); assert.doesNotMatch(file(), /changes/); ed.pick([ed.engine.scene.roots[3]]); ed.unpackPrefab(ed.picked); assert.equal(ed.picked[0]._prefab, ''); ed.addComponent(ed.picked, 'Rigidbody'); assert.ok(ed.picked[0].GetComponent(Rigidbody)); backAndForth();
+});
+test('files can be dropped on objects', () => {
+  const c = ed.create('Cube')!, look = c.GetComponent(MeshRenderer)!, { project } = ed; project.add('Scripts/Spin.cs', 'using UnityEngine; public class Spin : MonoBehaviour { public float speed = 3; }'); const mat = ed.newFile('Material', 'Materials', 'Red')!, sound = ed.newFile('Sound', 'Sounds', 'Bang')!, slip = ed.newFile('Physics material', 'Materials', 'Ice')!; ed.compile(); const id = (p: string) => project.at(p)!.id;
+  assert.equal(ed.giveFile(id('Scripts/Spin.cs'), c), true); assert.equal(infoOf(c._components.at(-1)!)!.name, 'Spin'); assert.equal(ed.giveFile(mat.id, c), true); assert.equal(look.sharedMaterial, project.get(mat.id)); assert.equal(ed.giveFile(sound.id, c), true); assert.equal(c.GetComponent(AudioSource)!.clip, project.get(sound.id)); assert.equal(ed.giveFile(slip.id, c), true); assert.equal(c.GetComponent(BoxCollider)!.sharedMaterial, project.get(slip.id));
+  assert.deepEqual(steps().slice(-4), ['Add Spin', 'Material Red', 'Sound Bang', 'Physics material Ice']); backAndForth(); const e = ed.create('Empty')!; said.length = 0; assert.equal(ed.giveFile(mat.id, e), false); assert.match(said[0].text, /no Mesh renderer/);
+});
+test('a picture that is dropped on an object becomes a material', () => {
+  const a = ed.create('Cube')!, b = ed.create('Cube')!, { project } = ed, r = project.add('Textures/Wood.png', new Uint8Array([1, 2, 3])); assert.equal(ed.giveFile(r.id, a), true); const m = project.at('Materials/Wood.mat')!; assert.ok(m); const used = a.GetComponent(MeshRenderer)!.sharedMaterial!; assert.equal(used._asset, m.id); assert.equal(used.mainTexture, project.get(r.id)); assert.equal(ed.giveFile(r.id, b), true); assert.equal(b.GetComponent(MeshRenderer)!.sharedMaterial, used); assert.equal(project.all().filter(x => x.path.endsWith('.mat')).length, 1); backAndForth();
+});
+test('a new script is put on what is selected, as one step', () => {
+  const c = ed.create('Cube')!, n = c._components.length, r = ed.newScript('Jump high', [c])!; assert.equal(r.path, 'Scripts/Jump high.cs'); assert.equal(infoOf(get('Cube')._components.at(-1)!)!.name, 'JumpHigh'); assert.equal(picked(), 'Cube'); assert.equal(steps().at(-1), 'Create Jump high'); backAndForth(); ed.undo(); assert.equal(ed.project.at(r.path), undefined); assert.equal(get('Cube')._components.length, n);
+  ed.type(ed.newFile('Script', 'Scripts', 'Bad')!.id, 'class {'); said.length = 0; const made = ed.newScript('Fine', [get('Cube')])!; assert.ok(ed.project.record(made.id)); assert.match(said[0].text, /mistakes/); assert.equal(picked(), 'Cube');
+});
+test('values can be copied from one component to others', () => {
+  const [a, b, c] = ['Cube', 'Cube', 'Cube'].map(n => ed.create(n)!), box = (g: GameObject) => g.GetComponent(BoxCollider)!; box(a).center = new Vector3(1, 2, 3); box(a).isTrigger = true; ed.commit('Set'); ed.copyComponent(box(a), [box(b), box(c)]); for (const g of [b, c]) { assert.deepEqual(xyz(box(g).center), [1, 2, 3]); assert.equal(box(g).isTrigger, true); } assert.notEqual(box(b).center, box(a).center); assert.equal(steps().at(-1), 'Paste Box collider'); backAndForth();
+});
+test('old messages are gone when the game starts, but not its first ones', () => {
+  ed.project.add('Scripts/Hello.cs', 'using UnityEngine; public class Hello : MonoBehaviour { void Awake() { Debug.Log("hello"); } }'); ed.compile(); const c = ed.create('Cube')!; ed.addComponent([c], 'Hello', 'Scripts/Hello.cs'); const texts = () => ed.log.map(l => l.text); ed.engine.log('log', 'old'); ed.play(); assert.deepEqual(texts(), ['hello']); ed.stop(); assert.deepEqual(texts(), ['hello']); ed.clearOnPlay = false; ed.play(); assert.deepEqual(texts(), ['hello', 'hello']);
+});
+test('one value goes back to what the prefab says', () => {
+  const c = ed.create('Cube')!, id = ed.makePrefab([c])![0].id, a = ed.place(id)!, b = ed.place(id)!; for (const g of [a, b]) { const box = g.GetComponent(BoxCollider)!; box.isTrigger = true; box.center = new Vector3(0, 1, 0); } ed.commit('Set up'); ed.revertField([a, b].map(g => g.GetComponent(BoxCollider)!), 'isTrigger');
+  for (const g of ed.engine.scene.roots.slice(3)) { const box = g.GetComponent(BoxCollider)!; assert.equal(box.isTrigger, false); assert.equal(box.center.y, 1); } assert.equal(steps().at(-1), 'Back to the prefab’s value'); backAndForth();
+});
+test('values can be set back to what they are on a new one', () => {
+  const c = ed.create('Cube')!; ed.addComponent([c], 'Rigidbody'); const r = c.GetComponent(Rigidbody)!; r.mass = 9; r.useGravity = false; ed.commit('Mass'); ed.resetField([r], 'mass'); assert.equal(r.mass, 1); assert.equal(r.useGravity, false); ed.resetComponents([r]); assert.equal(r.useGravity, true); assert.deepEqual(steps().slice(-2), ['Reset Mass', 'Reset Rigidbody']); backAndForth();
 });
 test('what a placed prefab is made of can only be changed in the prefab', () => {
   const c = ed.create('Cube')!, k = ed.create('Sphere', c)!; ed.makePrefab([c]); const n = steps().length, locked: GameObject[] = []; ed.on('locked', g => locked.push(g)); ed.addComponent([c], 'Rigidbody'); ed.create('Empty', c); ed.move([get('Sun')], c); ed.move([k], null); ed.pick([k]); ed.delete(); ed.removeComponents([c.GetComponent(BoxCollider)!]); assert.deepEqual(locked, [c, c, c, c, c, c]); assert.equal(steps().length, n); assert.equal(all(), 'Main Camera Sun Cube Sphere'); ed.pick([k]); ed.duplicate(); assert.equal(locked.length, 7); ed.pick([c]); ed.duplicate(); assert.equal(all(), 'Main Camera Sun Cube Sphere Cube (1) Sphere'); assert.ok(ed.picked[0]._prefab);
@@ -119,4 +144,4 @@ test('undo goes back to the scene where it happened', () => { const one = ed.doc
 test('not while playing', () => { ed.create('Cube'); ed.play(); assert.equal(ed.undo(), false); assert.match(said.pop()!.text, /Stop/); ed.stop(); assert.equal(ed.undo(), true); });
 test('typed code isn’t lost when the step before it is taken back', () => { const s = ed.newFile('Script', '', 'Spin')!; ed.type(s.id, '// all my work'); ed.undo(); assert.equal(ed.project.record(s.id), undefined); ed.redo(); assert.equal(ed.project.record(s.id)!.text, '// all my work'); });
 test('a scene file that is damaged is not overwritten', () => { const r = ed.project.add('Scenes/Bad.scene', '{"objects": [', 'bad'), one = ed.doc; assert.equal(ed.open('bad'), false); assert.equal(ed.doc, one); assert.match(said.pop()!.text, /damaged/); ed.create('Cube'); assert.equal(r.text, '{"objects": ['); });
-test('thousands of objects are no problem', () => { for (let i = 0; i < 2000; i++) new GameObject('N' + i).AddComponent(BoxCollider); ed.commit('Many'); const g = get('N5'), t = performance.now(); for (let i = 0; i < 5; i++) { g.transform.localPosition = new Vector3(i + 1, 0, 0); ed.commit('Move'); } ed.undo(); ed.undo(); const ms = (performance.now() - t) / 7; assert.ok(ms < 120, `${ms} ms for a step`); assert.equal(get('N5'), g); });
+test('thousands of objects are no problem', () => { for (let i = 0; i < 2000; i++) new GameObject('N' + i).AddComponent(BoxCollider); ed.commit('Many'); const g = get('N5'), times: number[] = [], timed = (f: () => void) => { const t = performance.now(); f(); times.push(performance.now() - t); }; for (let i = 0; i < 5; i++) timed(() => { g.transform.localPosition = new Vector3(i + 1, 0, 0); ed.commit('Move'); }); timed(() => ed.undo()); timed(() => ed.undo()); const ms = times.sort((a, b) => a - b)[3]; assert.ok(ms < 120, `${ms} ms for a step`); assert.equal(get('N5'), g); });

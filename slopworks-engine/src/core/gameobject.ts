@@ -71,7 +71,7 @@ export class GameObject extends EngineObject {
     return c as T;
   }
   /** Makes a component of this class, without starting it. */
-  _attachNew(C: new () => Component): Component {
+  _attachNew<T extends Component>(C: new () => T): T {
     const c = new C(), info = infoOf(C as unknown as Cls); (c as { $ctor?(): unknown }).$ctor?.(); if (info?.script) fill(c, info.fields);
     c._go = this; this._components.push(c);
     return c;

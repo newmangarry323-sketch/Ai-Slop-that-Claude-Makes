@@ -99,10 +99,10 @@ export class Painter {
     for (const b of solids) this.drawBatch(b, 'standard', ''); for (const u of custom) if (view.mask >> u._go.layer & 1) u._drawSolid(this);
     if (view.clear === 1 && !none) { gl.disable(gl.CULL_FACE); gl.depthMask(false); this.screen(this.gpu.program('sky')); gl.depthMask(true); }
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-    if (o.grid) this.drawGrid(view);
+    if (o.grid && !view.plain) this.drawGrid(view);
     for (const u of custom) if (view.mask >> u._go.layer & 1) u._drawClear(this, false);
     for (const b of clears) this.drawBatch(b, 'standard', `CLEAR=${b.mat.mode === 3 ? 2 : 1} `); for (const u of custom) if (view.mask >> u._go.layer & 1) u._drawClear(this, true);
-    if (o.lines?.length) this.drawLines(o.lines, view.eye);
+    if (o.lines?.length && !view.plain) this.drawLines(o.lines, view.eye);
     gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST);
   }
 
@@ -216,14 +216,15 @@ export class Painter {
     }
     const c = gpu.canvas; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, c.width, c.height); const p = gpu.program('final').use(); gpu.bind(unitOf('uPicture'), m.resolved.texture); gpu.bind(unitOf('uGlow'), bloom ? this.glow[0].texture : this.white);
     gl.uniform4f(p.at('uHow'), s.exposure, bloom ? s.bloom / this.glow.length * 1.6 : 0, s.vignette, (this.stamp % 64) * 0.137); this.screen(p);
-    const picked = o.outline?.filter(alive) ?? []; if (picked.length && views.length) this.drawOutline(picked, views[views.length - 1]);
+    const picked = o.outline?.filter(alive) ?? [], view = views.filter(v => !v.plain).pop(); if (picked.length && view) this.drawOutline(picked, view, views.filter(v => v.plain));
   }
-  private drawOutline(picked: GameObject[], view: View) {
+  /** `not`: views that have to stay as they are. */
+  private drawOutline(picked: GameObject[], view: View, not: View[]) {
     const { gpu } = this, { gl } = gpu, w = gpu.canvas.width, h = gpu.canvas.height; if (this.mask?.width !== w || this.mask.height !== h) { gpu.release(this.mask); this.mask = gpu.target(w, h, gl.RGBA8); }
     const all = new Map<number, Batch>(); this.used = 0; for (const g of picked) for (const x of g._tree()) for (const c of x._components) if (c instanceof MeshRenderer && c._on && c._measure()) this.each(c, (mat, part) => this.group(all, c, part, mat));
     const list = this.write(all.values()); if (!list.length) return; this.view = view; gl.bindBuffer(gl.ARRAY_BUFFER, this.itemBuffer); gl.bufferData(gl.ARRAY_BUFFER, this.items.subarray(0, this.used * ITEM), gl.STREAM_DRAW);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.mask.buffer); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); for (const b of list) this.drawBatch(b, 'mask', '');
-    gl.disable(gl.CULL_FACE); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const p = gpu.program('outline').use(), wide = Math.max(1.5, h / 420); gpu.bind(unitOf('uMask'), this.mask.texture); gl.uniform2f(p.at('uPixel'), wide / w, wide / h); gl.uniform4f(p.at('uColor'), 1, 0.55, 0.1, 1); this.screen(p); gl.disable(gl.BLEND);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.mask.buffer); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); const part = ({ rect: r }: View): [number, number, number, number] => [Math.round(r.x * w), Math.round(r.y * h), Math.round(r.width * w), Math.round(r.height * h)]; gl.viewport(...part(view)); for (const b of list) this.drawBatch(b, 'mask', ''); gl.viewport(0, 0, w, h); gl.enable(gl.SCISSOR_TEST); for (const v of not) { gl.scissor(...part(v)); gl.clear(gl.COLOR_BUFFER_BIT); } gl.scissor(...part(view));
+    gl.disable(gl.CULL_FACE); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const p = gpu.program('outline').use(), wide = Math.max(1.5, h / 420); gpu.bind(unitOf('uMask'), this.mask.texture); gl.uniform2f(p.at('uPixel'), wide / w, wide / h); gl.uniform4f(p.at('uColor'), 1, 0.55, 0.1, 1); this.screen(p); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST);
   }
 
   // --- buffers --------------------------------------------------------------------------------------------

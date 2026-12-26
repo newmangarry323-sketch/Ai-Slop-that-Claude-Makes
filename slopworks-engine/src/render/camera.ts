@@ -12,6 +12,8 @@ export interface View {
   clear: number; background: Color; mask: number;
   /** Part of the picture, 0 to 1. */
   rect: Rect;
+  /** Without what only the editor shows: grid, lines and outline. */
+  plain?: boolean;
 }
 export function makeView(eye: Vector3, turn: Quaternion, aspect: number, o: { fov?: number; size?: number; near?: number; far?: number; flat?: boolean; clear?: number; background?: Color; mask?: number; rect?: Rect } = {}): View {
   const near = o.near ?? 0.1, far = o.far ?? 1000, flat = !!o.flat, halfY = flat ? o.size ?? 5 : Math.tan((o.fov ?? 60) * Math.PI / 360), halfX = halfY * aspect;

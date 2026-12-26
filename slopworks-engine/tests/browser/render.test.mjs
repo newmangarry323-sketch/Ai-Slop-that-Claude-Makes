@@ -21,6 +21,9 @@ test('a second camera draws over the first, with its own layers', async () => { 
 test('bright things glow', async () => { const r = await run('glow'); assert.ok(light(r.off) < 5, JSON.stringify(r)); assert.ok(light(r.on) > light(r.off) + 10); assert.ok(light(r.self) > 230); });
 test('selected things get an outline', async () => { const r = await run('outline'); assert.ok(light(r.after) > light(r.before) + 40, JSON.stringify(r)); assert.ok(light(r.middle) < 40); });
 test('two cameras side by side', async () => { const r = await run('viewports'); assert.ok(r.left[0] > 200 && r.left[2] < 5 && r.right[2] > 200 && r.right[0] < 5, JSON.stringify(r)); });
+test('a picture inside the picture can be without what only the editor shows', async () => {
+  const { all, plain } = await run('plain'), text = JSON.stringify({ all, plain }); assert.ok(all[0].yellow > 3 && all[1].yellow > 3 && all[1].orange > 3, text); assert.ok(plain[0].orange > 5 && plain[0].yellow > 3, text); assert.deepEqual(plain[1], { orange: 0, yellow: 0 }, text);
+});
 test('lines for debugging', async () => { assert.ok(await run('lines') > 150); });
 test('the sky is bright by day and dark by night', async () => { const r = await run('sky'); assert.ok(light(r.day) > 120 && r.day[2] > r.day[0], JSON.stringify(r)); assert.ok(light(r.night) < 40); close3(r.off, r.night, 4); });
 test('a picture to look at', async () => { const s = await run('show'); assert.ok(s.objects > 10); await t.shot('render'); });

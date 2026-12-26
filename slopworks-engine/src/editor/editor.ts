@@ -2,8 +2,8 @@
 import type { Diagnostic } from '../csharp/index';
 import { compileProject, connect, type Program } from '../csharp/host';
 import {
-  type AssetRecord, assetText, type BlockSet, type Component, copyObject, Engine, type EngineObject, findPath, fromBase64, GameObject, infoOf, isText, type Json, jsonText, kindOf, Light, type LogEntry, makePrefab, type ObjectData, pasteObjects, pathOf, placedIn, plainName, prefabWith, PRIMITIVES,
-  type Project, type ProjectFile, patchScene, resetComponent, type SceneData, serializeScene, type Store, type Transform, unpack, VoxelWorld, writeObjects,
+  type AssetRecord, assetText, type BlockSet, Component, copyObject, copyValues, Engine, type EngineObject, findPath, fromBase64, GameObject, infoOf, isText, type Json, jsonText, kindOf, Light, type LogEntry, makePrefab, type Material, type ObjectData, pasteObjects, pathOf, placedIn, plainName, prefabWith, PRIMITIVES,
+  type Project, type ProjectFile, patchScene, resetComponent, type SceneData, serializeScene, type Store, type Texture2D, type Transform, unpack, VoxelWorld, writeObjects,
 } from '../engine';
 import { Quaternion, Vector3 } from '../math/index';
 import { type FileChange, History } from './history';
@@ -45,7 +45,7 @@ export class Editor {
   paused = false;
   /** Mistakes and warnings in the scripts. `broken`: with mistakes, so the scripts from before are still used. */
   problems: Diagnostic[] = []; broken = false;
-  log: LogEntry[] = [];
+  log: LogEntry[] = []; /** Whether the messages of the last game go away when the next one starts. */ clearOnPlay = true;
   /** Where new things appear. The Scene window says what is in front of its camera. */
   spot = () => Vector3.zero;
   /** Blocks, pictures and a script to begin a block world with. */
@@ -194,11 +194,28 @@ export class Editor {
     const info = this.engine.componentInfo(type, script); if (!info || !this.playing && to.some(g => this.refuse(g))) return; const has = info.single ? to.filter(g => g._components.some(c => infoOf(c)?.id === info.id)) : [], rest = to.filter(g => !has.includes(g)), title = labelOf(info.name);
     if (has.length) this.say(`${quoted(has[0]._name)} already has a ${title}, and there can only be one.`); if (rest.length) this.change(`Add ${title}`, () => { for (const g of rest) g.AddComponent(info.cls as never); });
   }
+  /** A file was dropped on an object: a script is put on it, a material or a picture on its surface, and so on. `part`: of its materials. */
+  giveFile(id: string, g: GameObject, part = 0): boolean {
+    const r = this.project.record(id), path = r?.path ?? '', name = plainName(path), has = (type: string) => { const C = this.engine.kind(type); return g._components.find(c => C && c instanceof C) as (Component & Record<string, unknown>) | undefined; }; if (!r) return false;
+    if (path.endsWith('.cs')) { const own = this.engine.scriptTypes().filter(t => t.script === path && t.cls.prototype instanceof Component), t = own.find(t => t.name === className(name)) ?? own[0]; if (!t) { this.say(this.broken ? 'There is a mistake in a script. Scripts can only be used once it is corrected.' : `${quoted(name)} has no MonoBehaviour in it, so it can’t be put on an object.`, true); return false; } this.addComponent([g], t.id, t.script); return true; }
+    const put = (what: string, type: string, js: string, value: () => unknown, add = false) => { let c = has(type); if (!c && !add) { this.say(`${quoted(g._name)} has no ${labelOf(type)}, so there is nothing to put ${quoted(name)} on.`); return false; } if (!c && !this.playing && this.refuse(g)) return false; this.change(`${what} ${name}`, () => { c ??= g.AddComponent(this.engine.componentInfo(type)!.cls as never) as never as typeof c; if (js === 'sharedMaterials') { const all = [...c![js] as unknown[]]; all[part] = value(); c![js] = all; } else c![js] = value(); c!._changed(); }); return true; }, asset = () => this.project.get(id);
+    if (path.endsWith('.mat')) return put('Material', 'MeshRenderer', 'sharedMaterials', asset); if (/\.(png|jpe?g|webp)$/i.test(path)) return put('Picture', 'MeshRenderer', 'sharedMaterials', () => this.project.get(this.materialOf(id).id));
+    if (kindOf(path)?.type === 'AudioClip') return put('Sound', 'AudioSource', 'clip', asset, true); if (path.endsWith('.blocks')) return put('Block set', 'VoxelWorld', 'blocks', asset); if (path.endsWith('.physmat')) return put('Physics material', 'Collider', 'sharedMaterial', asset); return false;
+  }
+  /** The material that shows this picture. Makes one if there is none. */
+  private materialOf(picture: string): AssetRecord { const mark = JSON.stringify(picture), have = this.project.all().find(r => r.path.endsWith('.mat') && r.text!.includes(mark)); if (have) return have; const r = this.project.add(`Materials/${plainName(this.project.record(picture)!.path)}.mat`, '{}\n'), m = this.project.get(r.id) as Material; m.mainTexture = this.project.get(picture) as Texture2D; this.project.write(r.id, assetText(m), true); return r; }
   removeComponents(list: Component[]) {
     for (const c of list) { if (!this.playing && c._instance && this.refuse(c._go)) return; const needs = c._go._components.find(x => !list.includes(x) && infoOf(x)?.requires?.some(n => infoOf(c)?.name === n)); if (needs) { this.say(`${labelOf(infoOf(needs)!.name)} needs the ${labelOf(infoOf(c)!.name)}. Remove that one first.`); return; } }
     if (list.length) this.change(`Remove ${labelOf(infoOf(list[0])?.name ?? list[0]._name)}`, () => { for (const c of list) this.engine.life.destroy(c); });
   }
   shiftComponent(c: Component, by: number) { const all = c._go._components, i = all.indexOf(c), to = i + by; if (to < 1 || to >= all.length || !this.playing && c._instance && this.refuse(c._go)) return; this.change('Reorder components', () => { all.splice(i, 1); all.splice(to, 0, c); }); }
+  /** One value of components or of an asset is what it is on a new one. */
+  resetField(list: (Component | EngineObject)[], js: string) {
+    const f = infoOf(list[0])?.fields.find(f => f.js === js); if (!f) return; for (const o of list) { const C = o.constructor as new () => Component, fresh = o instanceof Component ? GameObject._loose('')._attachNew(C) : new C(); (o as unknown as Record<string, unknown>)[js] = (fresh as unknown as Record<string, unknown>)[js]; (o as Component)._changed?.(); }
+    if (list[0] instanceof Component) this.commit(`Reset ${labelOf(f.name)}`); else this.editAsset(list[0], `Reset ${labelOf(f.name)}`);
+  }
+  /** The values of one component for others of the same kind. */
+  copyComponent(from: Component, to: Component[]) { this.change(`Paste ${labelOf(infoOf(from)?.name ?? '')}`, () => { for (const c of to) { copyValues(from, c); c._changed(); } }); }
   resetComponents(list: Component[]) { this.change(`Reset ${labelOf(infoOf(list[0])?.name ?? '')}`, () => { for (const c of list) resetComponent(c); }); }
 
   // --- prefabs -------------------------------------------------------------------------------------------
@@ -222,6 +239,13 @@ export class Editor {
   applyPrefab(g: GameObject) { const top = placedIn(g), id = top?._prefab ?? '', d = top && prefabWith(top); if (!d || this.playing) return; this.change(`Apply to ${plainName(this.project.record(id)!.path)}`, () => { const to = this.without([top], o => plainOf(o)); this.project.write(id, jsonText(d)); this.reload([id], to); }); }
   /** Takes back everything that is different from the prefab, but not the place. */
   revertPrefab(objects: GameObject[]) { const tops = [...new Set(objects.map(placedIn))].filter(g => !!g); if (tops.length && !this.playing) this.change('Go back to the prefab', () => this.reload([], this.without(tops, o => plainOf(o)))); }
+  /** One value on these parts of placed prefabs is what the prefab says again. The names of an object's own values begin with $: `$tag`. */
+  revertField(list: (GameObject | Component)[], name: string) {
+    const parts = list.map(o => ({ o, top: placedIn(o instanceof GameObject ? o : o._go) })).filter(p => !!p.top); if (!parts.length || this.playing) return;
+    this.change('Back to the prefab’s value', () => this.reload([], this.without(parts.map(p => p.top!), d => {
+      for (const { o, top } of parts) if (top!._id === d.id) { if (o === top) { delete (d as unknown as Record<string, unknown>)[name.slice(1)]; continue; } const all = d.changes ?? {}, id = pathOf(o).slice(d.id.length + 1); delete all[id]?.[name]; if (all[id] && !Object.keys(all[id]).length) delete all[id]; if (!Object.keys(all).length) delete d.changes; }
+    })));
+  }
   /** Makes placed prefabs ordinary objects. */
   unpackPrefab(objects: GameObject[]) { const tops = [...new Set(objects.map(placedIn))].filter(g => !!g); if (tops.length && !this.playing) this.change('Unpack prefab', () => { for (const g of tops) unpack(g); }); }
 
@@ -232,6 +256,11 @@ export class Editor {
   newFile(kind: string, folder: string, name: string): AssetRecord | null {
     const k = FILES.find(f => f.name === kind), own = this.engine.scriptTypes().find(t => t.menu === kind || t.name === kind); if (!k && !own) return null; const path = join(folder, name.trim() + (k?.end ?? '.asset'));
     return this.change(`Create ${name}`, () => { const r = this.project.add(path, k ? k.text(name) : jsonText({ type: own!.id, script: own!.script, data: {} })); this.pickFiles([r.id]); return r; });
+  }
+  /** A new script that is put on these objects right away. */
+  newScript(name: string, to: GameObject[]): AssetRecord | null {
+    if (this.playing) { this.say('Stop the game first. Then you can make a new script.'); return null; } if (to.some(g => this.refuse(g))) return null;
+    return this.change(`Create ${name}`, () => { const r = this.newFile('Script', 'Scripts', name)!; this.pick(to); if (this.compile()) this.addComponent(this.picked, className(name), r.path); else this.say(`${quoted(name)} is in the project now. It can be put on an object once the mistakes in the other scripts are corrected.`); return r; });
   }
   newScene(name: string) { return this.change(`Create scene ${name}`, () => { const r = this.project.add(`Scenes/${name}.scene`, sceneText()); this.project.settings.scenes.push(r.id); this.open(r.id); return r; }); }
   /** The object that a file stands for was changed in the Inspector. */
@@ -287,7 +316,7 @@ export class Editor {
 
   play(): boolean {
     if (this.playing) return true; this.commit('Change'); if (!this.compile()) { const n = this.problems.filter(d => d.severity === 'error').length; this.say(n > 1 ? `There are ${n} mistakes in the scripts. The game can start when they are gone.` : 'There is a mistake in a script. The game can start when it is gone.', true); return false; }
-    if (this.inPrefab) { this.trail = this.trail.filter(id => !isPrefab(this.project.record(id)?.path ?? '.prefab')); this.back(); } const was = this.start = this.paths(); connect(this.engine, this.program); this.paused = this.leaving = false; this.engine.play(); this.pickPaths(was); this.emit('play'); this.emit('change'); return true; // connected again, so that static fields start anew
+    if (this.inPrefab) { this.trail = this.trail.filter(id => !isPrefab(this.project.record(id)?.path ?? '.prefab')); this.back(); } const was = this.start = this.paths(); connect(this.engine, this.program); this.paused = this.leaving = false; if (this.clearOnPlay) this.clearLog(); this.engine.play(); this.pickPaths(was); this.emit('play'); this.emit('change'); return true; // connected again, so that static fields start anew
   }
   stop() {
     if (!this.playing) return; const had = this.picked.length, was = this.engine.scene._asset === this.doc ? this.paths() : []; this.paused = this.leaving = false; this.engine.stop(); if (this.fresh) this.connect(); if (this.later.size) { const ids = [...this.later]; this.later.clear(); this.reload(ids); } this.pickPaths(was); if (had && !this.picked.length) this.pickPaths(this.start); this.emit('play'); this.emit('change');

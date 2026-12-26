@@ -26,7 +26,7 @@ export class UiSystem implements System {
   private get pointer() { const p = this.input.position; return new Vector2(p.x, Screen.height - p.y); }
 
   /** All elements from back to front. */
-  private elements(): Graphic[] {
+  elements(): Graphic[] {
     const all = this.engine.scene.all(Graphic); if (all.length < 2) return [...all]; const place = new Map<GameObject, number[]>();
     const of = (g: GameObject): number[] => { let p = place.get(g); if (!p) { const t = g._t, up = t._parent; place.set(g, p = up ? [...of(up._go), up._kids.indexOf(t)] : [this.engine.scene.roots.indexOf(g)]); } return p; };
     const before = (a: number[], b: number[]) => { for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] - b[i]; return a.length - b.length; };
