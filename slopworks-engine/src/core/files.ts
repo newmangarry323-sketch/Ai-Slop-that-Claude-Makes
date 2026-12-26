@@ -23,57 +23,96 @@ export interface ObjectData {
 export interface SceneData { settings: Record<string, Json>; objects: ObjectData[] }
 
 type Thing = GameObject | Component;
-const plain = (json: Json | undefined) => JSON.stringify(json);
+const plain = (json: unknown) => JSON.stringify(json) as string | undefined;
 
-/** Writes objects down. `number` gives each its number in this file, or '' when it isn't part of it. */
+/** The number of each thing in a file, or '' when it isn't part of it. The parts of a placed prefab are numbered inside it: `12/3`. */
+type Numbers = (o: Thing) => string;
+const goOf = (o: Thing) => o instanceof Component ? o._go : o;
+const inFile = (scene: Scene | null, has: (g: GameObject) => boolean): Numbers => { const n: Numbers = o => { if (!o._instance) return has(goOf(o)) ? o._id ||= String(++scene!.lastId) : ''; const up = n(o._instance); return up && `${up}/${o._id}`; }; return n; };
+/** The numbers that the prefab's own file has for the parts of a placed one. `top`: that of the object itself. */
+const inPrefab = (g: GameObject, top: string, outside: string): Numbers => { const n: Numbers = o => { if (o === g) return top; if (o._instance === g) return o._id; const up = o._instance && n(o._instance); return up ? `${up}/${o._id}` : outside; }; return n; };
+
+/** What can be different from the prefab on each of the objects in a placed one. */
+const OWN = ['name', 'active', 'tag', 'layer', 'static', 'position', 'rotation', 'scale'] as const;
+type Own = Pick<ObjectData, typeof OWN[number]>;
+const USUAL: Own = { active: true, tag: 'Untagged', layer: 0, static: false, position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] };
+const ownOf = (g: GameObject): Required<Own> => ({ name: g._name, active: g._self, tag: g.tag, layer: g.layer, static: g.isStatic, position: vec(g._t._p), rotation: vec(g._t._angles), scale: vec(g._t._s) });
+
+/** What a prefab says about each of its parts, by number. Prefabs inside it are included. */
+interface Expected { own?: Own; data?: Record<string, Json>; enabled?: boolean }
+const worked = new WeakMap<ObjectData, { from: [string, ObjectData | null][]; parts: Map<string, Expected> }>();
+function expected(engine: Engine, id: string, inside: string[] = []): { from: [string, ObjectData | null][]; parts: Map<string, Expected> } {
+  const base = prefabData(engine, id), have = base && worked.get(base); if (have && have.from.every(([n, d]) => prefabData(engine, n) === d)) return have;
+  const out: { from: [string, ObjectData | null][]; parts: Map<string, Expected> } = { from: [[id, base]], parts: new Map() }, { parts } = out; if (!base || inside.includes(id)) return out;
+  const visit = (d: ObjectData) => {
+    if (d.prefab) {
+      const sub = expected(engine, d.prefab, [...inside, id]), top = prefabData(engine, d.prefab), name = (n: string) => n === top?.id ? d.id : `${d.id}/${n}`; out.from.push(...sub.from);
+      for (const [n, x] of sub.parts) parts.set(name(n), { ...x, ...x.data ? { data: renumber(x.data, name) } : {} });
+      for (const [n, c] of Object.entries(d.changes ?? {})) { const x = parts.get(`${d.id}/${n}`); if (!x) continue; if (x.data) { const { $enabled, ...data } = c; parts.set(`${d.id}/${n}`, { data: { ...x.data, ...data }, enabled: typeof $enabled === 'boolean' ? $enabled : x.enabled }); } else x.own = { ...x.own, ...fromChanges(c) }; }
+      const x = parts.get(d.id); if (x) x.own = { ...x.own, ...pickOwn(d) }; return;
+    }
+    parts.set(d.id, { own: { ...USUAL, ...pickOwn(d) } }); for (const p of d.components ?? []) parts.set(p.id, { data: p.data, enabled: p.enabled !== false }); for (const k of d.children ?? []) visit(k);
+  };
+  visit(base); worked.set(base, out); return out;
+}
+const pickOwn = (d: ObjectData): Own => Object.fromEntries(OWN.filter(k => d[k] !== undefined).map(k => [k, d[k]]));
+const fromChanges = (c: Record<string, Json>): Own => Object.fromEntries(OWN.filter(k => c['$' + k] !== undefined).map(k => [k, c['$' + k]]));
+/** The same values, with other numbers for the things they point at. */
+function renumber(j: Record<string, Json>, to: (id: string) => string): Record<string, Json> {
+  const go = (x: Json): Json => Array.isArray(x) ? x.map(go) : x && typeof x === 'object' ? typeof x.$object === 'string' ? { $object: to(x.$object) } : typeof x.$part === 'string' ? { $part: to(x.$part) } : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, go(v)])) : x;
+  return go(j) as Record<string, Json>;
+}
+
+/** Writes objects down. */
 class Writer implements Links {
-  constructor(private readonly engine: Engine, private readonly number: (o: Thing) => string) { }
+  constructor(private readonly engine: Engine, private readonly number: Numbers) { }
 
-  /** The parts of a placed prefab are numbered inside it: `12/3`. */
-  private full(o: Thing): string { if (!o._instance) return this.number(o); const up = this.full(o._instance); return up && up + '/' + o._id; }
   write(o: EngineObject): Json {
     if (o._asset) return { $asset: o._asset };
-    if (o instanceof Component) { if (o === (o._go._t as Component)) return this.write(o._go); if (o._go._asset) return { $asset: o._go._asset }; const id = this.full(o); return id ? { $part: id } : null; }
-    if (o instanceof GameObject) { const id = this.full(o); return id ? { $object: id } : null; }
+    if (o instanceof Component) { if (o === (o._go._t as Component)) return this.write(o._go); if (o._go._asset) return { $asset: o._go._asset }; const id = this.number(o); return id ? { $part: id } : null; }
+    if (o instanceof GameObject) { const id = this.number(o); return id ? { $object: id } : null; }
     return null; // made by a script, so there is nothing to refer to
   }
   read(): never { throw new Error('a writer does not read'); }
 
   object(g: GameObject): ObjectData {
-    const id = this.number(g), t = g._t, position = vec(t._p), rotation = vec(t._angles);
+    const id = this.number(g), { position, rotation } = ownOf(g);
     if (g._lost) return { ...g._lost as ObjectData, id, position, rotation };
-    if (g._prefab) return this.placed(g, { id, prefab: g._prefab, position, rotation });
-    const out: ObjectData = { id, name: g._name };
-    if (!g._self) out.active = false; if (g.tag !== 'Untagged') out.tag = g.tag; if (g.layer) out.layer = g.layer; if (g.isStatic) out.static = true;
-    out.position = position; out.rotation = rotation; const s = vec(t._s); if (s.some(x => x !== 1)) out.scale = s;
+    return g._prefab ? this.placed(g, { id, prefab: g._prefab, position, rotation }) : this.whole(g);
+  }
+  /** With everything that is on it. */
+  whole(g: GameObject): ObjectData {
+    const t = g._t, own = ownOf(g), out: ObjectData = { id: this.number(g), name: own.name };
+    for (const k of OWN) if (k === 'position' || k === 'rotation' || k !== 'name' && plain(own[k]) !== plain(USUAL[k])) (out as unknown as Record<string, unknown>)[k] = own[k];
     const parts = g._components.filter(c => c !== (t as Component) && (infoOf(c) || c instanceof MissingScript)).map(c => this.part(c)); if (parts.length) out.components = parts;
     if (t._kids.length) out.children = t._kids.map(k => this.object(k._go));
     return out;
   }
   private part(c: Component): PartData {
-    if (c instanceof MissingScript) return c._saved as PartData;
+    if (c instanceof MissingScript) return { ...c._saved as PartData, id: this.number(c) };
     const info = infoOf(c)!; return { id: this.number(c), type: info.id, ...info.script ? { script: info.script } : {}, ...c instanceof Behaviour && !c._enabled ? { enabled: false as const } : {}, data: this.values(c) };
   }
-  private values(c: Component): Record<string, Json> { const v = c as unknown as Record<string, unknown>; return Object.fromEntries(infoOf(c)!.fields.map(f => [f.name, write(v[f.js], f.type, this)])); }
+  values(c: Component): Record<string, Json> { const v = c as unknown as Record<string, unknown>; return Object.fromEntries(infoOf(c)!.fields.map(f => [f.name, write(v[f.js], f.type, this)])); }
 
   /** Only what is different from the prefab. */
   private placed(g: GameObject, out: ObjectData): ObjectData {
     const base = prefabData(this.engine, g._prefab); if (!base) return out;
-    if (g._name !== base.name) out.name = g._name; if (g._self !== (base.active ?? true)) out.active = g._self; if (g.tag !== (base.tag ?? 'Untagged')) out.tag = g.tag;
-    if (g.layer !== (base.layer ?? 0)) out.layer = g.layer; if (g.isStatic !== (base.static ?? false)) out.static = g.isStatic;
-    const s = vec(g._t._s); if (plain(s) !== plain(base.scale ?? [1, 1, 1])) out.scale = s;
-    // References inside the prefab have to be compared the way the prefab writes them.
-    const inside = new Writer(this.engine, o => o === g ? base.id : ''), numberIn = (o: Thing): string => o === g ? base.id : o._instance === g ? o._id : o._instance ? (up => up && up + '/' + o._id)(numberIn(o._instance)) : ' outside';
-    inside.full = numberIn;
-    for (const c of g._components) {
-      const was = base.components?.find(p => p.id === c._id), now = was && infoOf(c) && !(c instanceof MissingScript) ? inside.values(c) : null; if (!was || !now) continue;
-      const mine: Record<string, Json> = {}; let all: Record<string, Json> | null = null;
-      for (const k of Object.keys(now)) if (k in was.data ? plain(now[k]) !== plain(was.data[k]) : false) mine[k] = (all ??= this.values(c))[k];
-      if (c instanceof Behaviour && c._enabled === (was.enabled === false)) mine.$enabled = c._enabled;
-      if (Object.keys(mine).length) (out.changes ??= {})[c._id] = mine;
+    const { parts } = expected(this.engine, g._prefab), as = inPrefab(g, base.id, ' outside'), top = parts.get(base.id)?.own ?? {}, own = ownOf(g);
+    for (const k of OWN) if (k !== 'position' && k !== 'rotation' && plain(own[k]) !== plain(top[k])) (out as unknown as Record<string, unknown>)[k] = own[k];
+    for (const x of g._tree()) {
+      if (x !== g) this.note(out, as(x), changesFrom(parts.get(as(x)), x, this.engine, as));
+      for (const c of x._components) { const mine = changesFrom(parts.get(as(c)), c, this.engine, as), names = Object.keys(mine).filter(k => k !== '$enabled'); if (names.length) { const all = this.values(c); for (const k of names) mine[k] = all[k]; } this.note(out, as(c), mine); }
     }
     return out;
   }
+  private note(out: ObjectData, id: string, mine: Record<string, Json>) { if (Object.keys(mine).length) (out.changes ??= {})[id] = mine; }
+}
+/** What is different on one part of a placed prefab. References are written as in the prefab, so that they can be compared. */
+function changesFrom(was: Expected | undefined, o: Thing, engine: Engine, as: Numbers): Record<string, Json> {
+  const out: Record<string, Json> = {}; if (!was) return out;
+  if (o instanceof GameObject) { const own = ownOf(o); for (const k of OWN) if (was.own && plain(own[k]) !== plain(was.own[k])) out['$' + k] = own[k]; return out; }
+  if (!was.data || o instanceof MissingScript || !infoOf(o)) return out; const now = new Writer(engine, as).values(o);
+  for (const k of Object.keys(now)) if (k in was.data && plain(now[k]) !== plain(was.data[k])) out[k] = now[k]; if (o instanceof Behaviour && o._enabled !== was.enabled) out.$enabled = o._enabled; return out;
 }
 
 /** Builds objects from a file. Values are filled in at the end, when everything they may point at exists. */
@@ -127,10 +166,26 @@ export class Reader implements Links {
     const r = new Reader(this.engine, [...this.inside, id]), g = r.object(base, parent, true);
     this.basics(g, d, null); g._prefab = id; this.note(d.id, g);
     for (const [n, o] of r.found) if (o !== g) this.found.set(`${d.id}/${n}`, o);
-    this.later.push(() => { r.finish(); for (const [n, data] of Object.entries(d.changes ?? {})) { const c = r.found.get(n); if (c instanceof Component && !(c instanceof MissingScript)) this.fill(c, data); } });
+    this.later.push(() => { r.finish(); this.changes(d, n => r.found.get(n)); });
     return g;
   }
+  private changes(d: ObjectData, part: (n: string) => Thing | undefined) { for (const [n, data] of Object.entries(d.changes ?? {})) { const o = part(n); if (o instanceof GameObject) this.basics(o, { id: '', ...fromChanges(data) }, null); else if (o && !(o instanceof MissingScript)) this.fill(o, data); } }
   finish() { for (const f of this.later.splice(0)) f(); }
+
+  // For patchScene: objects that are there already.
+  /** From now on, others can point at this object and everything on and in it. */
+  adopt(g: GameObject, all = true) { for (const x of all ? g._tree() : [g]) { this.found.set(pathOf(x), x); this.highest = Math.max(this.highest, Number(x._id) || 0); for (const c of x._components) if (c !== (x._t as Component)) { this.found.set(pathOf(c), c); this.highest = Math.max(this.highest, Number(c._id) || 0); } } }
+  /** Gives an object its own values again, but not those of its children. */
+  renew(g: GameObject, d: ObjectData, was: ObjectData) {
+    this.basics(g, { ...USUAL, ...d }, null);
+    (d.components ?? []).forEach((p, i) => { const c = g._components.find(c => c._id === p.id)!; if (plain(p) === plain(was.components![i])) return; this.later.push(() => { this.fill(c, p.data); if (c instanceof Behaviour) c.enabled = p.enabled !== false; }); });
+  }
+  /** Lets the values that point at something point at it again, because it isn't the same object any more. */
+  relink(g: GameObject, d: ObjectData, gone: (j: string) => boolean) {
+    if (d.prefab) { if (gone(plain(d.changes) ?? '')) this.later.push(() => this.changes(d, n => this.found.get(`${d.id}/${n}`))); return; }
+    for (const p of d.components ?? []) if (gone(plain(p.data) ?? '')) { const c = g._components.find(c => c._id === p.id); if (c && !(c instanceof MissingScript)) this.later.push(() => this.fill(c, p.data)); }
+    (d.children ?? []).forEach((k, i) => this.relink(g._t._kids[i]._go, k, gone));
+  }
 }
 
 /** What is in a prefab file. */
@@ -144,11 +199,8 @@ const parsed = new WeakMap<object, { text: string; data: ObjectData | null }>();
 
 // --- scenes and prefabs ---------------------------------------------------------------------------
 
-const numberIn = (scene: Scene | null, inside: (o: Thing) => boolean) => (o: Thing): string => inside(o) ? o._id ||= String(++scene!.lastId) : '';
-const goOf = (o: Thing) => o instanceof Component ? o._go : o;
-
 export function serializeScene(scene: Scene): SceneData {
-  const w = new Writer(scene.engine, numberIn(scene, o => goOf(o)._scene === scene)), base = new SceneSettings() as unknown as Record<string, unknown>, now = scene.settings as unknown as Record<string, unknown>, settings: Record<string, Json> = {};
+  const w = new Writer(scene.engine, inFile(scene, g => g._scene === scene)), base = new SceneSettings() as unknown as Record<string, unknown>, now = scene.settings as unknown as Record<string, unknown>, settings: Record<string, Json> = {};
   for (const f of SETTINGS) { const v = write(now[f.js], f.type, w); if (plain(v) !== plain(write(base[f.js], f.type, w))) settings[f.name] = v; }
   return { settings, objects: scene.roots.map(g => w.object(g)) };
 }
@@ -158,8 +210,43 @@ export function readSettings(scene: Scene, data: Record<string, Json>, links: Li
 }
 /** One object with everything below it, as a prefab. Things outside it can't be referred to. */
 export function toPrefab(g: GameObject): ObjectData {
-  const mine = new Set(g._tree()), w = new Writer(state.engine, numberIn(g._scene, o => mine.has(goOf(o)))), out = w.object(g);
+  const mine = new Set(g._tree()), w = new Writer(state.engine, inFile(g._scene, x => mine.has(x))), out = w.object(g);
   out.position = [0, 0, 0]; return out;
+}
+
+/** The object as its prefab would be written if it were like this one. `top`: its number there. */
+export const writeWhole = (g: GameObject, top: string): ObjectData => new Writer(state.engine, inPrefab(g, top, '')).whole(g);
+/** What is different from the prefab, on one object or component of a placed one: values by name, and `$position` and so on. */
+export function changesOf(o: Thing, top: GameObject | null = null): Record<string, Json> {
+  if (!top) for (let g = o instanceof GameObject && o._prefab ? o : o._instance; g; g = g._instance) top = g; const base = top && prefabData(state.engine, top._prefab); if (!base) return {};
+  const as = inPrefab(top!, base.id, ' outside'); return changesFrom(expected(state.engine, top!._prefab).parts.get(as(o)), o, state.engine, as);
+}
+
+/** Where a thing is in its file: its number, after those of the prefabs it is in. `12/3` is number 3 in the prefab that is placed as number 12. */
+export const pathOf = (o: Thing): string => { if (o instanceof Component && o === (o._go._t as Component)) return pathOf(o._go); const up = o._instance; return up ? `${pathOf(up)}/${o._id}` : o._id; };
+export function findPath(scene: Scene, path: string): Thing | null {
+  for (const g of scene.objects()) { if (pathOf(g) === path) return g; if (path.startsWith(g._instance ? pathOf(g._instance) : '')) for (const c of g._components) if (pathOf(c) === path) return c; }
+  return null;
+}
+
+/** Makes an open scene what `to` says, for undo and redo. Whatever is the same already stays as it is: the same objects, and a block world that doesn't have to be made again.
+ *  `changed`: assets with new contents. Everything that uses them gets them. */
+export function patchScene(scene: Scene, to: SceneData, changed: ReadonlySet<string> = new Set()) {
+  const { engine } = scene, { life } = engine, now = serializeScene(scene), r = new Reader(engine), touched: GameObject[] = [], kept: [GameObject, ObjectData][] = []; let rebuilt = false;
+  const uses = (j: string) => { if (changed.size) for (const id of changed) if (j.includes(`"$asset":${JSON.stringify(id)}`) || j.includes(`"$asset":${JSON.stringify(id + '#').slice(0, -1)}`)) return true; return false; };
+  const stale = (d: ObjectData): boolean => changed.has(d.prefab!) || expected(engine, d.prefab!).from.some(([n]) => changed.has(n)), parts = (d: ObjectData) => plain((d.components ?? []).map(p => [p.id, p.type, p.script]));
+  const level = (have: GameObject[], was: ObjectData[], want: ObjectData[], parent: Transform | null) => {
+    const old = new Map(was.map((d, i) => [d.id, { d, g: have[i] }])), ids = new Set(want.map(d => d.id)); for (const [id, o] of old) if (!ids.has(id)) { life.destroy(o.g); rebuilt = true; }
+    const all = want.map(d => {
+      const o = old.get(d.id), same = !!o && plain(o.d) === plain(d);
+      if (o && (d.prefab ? same && !stale(d) : o.d.prefab === undefined && parts(o.d) === parts(d))) { if (!same && !d.prefab) { r.renew(o.g, d, o.d); touched.push(o.g); } r.adopt(o.g, !!d.prefab); if (!d.prefab) level(o.g._t._kids.map(k => k._go), o.d.children ?? [], d.children ?? [], o.g._t); if (!parent) kept.push([o.g, d]); return o.g; }
+      if (o) life.destroy(o.g); rebuilt = true; const g = r.object(d, parent); if (parent) g._enter(scene); else scene._root(g); touched.push(g); return g;
+    });
+    if (parent) parent._kids.splice(0, Infinity, ...all.map(g => g._t)); else scene.roots.splice(0, Infinity, ...all);
+  };
+  level(scene.roots.slice(), now.objects, to.objects, null);
+  for (const [g, d] of kept) if (!g._dead) r.relink(g, d, j => rebuilt && /"\$(object|part)"/.test(j) || uses(j));
+  r.finish(); readSettings(scene, to.settings, r); scene.lastId = Math.max(scene.lastId, r.highest); for (const g of touched) life.update(g);
 }
 
 assetKind({

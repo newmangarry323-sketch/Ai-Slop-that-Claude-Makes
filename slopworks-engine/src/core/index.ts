@@ -35,6 +35,7 @@ export * from './coroutine';
 export * from './life';
 export * from './project';
 export * from './files';
+export * from './prefabs';
 export * from './copy';
 export * from './assets';
 export * from './log';
