@@ -78,6 +78,8 @@ export const BLOCKS: Record<string, () => Picture> = {
   DeadBush: () => sprite(`${'................\n'.repeat(4)}...b.....b......\n....b...b...b...\n.b..b...b..b....\n..b..b.b..bb....\n...b.b.b.b......\n....bbabb..b....\n......ab..b.....\n..bb..aa.b......\n....b.ab........\n.....baa........\n......aa........\n......ab........`, { a: '#6b4a2a', b: '#8a6238' }),
   GlowCap: () => sprite(`${'................\n'.repeat(6)}......cccc......\n.....cwccwc.....\n....ccccccccc...\n....dcwcccwcd...\n.....dddddd.....\n.......ss.......\n.......st.......\n.......ss.......\n.......ts.......\n......sssst.....`, { c: '#4fe0c0', w: '#d8fff4', d: '#1f8f86', s: '#e3dcc4', t: '#b7ae92' }),
 };
+/** Squares of one metre and of half a metre, to see how large things are. For the first-person template. */
+export const grid = () => new Picture(64, 64).paint((x, y) => { const edge = Math.min(x, y, 63 - x, 63 - y), half = Math.min(Math.abs(x - 31.5), Math.abs(y - 31.5)), v = edge < 1 ? 188 : half < 1 ? 214 : x < 32 === y < 32 ? 236 : 226; return [v, v, v, 255]; });
 /** Cracks that grow while a block is being broken, from 0 to 7. */
 export const cracks = (): Picture[] => { const r = dice('cracked'), lines = Array.from({ length: 9 }, (_, i) => { const a = i / 9 * Math.PI * 2 + r() * 0.6; let x = 7.5 + (r() - 0.5) * 2, y = 7.5 + (r() - 0.5) * 2; return Array.from({ length: 11 }, () => { x += Math.cos(a) * 0.85 + (r() - 0.5) * 1.1; y += Math.sin(a) * 0.85 + (r() - 0.5) * 1.1; return [Math.round(x), Math.round(y)]; }); }); return Array.from({ length: 8 }, (_, n) => { const p = tile(); lines.forEach((l, i) => l.slice(0, Math.max(0, Math.round((n + 1) * 1.4 - i * 0.35))).forEach(([x, y]) => p.set(x, y, [12, 10, 14, 190]))); return p; }); };
 

@@ -2,7 +2,7 @@
 import type { Diagnostic } from '../csharp/index';
 import { compileProject, connect, type Program } from '../csharp/host';
 import {
-  type AssetRecord, assetText, type BlockSet, type Component, copyObject, Engine, type EngineObject, findPath, GameObject, infoOf, isText, type Json, jsonText, kindOf, Light, type LogEntry, makePrefab, type ObjectData, pasteObjects, pathOf, placedIn, plainName, prefabWith, PRIMITIVES,
+  type AssetRecord, assetText, type BlockSet, type Component, copyObject, Engine, type EngineObject, findPath, fromBase64, GameObject, infoOf, isText, type Json, jsonText, kindOf, Light, type LogEntry, makePrefab, type ObjectData, pasteObjects, pathOf, placedIn, plainName, prefabWith, PRIMITIVES,
   type Project, type ProjectFile, patchScene, resetComponent, type SceneData, serializeScene, type Store, type Transform, unpack, VoxelWorld, writeObjects,
 } from '../engine';
 import { Quaternion, Vector3 } from '../math/index';
@@ -157,8 +157,9 @@ export class Editor {
   }
   /** With blocks and a script from the kit, unless the project has its own. */
   blockWorld(): GameObject {
-    const g = new GameObject('Block world'), w = g.AddComponent(VoxelWorld)!, have = () => this.project.all().find(r => r.path.endsWith('.blocks')); if (!have() && this.kit) { for (const a of this.kit.assets) if (!a.path.endsWith('.scene') && !this.project.at(a.path)) this.project.add(a.path, a.text ?? Uint8Array.from(atob(a.base64 ?? ''), c => c.charCodeAt(0)), a.id, a.meta); this.compile(); }
-    const r = have(); if (r) w.blocks = this.project.get(r.id) as BlockSet; const maker = this.engine.scriptTypes().find(t => t.cls.prototype instanceof (this.engine.kind('WorldGenerator') as never)); if (maker) g.AddComponent(maker.cls as never); return g;
+    const have = () => this.project.all().find(r => r.path.endsWith('.blocks')), all = this.kit?.assets ?? [], set = all.find(a => a.path.endsWith('.blocks'));
+    if (!have() && set) { for (const a of all) if (a === set || set.text!.includes(JSON.stringify(a.id)) || /:\s*VoxelGenerator\b/.test(a.text ?? '')) if (!this.project.record(a.id)) this.project.add(a.path, a.text ?? fromBase64(a.base64 ?? ''), a.id, a.meta); this.compile(); this.reload([set.id]); }
+    const g = new GameObject('Block world'), w = g.AddComponent(VoxelWorld)!, r = have(), maker = this.engine.scriptTypes().find(t => t.cls.prototype instanceof (this.engine.kind('VoxelGenerator') as never)); if (r) w.blocks = this.project.get(r.id) as BlockSet; if (maker) g.AddComponent(maker.cls as never); return g;
   }
   rename(g: GameObject, name: string) { if (name.trim() && name !== g._name) { g._name = name.trim(); this.commit('Rename'); } }
 

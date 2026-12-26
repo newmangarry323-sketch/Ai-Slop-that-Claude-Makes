@@ -1,0 +1,229 @@
+{
+  "settings": { "blockySky": true, "fog": true, "fogDensity": 0.004, "shadowDistance": 60 },
+  "objects": [
+    {
+      "id": "4",
+      "name": "Sun",
+      "position": [0, 6, 0],
+      "rotation": [50, -30, 0],
+      "components": [
+        {
+          "id": "5",
+          "type": "Light",
+          "data": {
+            "type": "Directional",
+            "color": [1, 1, 1, 1],
+            "intensity": 1,
+            "range": 10,
+            "spotAngle": 30,
+            "innerSpotAngle": 20,
+            "shadows": "Soft",
+            "shadowStrength": 1,
+            "cullingMask": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "name": "World",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        {
+          "id": "7",
+          "type": "VoxelWorld",
+          "data": {
+            "blocks": { "$asset": "Blocks/Blocks.blocks" },
+            "viewDistance": 7,
+            "seed": 0,
+            "fadeAtEdge": true,
+            "loadTime": 4,
+            "previewInEditor": true,
+            "shadowCastingMode": "On"
+          }
+        },
+        {
+          "id": "8",
+          "type": "Hills",
+          "script": "Scripts/Hills.cs",
+          "data": { "groundHeight": 40, "hillHeight": 12, "hillWidth": 90, "beachHeight": 34, "trees": 0.008 }
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "name": "Highlight",
+      "active": false,
+      "position": [0.5, 60, 4.5],
+      "rotation": [0, 0, 0],
+      "scale": [1.01, 1.01, 1.01],
+      "components": [
+        { "id": "10", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+        {
+          "id": "11",
+          "type": "MeshRenderer",
+          "data": {
+            "sharedMaterials": [{ "$asset": "Materials/Highlight.mat" }],
+            "shadowCastingMode": "Off",
+            "receiveShadows": true,
+            "sortingOrder": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "name": "Player",
+      "tag": "Player",
+      "position": [0.5, 60, 0.5],
+      "rotation": [0, 0, 0],
+      "components": [
+        {
+          "id": "15",
+          "type": "CharacterController",
+          "data": { "slopeLimit": 45, "stepOffset": 0.1, "center": [0, 0.9, 0], "radius": 0.3, "height": 1.8 }
+        },
+        {
+          "id": "16",
+          "type": "FirstPersonController",
+          "script": "Scripts/FirstPersonController.cs",
+          "data": {
+            "walkSpeed": 4.3,
+            "runSpeed": 7,
+            "jumpHeight": 1.25,
+            "gravity": 24,
+            "mouseSpeed": 2,
+            "head": { "$object": "14" },
+            "pushSpeed": 2
+          }
+        },
+        {
+          "id": "17",
+          "type": "BlockBuilder",
+          "script": "Scripts/BlockBuilder.cs",
+          "data": {
+            "world": { "$part": "7" },
+            "view": { "$part": "2" },
+            "reach": 5,
+            "choices": ["Grass", "Dirt", "Stone", "Sand", "Log", "Planks", "Glass", "Bricks", "Lamp"],
+            "highlight": { "$object": "9" },
+            "label": { "$part": "21" }
+          }
+        }
+      ],
+      "children": [
+        {
+          "id": "14",
+          "name": "Head",
+          "position": [0, 1.62, 0],
+          "rotation": [0, 0, 0],
+          "children": [
+            {
+              "id": "1",
+              "name": "Main Camera",
+              "tag": "MainCamera",
+              "position": [0, 0, 0],
+              "rotation": [0, 0, 0],
+              "components": [
+                {
+                  "id": "2",
+                  "type": "Camera",
+                  "data": {
+                    "clearFlags": "Skybox",
+                    "backgroundColor": [0.19, 0.3, 0.47, 1],
+                    "cullingMask": -1,
+                    "orthographic": false,
+                    "orthographicSize": 5,
+                    "fieldOfView": 70,
+                    "nearClipPlane": 0.05,
+                    "farClipPlane": 1000,
+                    "depth": 0,
+                    "rect": [0, 0, 1, 1]
+                  }
+                },
+                { "id": "3", "type": "AudioListener", "data": {} }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "18",
+      "name": "Crosshair",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        {
+          "id": "19",
+          "type": "Image",
+          "data": {
+            "texture": null,
+            "color": [1, 1, 1, 0.8],
+            "preserveAspect": false,
+            "fillAmount": 1,
+            "fillMethod": "Horizontal",
+            "raycastTarget": false,
+            "anchor": "MiddleCenter",
+            "position": [0, 0],
+            "size": [4, 4],
+            "order": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "20",
+      "name": "Chosen block",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        {
+          "id": "21",
+          "type": "Text",
+          "data": {
+            "text": "1  Grass",
+            "color": [1, 1, 1, 1],
+            "font": null,
+            "fontSize": 24,
+            "fontStyle": "Normal",
+            "alignment": "MiddleCenter",
+            "wrap": true,
+            "shadow": true,
+            "anchor": "LowerCenter",
+            "position": [0, 24],
+            "size": [400, 40],
+            "order": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "22",
+      "name": "Help",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        {
+          "id": "23",
+          "type": "Text",
+          "data": {
+            "text": "Left button: take a block away\nRight button: put one there\nMouse wheel or 1 to 9: choose which",
+            "color": [1, 1, 1, 1],
+            "font": null,
+            "fontSize": 16,
+            "fontStyle": "Normal",
+            "alignment": "UpperLeft",
+            "wrap": true,
+            "shadow": true,
+            "anchor": "UpperLeft",
+            "position": [20, 20],
+            "size": [500, 90],
+            "order": 0
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,837 @@
+{
+  "settings": {},
+  "objects": [
+    {
+      "id": "4",
+      "name": "Sun",
+      "position": [0, 6, 0],
+      "rotation": [50, -30, 0],
+      "components": [
+        {
+          "id": "5",
+          "type": "Light",
+          "data": {
+            "type": "Directional",
+            "color": [1, 1, 1, 1],
+            "intensity": 1,
+            "range": 10,
+            "spotAngle": 30,
+            "innerSpotAngle": 20,
+            "shadows": "Soft",
+            "shadowStrength": 1,
+            "cullingMask": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "name": "Yard",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "children": [
+        {
+          "id": "7",
+          "name": "Floor",
+          "position": [0, -0.5, 0],
+          "rotation": [0, 0, 0],
+          "scale": [40, 1, 40],
+          "components": [
+            { "id": "8", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+            {
+              "id": "9",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Floor.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            },
+            {
+              "id": "10",
+              "type": "BoxCollider",
+              "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+            }
+          ]
+        },
+        {
+          "id": "11",
+          "name": "Wall north",
+          "position": [0, 1.5, 20.5],
+          "rotation": [0, 0, 0],
+          "scale": [42, 5, 1],
+          "components": [
+            { "id": "12", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+            {
+              "id": "13",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Wall.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            },
+            {
+              "id": "14",
+              "type": "BoxCollider",
+              "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+            }
+          ]
+        },
+        {
+          "id": "15",
+          "name": "Wall south",
+          "position": [0, 1.5, -20.5],
+          "rotation": [0, 0, 0],
+          "scale": [42, 5, 1],
+          "components": [
+            { "id": "16", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+            {
+              "id": "17",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Wall.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            },
+            {
+              "id": "18",
+              "type": "BoxCollider",
+              "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+            }
+          ]
+        },
+        {
+          "id": "19",
+          "name": "Wall east",
+          "position": [20.5, 1.5, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 5, 40],
+          "components": [
+            { "id": "20", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+            {
+              "id": "21",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Wall.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            },
+            {
+              "id": "22",
+              "type": "BoxCollider",
+              "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+            }
+          ]
+        },
+        {
+          "id": "23",
+          "name": "Wall west",
+          "position": [-20.5, 1.5, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 5, 40],
+          "components": [
+            { "id": "24", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+            {
+              "id": "25",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Wall.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            },
+            {
+              "id": "26",
+              "type": "BoxCollider",
+              "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+            }
+          ]
+        },
+        {
+          "id": "27",
+          "name": "Platform",
+          "position": [8, 1.35, 9],
+          "rotation": [0, 0, 0],
+          "scale": [6, 2.7, 6],
+          "components": [
+            { "id": "28", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+            {
+              "id": "29",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Block.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            },
+            {
+              "id": "30",
+              "type": "BoxCollider",
+              "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+            }
+          ]
+        },
+        {
+          "id": "31",
+          "name": "Ramp",
+          "position": [8, 1.209046, 2.342209],
+          "rotation": [-20, 0, 0],
+          "scale": [3, 0.3, 7.894272],
+          "components": [
+            { "id": "32", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+            {
+              "id": "33",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Step.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            },
+            {
+              "id": "34",
+              "type": "BoxCollider",
+              "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+            }
+          ]
+        },
+        {
+          "id": "35",
+          "name": "Stairs",
+          "position": [5, 0, 9],
+          "rotation": [0, 0, 0],
+          "children": [
+            {
+              "id": "36",
+              "name": "Step 1",
+              "position": [-3.4, 0.15, 0],
+              "rotation": [0, 0, 0],
+              "scale": [0.4, 0.3, 3],
+              "components": [
+                { "id": "37", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+                {
+                  "id": "38",
+                  "type": "MeshRenderer",
+                  "data": {
+                    "sharedMaterials": [{ "$asset": "Materials/Step.mat" }],
+                    "shadowCastingMode": "On",
+                    "receiveShadows": true,
+                    "sortingOrder": 0
+                  }
+                },
+                {
+                  "id": "39",
+                  "type": "BoxCollider",
+                  "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+                }
+              ]
+            },
+            {
+              "id": "40",
+              "name": "Step 2",
+              "position": [-3, 0.3, 0],
+              "rotation": [0, 0, 0],
+              "scale": [0.4, 0.6, 3],
+              "components": [
+                { "id": "41", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+                {
+                  "id": "42",
+                  "type": "MeshRenderer",
+                  "data": {
+                    "sharedMaterials": [{ "$asset": "Materials/Step.mat" }],
+                    "shadowCastingMode": "On",
+                    "receiveShadows": true,
+                    "sortingOrder": 0
+                  }
+                },
+                {
+                  "id": "43",
+                  "type": "BoxCollider",
+                  "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+                }
+              ]
+            },
+            {
+              "id": "44",
+              "name": "Step 3",
+              "position": [-2.6, 0.45, 0],
+              "rotation": [0, 0, 0],
+              "scale": [0.4, 0.9, 3],
+              "components": [
+                { "id": "45", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+                {
+                  "id": "46",
+                  "type": "MeshRenderer",
+                  "data": {
+                    "sharedMaterials": [{ "$asset": "Materials/Step.mat" }],
+                    "shadowCastingMode": "On",
+                    "receiveShadows": true,
+                    "sortingOrder": 0
+                  }
+                },
+                {
+                  "id": "47",
+                  "type": "BoxCollider",
+                  "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+                }
+              ]
+            },
+            {
+              "id": "48",
+              "name": "Step 4",
+              "position": [-2.2, 0.6, 0],
+              "rotation": [0, 0, 0],
+              "scale": [0.4, 1.2, 3],
+              "components": [
+                { "id": "49", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+                {
+                  "id": "50",
+                  "type": "MeshRenderer",
+                  "data": {
+                    "sharedMaterials": [{ "$asset": "Materials/Step.mat" }],
+                    "shadowCastingMode": "On",
+                    "receiveShadows": true,
+                    "sortingOrder": 0
+                  }
+                },
+                {
+                  "id": "51",
+                  "type": "BoxCollider",
+                  "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+                }
+              ]
+            },
+            {
+              "id": "52",
+              "name": "Step 5",
+              "position": [-1.8, 0.75, 0],
+              "rotation": [0, 0, 0],
+              "scale": [0.4, 1.5, 3],
+              "components": [
+                { "id": "53", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+                {
+                  "id": "54",
+                  "type": "MeshRenderer",
+                  "data": {
+                    "sharedMaterials": [{ "$asset": "Materials/Step.mat" }],
+                    "shadowCastingMode": "On",
+                    "receiveShadows": true,
+                    "sortingOrder": 0
+                  }
+                },
+                {
+                  "id": "55",
+                  "type": "BoxCollider",
+                  "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+                }
+              ]
+            },
+            {
+              "id": "56",
+              "name": "Step 6",
+              "position": [-1.4, 0.9, 0],
+              "rotation": [0, 0, 0],
+              "scale": [0.4, 1.8, 3],
+              "components": [
+                { "id": "57", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+                {
+                  "id": "58",
+                  "type": "MeshRenderer",
+                  "data": {
+                    "sharedMaterials": [{ "$asset": "Materials/Step.mat" }],
+                    "shadowCastingMode": "On",
+                    "receiveShadows": true,
+                    "sortingOrder": 0
+                  }
+                },
+                {
+                  "id": "59",
+                  "type": "BoxCollider",
+                  "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+                }
+              ]
+            },
+            {
+              "id": "60",
+              "name": "Step 7",
+              "position": [-1, 1.05, 0],
+              "rotation": [0, 0, 0],
+              "scale": [0.4, 2.1, 3],
+              "components": [
+                { "id": "61", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+                {
+                  "id": "62",
+                  "type": "MeshRenderer",
+                  "data": {
+                    "sharedMaterials": [{ "$asset": "Materials/Step.mat" }],
+                    "shadowCastingMode": "On",
+                    "receiveShadows": true,
+                    "sortingOrder": 0
+                  }
+                },
+                {
+                  "id": "63",
+                  "type": "BoxCollider",
+                  "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+                }
+              ]
+            },
+            {
+              "id": "64",
+              "name": "Step 8",
+              "position": [-0.6, 1.2, 0],
+              "rotation": [0, 0, 0],
+              "scale": [0.4, 2.4, 3],
+              "components": [
+                { "id": "65", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+                {
+                  "id": "66",
+                  "type": "MeshRenderer",
+                  "data": {
+                    "sharedMaterials": [{ "$asset": "Materials/Step.mat" }],
+                    "shadowCastingMode": "On",
+                    "receiveShadows": true,
+                    "sortingOrder": 0
+                  }
+                },
+                {
+                  "id": "67",
+                  "type": "BoxCollider",
+                  "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+                }
+              ]
+            },
+            {
+              "id": "68",
+              "name": "Step 9",
+              "position": [-0.2, 1.35, 0],
+              "rotation": [0, 0, 0],
+              "scale": [0.4, 2.7, 3],
+              "components": [
+                { "id": "69", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+                {
+                  "id": "70",
+                  "type": "MeshRenderer",
+                  "data": {
+                    "sharedMaterials": [{ "$asset": "Materials/Step.mat" }],
+                    "shadowCastingMode": "On",
+                    "receiveShadows": true,
+                    "sortingOrder": 0
+                  }
+                },
+                {
+                  "id": "71",
+                  "type": "BoxCollider",
+                  "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "72",
+          "name": "Block 1",
+          "position": [-9, 0.5, -4],
+          "rotation": [0, 0, 0],
+          "scale": [2, 1, 2],
+          "components": [
+            { "id": "73", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+            {
+              "id": "74",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Block.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            },
+            {
+              "id": "75",
+              "type": "BoxCollider",
+              "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+            }
+          ]
+        },
+        {
+          "id": "76",
+          "name": "Block 2",
+          "position": [-11.5, 1, -4],
+          "rotation": [0, 0, 0],
+          "scale": [2, 2, 2],
+          "components": [
+            { "id": "77", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+            {
+              "id": "78",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Block.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            },
+            {
+              "id": "79",
+              "type": "BoxCollider",
+              "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+            }
+          ]
+        },
+        {
+          "id": "80",
+          "name": "Block 3",
+          "position": [-14, 1.5, -4],
+          "rotation": [0, 0, 0],
+          "scale": [2, 3, 2],
+          "components": [
+            { "id": "81", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+            {
+              "id": "82",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Block.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            },
+            {
+              "id": "83",
+              "type": "BoxCollider",
+              "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "84",
+      "name": "Crates",
+      "position": [-5, 0, 7],
+      "rotation": [0, 0, 0],
+      "children": [
+        {
+          "id": "85",
+          "name": "Crate 1",
+          "position": [-1.05, 0.5, 0],
+          "rotation": [0, 0, 0],
+          "components": [
+            { "id": "86", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+            {
+              "id": "87",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Crate.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            },
+            {
+              "id": "88",
+              "type": "BoxCollider",
+              "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+            },
+            {
+              "id": "89",
+              "type": "Rigidbody",
+              "data": {
+                "mass": 5,
+                "linearDamping": 0,
+                "angularDamping": 0.05,
+                "useGravity": true,
+                "isKinematic": false,
+                "interpolation": "Interpolate",
+                "constraints": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "90",
+          "name": "Crate 2",
+          "position": [0, 0.5, 0],
+          "rotation": [0, 0, 0],
+          "components": [
+            { "id": "91", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+            {
+              "id": "92",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Crate.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            },
+            {
+              "id": "93",
+              "type": "BoxCollider",
+              "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+            },
+            {
+              "id": "94",
+              "type": "Rigidbody",
+              "data": {
+                "mass": 5,
+                "linearDamping": 0,
+                "angularDamping": 0.05,
+                "useGravity": true,
+                "isKinematic": false,
+                "interpolation": "Interpolate",
+                "constraints": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "95",
+          "name": "Crate 3",
+          "position": [1.05, 0.5, 0],
+          "rotation": [0, 0, 0],
+          "components": [
+            { "id": "96", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+            {
+              "id": "97",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Crate.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            },
+            {
+              "id": "98",
+              "type": "BoxCollider",
+              "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+            },
+            {
+              "id": "99",
+              "type": "Rigidbody",
+              "data": {
+                "mass": 5,
+                "linearDamping": 0,
+                "angularDamping": 0.05,
+                "useGravity": true,
+                "isKinematic": false,
+                "interpolation": "Interpolate",
+                "constraints": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "100",
+          "name": "Crate 4",
+          "position": [-0.525, 1.5, 0],
+          "rotation": [0, 0, 0],
+          "components": [
+            { "id": "101", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+            {
+              "id": "102",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Crate.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            },
+            {
+              "id": "103",
+              "type": "BoxCollider",
+              "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+            },
+            {
+              "id": "104",
+              "type": "Rigidbody",
+              "data": {
+                "mass": 5,
+                "linearDamping": 0,
+                "angularDamping": 0.05,
+                "useGravity": true,
+                "isKinematic": false,
+                "interpolation": "Interpolate",
+                "constraints": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "105",
+          "name": "Crate 5",
+          "position": [0.525, 1.5, 0],
+          "rotation": [0, 0, 0],
+          "components": [
+            { "id": "106", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+            {
+              "id": "107",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Crate.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            },
+            {
+              "id": "108",
+              "type": "BoxCollider",
+              "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+            },
+            {
+              "id": "109",
+              "type": "Rigidbody",
+              "data": {
+                "mass": 5,
+                "linearDamping": 0,
+                "angularDamping": 0.05,
+                "useGravity": true,
+                "isKinematic": false,
+                "interpolation": "Interpolate",
+                "constraints": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "110",
+          "name": "Crate 6",
+          "position": [0, 2.5, 0],
+          "rotation": [0, 0, 0],
+          "components": [
+            { "id": "111", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+            {
+              "id": "112",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Crate.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            },
+            {
+              "id": "113",
+              "type": "BoxCollider",
+              "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [1, 1, 1] }
+            },
+            {
+              "id": "114",
+              "type": "Rigidbody",
+              "data": {
+                "mass": 5,
+                "linearDamping": 0,
+                "angularDamping": 0.05,
+                "useGravity": true,
+                "isKinematic": false,
+                "interpolation": "Interpolate",
+                "constraints": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "115",
+      "name": "Player",
+      "tag": "Player",
+      "position": [0, 0, -12],
+      "rotation": [0, 0, 0],
+      "components": [
+        {
+          "id": "117",
+          "type": "CharacterController",
+          "data": { "slopeLimit": 45, "stepOffset": 0.3, "center": [0, 0.9, 0], "radius": 0.3, "height": 1.8 }
+        },
+        {
+          "id": "118",
+          "type": "FirstPersonController",
+          "script": "Scripts/FirstPersonController.cs",
+          "data": {
+            "walkSpeed": 4,
+            "runSpeed": 7,
+            "jumpHeight": 1.2,
+            "gravity": 20,
+            "mouseSpeed": 2,
+            "head": { "$object": "116" },
+            "pushSpeed": 2
+          }
+        }
+      ],
+      "children": [
+        {
+          "id": "116",
+          "name": "Head",
+          "position": [0, 1.62, 0],
+          "rotation": [0, 0, 0],
+          "children": [
+            {
+              "id": "1",
+              "name": "Main Camera",
+              "tag": "MainCamera",
+              "position": [0, 0, 0],
+              "rotation": [0, 0, 0],
+              "components": [
+                {
+                  "id": "2",
+                  "type": "Camera",
+                  "data": {
+                    "clearFlags": "Skybox",
+                    "backgroundColor": [0.19, 0.3, 0.47, 1],
+                    "cullingMask": -1,
+                    "orthographic": false,
+                    "orthographicSize": 5,
+                    "fieldOfView": 70,
+                    "nearClipPlane": 0.05,
+                    "farClipPlane": 1000,
+                    "depth": 0,
+                    "rect": [0, 0, 1, 1]
+                  }
+                },
+                { "id": "3", "type": "AudioListener", "data": {} }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "119",
+      "name": "Crosshair",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        {
+          "id": "120",
+          "type": "Image",
+          "data": {
+            "texture": null,
+            "color": [1, 1, 1, 0.8],
+            "preserveAspect": false,
+            "fillAmount": 1,
+            "fillMethod": "Horizontal",
+            "raycastTarget": false,
+            "anchor": "MiddleCenter",
+            "position": [0, 0],
+            "size": [4, 4],
+            "order": 0
+          }
+        }
+      ]
+    }
+  ]
+}

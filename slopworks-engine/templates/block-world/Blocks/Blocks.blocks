@@ -1,0 +1,15 @@
+{
+  "blocks": [
+    { "name": "Air", "solid": false },
+    { "name": "Grass", "top": { "$asset": "Textures/GrassTop.png" }, "side": { "$asset": "Textures/GrassSide.png" }, "bottom": { "$asset": "Textures/Dirt.png" }, "turnTop": true },
+    { "name": "Dirt", "top": { "$asset": "Textures/Dirt.png" }, "turnTop": true },
+    { "name": "Stone", "top": { "$asset": "Textures/Stone.png" } },
+    { "name": "Sand", "top": { "$asset": "Textures/Sand.png" }, "turnTop": true },
+    { "name": "Log", "top": { "$asset": "Textures/LogTop.png" }, "side": { "$asset": "Textures/Log.png" } },
+    { "name": "Leaves", "render": "Cutout", "top": { "$asset": "Textures/Leaves.png" }, "lightLoss": 2 },
+    { "name": "Planks", "top": { "$asset": "Textures/Planks.png" } },
+    { "name": "Glass", "render": "Cutout", "top": { "$asset": "Textures/Glass.png" }, "hideInside": true },
+    { "name": "Bricks", "top": { "$asset": "Textures/StoneBricks.png" } },
+    { "name": "Lamp", "top": { "$asset": "Textures/Lamp.png" }, "light": 14 }
+  ]
+}

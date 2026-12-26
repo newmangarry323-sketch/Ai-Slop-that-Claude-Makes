@@ -2,9 +2,9 @@
 //   all                     everything there is, into dist/
 //   test [filter]           bundle tests/*.test.ts and run them with Node's test runner
 //   browser-tests [filter]  the same for tests/browser, in a real browser (needs Playwright)
-//   game <name>             make a finished game out of games/<name>: dist/<Title>.html
+//   game <name>             make a finished game out of games/<name>, or another folder: dist/<Title>.html
 //   unpack <file> <name>    turn a project file that was saved in the editor into the folder games/<name>
-//   textures                draw the pictures and the font of Slopcraft Z again (tools/textures.ts, tools/font.ts)
+//   textures                draw the pictures, models and the font of the games and templates again (tools/textures.ts and others)
 //   core                    compile the Rust part (core/) to core/slopcore.wasm. Needs Rust; everything else doesn't
 //   check-core              is core/slopcore.wasm made from the Rust code that is there now?
 import { build } from 'esbuild';
@@ -71,8 +71,8 @@ let made;
 const tools = async () => { const outfile = join(dist, 'tools.mjs'); made ??= build({ ...common, entryPoints: [join(root, 'tools/index.ts')], outfile, format: 'esm', platform: 'node', sourcemap: 'inline' }).then(() => import(pathToFileURL(outfile))); return made; };
 /** The engine without the editor: what every finished game carries. */
 async function player() { const outfile = join(dist, 'player.js'); await build({ ...common, entryPoints: [join(root, 'src/player/player.ts')], outfile, format: 'iife', platform: 'browser', minify: true, legalComments: 'none' }); return readFileSync(outfile, 'utf8'); }
-async function game(name) {
-  const [t, js] = await Promise.all([tools(), player()]), project = new t.Project(t.readFolder(join(root, 'games', name ?? 'slopcraft'))), built = t.compileProject(project);
+async function game(name = 'slopcraft') {
+  const [t, js] = await Promise.all([tools(), player()]), project = new t.Project(t.readFolder(join(root, name.includes('/') ? name : `games/${name}`))), built = t.compileProject(project);
   for (const d of built.diagnostics) console.error(`${d.file}:${d.line}:${d.col} ${d.severity} ${d.code}: ${d.message}`); if (built.diagnostics.some(d => d.severity === 'error')) process.exit(1);
   const file = `${project.settings.title.replace(/[^A-Za-z0-9]+/g, '')}.html`; writeFileSync(join(dist, file), t.gamePage(project, built, js)); console.log(`dist/${file}: ${Math.round(readFileSync(join(dist, file)).length / 1024)} KB`);
 }
@@ -80,7 +80,7 @@ async function unpack(file, name) {
   if (!file || !name) throw new Error('Usage: node tools/build.mjs unpack <file> <name>');
   const names = (await tools()).writeFolder(join(root, 'games', name), JSON.parse(readFileSync(file, 'utf8'))); console.log(`games/${name}: ${names.length} files`);
 }
-async function textures() { const n = (await tools()).drawAll(join(root, 'games/slopcraft')); console.log(`${n} files drawn`); }
+async function textures() { const n = (await tools()).drawAll(root); console.log(`${n} files drawn`); }
 
 // --- the Rust part ---------------------------------------------------------------------------
 

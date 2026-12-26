@@ -1,0 +1,6 @@
+{
+  "color": [0.4352941, 0.5607843, 0.6901961, 1],
+  "mainTexture": { "$asset": "Textures/Grid.png" },
+  "mainTextureScale": [2, 1],
+  "smoothness": 0.1
+}

@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "name": "First person",
+  "settings": {
+    "title": "First person",
+    "author": "",
+    "version": "1.0",
+    "scenes": ["Scenes/Main.scene"],
+    "tags": ["Untagged", "Player", "Enemy", "MainCamera", "Respawn", "Finish"],
+    "layers": ["Default", "TransparentFX", "Ignore Raycast", "", "Water", "UI"],
+    "gravity": [0, -9.81, 0]
+  },
+  "files": { "Textures/Grid.png": { "meta": { "filter": 2 } } }
+}

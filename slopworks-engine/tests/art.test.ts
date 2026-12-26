@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { art } from '../tools/index';
 import { fromPng, Picture, toPng } from '../tools/png';
 
-const folder = join(process.cwd(), 'games/slopcraft'), all = Object.entries(art()), hint = 'Run: node tools/build.mjs textures';
+const folder = join(process.cwd(), 'games/slopcraft'), all = Object.entries(art('games/slopcraft')), hint = 'Run: node tools/build.mjs textures';
 test('a picture is the same after writing and reading it', () => { const p = new Picture(5, 3).paint((x, y) => [x * 50, y * 100, x * y, x === y ? 0 : 255]), q = fromPng(toPng(p)); assert.deepEqual([q.width, q.height, [...q.data]], [5, 3, [...p.data]]); });
 test('everything that is drawn is in the folder, and looks as it would when drawn now', () => {
   assert.ok(all.length > 100); for (const [path, x] of all) {
