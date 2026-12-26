@@ -1,8 +1,11 @@
 // Build and test tool. Usage: node tools/build.mjs <command> [filter]
 //   test [filter]           bundle tests/*.test.ts and run them with Node's test runner
 //   browser-tests [filter]  the same for tests/browser, in a real browser (needs Playwright)
+//   core                    compile the Rust part (core/) to core/slopcore.wasm. Needs Rust; everything else doesn't
+//   check-core              is core/slopcore.wasm made from the Rust code that is there now?
 import { build } from 'esbuild';
-import { readdirSync, rmSync, mkdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +16,7 @@ const dist = join(root, 'dist');
 export const common = {
   bundle: true,
   target: 'es2022',
-  loader: { '.cs': 'text', '.css': 'text', '.glsl': 'text', '.vert': 'text', '.frag': 'text' },
+  loader: { '.cs': 'text', '.css': 'text', '.glsl': 'text', '.vert': 'text', '.frag': 'text', '.wasm': 'binary' },
   logLevel: 'warning',
   absWorkingDir: root,
 };
@@ -54,8 +57,26 @@ async function browserTests(filter) {
   report(files.map(f => join(dir, f)));
 }
 
+// --- the Rust part ---------------------------------------------------------------------------
+
+const core = join(root, 'core'), wasm = join(core, 'slopcore.wasm'), stamp = join(core, 'slopcore.source');
+/** A fingerprint of everything the Rust part is made from. */
+function fingerprint() {
+  const files = ['Cargo.toml', 'Cargo.lock', ...readdirSync(join(core, 'src'), { recursive: true }).filter(f => f.endsWith('.rs')).map(f => 'src/' + f.replaceAll('\\', '/')).sort()], h = createHash('sha256');
+  for (const f of files) h.update(f + '\0' + readFileSync(join(core, f), 'utf8').replaceAll('\r\n', '\n') + '\0'); return h.digest('hex');
+}
+function buildCore() {
+  const target = 'wasm32-unknown-unknown', run = spawnSync('cargo', ['build', '--release', '--target', target], { stdio: 'inherit', cwd: core });
+  if (run.error || run.status) { console.error(run.error ? 'Rust isn’t installed. Get it from https://rustup.rs' : `If the target is missing: rustup target add ${target}`); process.exit(1); }
+  copyFileSync(join(core, 'target', target, 'release/slopcore.wasm'), wasm); writeFileSync(stamp, fingerprint() + '\n'); console.log(`core/slopcore.wasm: ${Math.round(readFileSync(wasm).length / 1024)} KB`);
+}
+function checkCore() {
+  if (existsSync(stamp) && readFileSync(stamp, 'utf8').trim() === fingerprint()) return;
+  console.error('The Rust code changed after core/slopcore.wasm was made. Run: node tools/build.mjs core'); process.exit(1);
+}
+
 const [command, arg] = process.argv.slice(2);
-const commands = { test: runTests, 'browser-tests': browserTests };
+const commands = { test: runTests, 'browser-tests': browserTests, core: buildCore, 'check-core': checkCore };
 if (!commands[command]) {
   console.error(`Unknown command "${command}". Commands: ${Object.keys(commands).join(', ')}`);
   process.exit(2);

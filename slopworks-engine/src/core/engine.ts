@@ -20,10 +20,16 @@ import { Clock } from './time';
 export interface System {
   /** A scene was built, or play started. */
   begin?(): void;
+  /** Play starts, with a new clock. */
+  reset?(): void;
   /** Before anything else in a frame. */
   early?(dt: number): void;
+  /** Before FixedUpdate. */
+  before?(): void;
   /** After FixedUpdate. */
   fixed?(dt: number): void;
+  /** Before Update. `part`: how far this picture is between the last two fixed steps, from 0 to 1. */
+  between?(part: number): void;
   /** After Update. */
   update?(dt: number): void;
   /** After LateUpdate. */
@@ -35,11 +41,14 @@ interface Events { log: (l: LogEntry) => void; quit: () => void; break: () => vo
 export interface Options { store?: Store | null; /** The editor is around the game. */ editing?: boolean }
 
 export class Engine {
+  /** Every engine gets one of each of these. */
+  static readonly parts: (new (e: Engine) => System)[] = [];
   readonly clock = new Clock();
   readonly life = new Life(this);
   readonly routines = new Routines(this);
   readonly timers = new Timers(this);
   readonly systems: System[] = [];
+  private readonly byClass = new Map<unknown, System>();
   readonly prefs: Prefs;
   readonly editing: boolean;
   scene: Scene;
@@ -57,7 +66,10 @@ export class Engine {
 
   constructor(readonly project: Project, options: Options = {}) {
     state.engine = this; this.editing = !!options.editing; this.prefs = new Prefs(options.store ?? null, 'slopworks:' + project.settings.title); this.scene = new Scene(this);
+    for (const C of Engine.parts) { const s = new C(this); this.byClass.set(C, s); this.systems.push(s); }
   }
+  /** One of its systems, by class. */
+  part<S extends System>(C: new (e: Engine) => S): S { return this.byClass.get(C) as S; }
 
   // --- news --------------------------------------------------------------------------
 
@@ -110,7 +122,7 @@ export class Engine {
   }
   /** Starts a finished game. */
   start(asset: string) { const r = this.project.record(asset), data = r && this.sceneFile(asset); if (!r || !data) throw new Error('This game has no scene to start with.'); this.clear(); this.restart(); this.playing = true; this.build(data, plainName(r.path), asset); }
-  private restart() { Object.assign(this.clock, new Clock()); this.loadedAt = 0; this.lines = []; SceneManager.sceneLoaded = null; loopClock.start = performance.now(); }
+  private restart() { Object.assign(this.clock, new Clock()); this.loadedAt = 0; this.lines = []; SceneManager.sceneLoaded = null; loopClock.start = performance.now(); for (const s of this.systems) s.reset?.(); }
   /** Ends every script. */
   private finish() { loopClock.start = performance.now(); for (const g of [...this.scene.roots]) this.life.destroy(g); this.prefs.save(); }
   private clear(stay: GameObject[] = []) {
@@ -155,7 +167,8 @@ export class Engine {
     c.advance(dt); this.lines = this.lines.filter(l => l.until >= c.time);
     for (const s of this.systems) s.early?.(c.delta);
     this.life.beginAll();
-    while (c.next()) { this.loop('FixedUpdate'); for (const s of this.systems) s.fixed?.(c.fixed); this.routines.step('fixed'); c.endFixed(); }
+    while (c.next()) { for (const s of this.systems) s.before?.(); this.loop('FixedUpdate'); for (const s of this.systems) s.fixed?.(c.fixed); this.routines.step('fixed'); c.endFixed(); }
+    for (const s of this.systems) s.between?.(c.between);
     this.loop('Update'); this.timers.step(); this.routines.step('update');
     for (const s of this.systems) s.update?.(c.delta);
     this.loop('LateUpdate');

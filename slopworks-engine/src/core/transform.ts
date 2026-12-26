@@ -23,6 +23,8 @@ export class Transform extends Component {
   /** Goes up with every move, so that others can see whether something changed. Read `_matrix` first. */
   _version = 0;
   hasChanged = true;
+  /** Parts of physics that want to know when it moves. */
+  _watch: { _onMove(): void }[] | null = null;
 
   /** From this object's space to the world's. */
   get _matrix(): Mat4 {
@@ -32,6 +34,7 @@ export class Transform extends Component {
     return this.world;
   }
   _moved() {
+    if (this._watch) for (const w of this._watch) w._onMove();
     if (this.stale) return;
     this.stale = true; this.hasChanged = true; this._version++;
     for (const k of this._kids) k._moved();
@@ -71,6 +74,11 @@ export class Transform extends Component {
     if (angles) { this.angles = new Vector3(angles[0], angles[1], angles[2]); this._q = Quaternion.Euler(this.angles); }
     if (s) this._s.Set(s[0], s[1], s[2]);
     this._moved();
+  }
+  /** For physics: a place in the world. */
+  _put(x: number, y: number, z: number, qx: number, qy: number, qz: number, qw: number) {
+    if (this._parent) { this.position = new Vector3(x, y, z); this.rotation = new Quaternion(qx, qy, qz, qw); return; }
+    this._p.Set(x, y, z); this._q = new Quaternion(qx, qy, qz, qw); this.angles = null; this._moved();
   }
   _copyFrom(t: Transform) { this._p = t._p.$clone(); this._q = t._q.$clone(); this._s = t._s.$clone(); this.angles = t.angles && t.angles.$clone(); this._moved(); }
 

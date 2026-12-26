@@ -17,7 +17,7 @@ export class GameObject extends EngineObject {
   _active = false;
   _scene: Scene | null = null;
   tag = 'Untagged';
-  layer = 0;
+  private _layer = 0;
   isStatic = false;
   /** Stays when another scene is loaded. */
   _stays = false;
@@ -41,6 +41,8 @@ export class GameObject extends EngineObject {
   static _loose(name: string): GameObject { building++; try { return new GameObject(name); } finally { building--; } }
 
   get gameObject(): GameObject { return this._live(); }
+  get layer() { return this._layer; }
+  set layer(v: number) { if (v === this._layer) return; this._layer = v; for (const c of this._components) if (c._on) c._changed(); }
   get transform(): Transform { return this._live()._t; }
   get scene(): Scene | null { return this._scene; }
   get activeSelf() { return this._live()._self; }
