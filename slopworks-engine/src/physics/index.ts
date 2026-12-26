@@ -5,10 +5,15 @@ import { BoxCollider, CapsuleCollider, Collider, MeshCollider, SphereCollider } 
 import { Collision, ContactPoint, ControllerColliderHit, RaycastHit } from './collision';
 import { PhysicsMaterial } from './material';
 import { Physics } from './physics';
+import { surroundings } from '../render/index';
+import { core, f64 } from '../wasm';
 import { Rigidbody } from './rigidbody';
 import { PhysicsWorld } from './world';
 
 Engine.parts.push(PhysicsWorld);
+// Particles fall and bounce too. They ask very often, so this skips everything that Physics.Raycast does for scripts.
+surroundings.gravity = () => PhysicsWorld.now.gravity;
+surroundings.hit = (x, y, z, dx, dy, dz, far) => { const w = PhysicsWorld.now; if (!core.ray(w.at, x, y, z, dx, dy, dz, far, ~4, 0)) return null; const F = f64(), h = core.hits(w.at) / 8; return { d: F[h + 1], x: F[h + 5], y: F[h + 6], z: F[h + 7] }; };
 component(Rigidbody, {
   name: 'Rigidbody', menu: 'Physics/Rigidbody', single: true, doc: 'With this, the object falls and can be pushed.', fields: [
     F.float('mass', { min: 0.0001, tooltip: 'In kilograms.' }), F.float('linearDamping', { min: 0, tooltip: 'Slows down movement, like air does.' }), F.float('angularDamping', { min: 0, tooltip: 'Slows down turning.' }), F.bool('useGravity'),

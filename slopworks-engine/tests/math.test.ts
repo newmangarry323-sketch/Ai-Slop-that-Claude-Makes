@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   Vector2, Vector3, Vector2Int, Vector3Int, Quaternion, Color, Rect, Bounds, Ray, Plane,
-  Mathf, Random, Noise, mat4,
+  Mathf, Random, Noise, mat4, Matrix4x4,
 } from '../src/math';
 
 const near = (a: number, b: number, eps = 1e-6, msg = '') =>
@@ -166,3 +166,10 @@ test('Color, Rect, Bounds, Ray, Plane', () => {
 });
 
 test('a colour made from nothing is transparent, as in C#', () => { assert.equal(new Color().a, 0); assert.equal(new Color(1, 1, 1).a, 1); assert.equal(new Color(1, 1, 1, 0.5).a, 0.5); });
+
+test('Matrix4x4: made of position, turn and size, and back again', () => {
+  const q = Quaternion.Euler(20, 50, 10), m = Matrix4x4.TRS(new Vector3(1, 2, 3), q, new Vector3(2, 2, 2)), p = m.MultiplyPoint3x4(new Vector3(1, 0, 0)), r = Quaternion.op_Multiply(q, new Vector3(2, 0, 0)) as Vector3;
+  assert.ok(Math.hypot(p.x - r.x - 1, p.y - r.y - 2, p.z - r.z - 3) < 1e-6); const back = m.inverse.MultiplyPoint(p); assert.ok(Math.hypot(back.x - 1, back.y, back.z) < 1e-6);
+  const v = m.MultiplyVector(new Vector3(0, 1, 0)); assert.ok(Math.abs(v.magnitude - 2) < 1e-6); assert.equal(m.get_Item(0, 3), 1); m.set_Item(1, 3, 7); assert.equal(m.get_Item(1, 3), 7); const two = Matrix4x4.op_Multiply(Matrix4x4.Translate(new Vector3(5, 0, 0)), Matrix4x4.Scale(new Vector3(3, 1, 1))) as Matrix4x4; assert.equal(two.MultiplyPoint(new Vector3(1, 0, 0)).x, 8);
+  const c = m.$clone(); c.set_Item(0, 0, 99); assert.notEqual(m.get_Item(0, 0), 99); assert.ok(Matrix4x4.identity.isIdentity && !m.isIdentity);
+});

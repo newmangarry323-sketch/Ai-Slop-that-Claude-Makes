@@ -27,4 +27,4 @@ component(Camera, {
 });
 for (const [name, cls] of Object.entries({ Renderer, Mesh, Material, Shader, Texture, Texture2D, Screen, QualitySettings })) publish(name, cls);
 
-export * from './mesh'; export * from './primitives'; export * from './texture'; export * from './material'; export * from './light'; export * from './screen'; export * from './camera'; export * from './renderers'; export * from './quality'; export * from './gpu'; export * from './sky'; export * from './painter'; export * from './models'; export { TEXTURE_META } from './assets';
+export * from './mesh'; export * from './primitives'; export * from './texture'; export * from './material'; export * from './light'; export * from './screen'; export * from './camera'; export * from './renderers'; export * from './quality'; export * from './gpu'; export * from './sky'; export * from './painter'; export * from './models'; export { TEXTURE_META } from './assets'; export * from './particles';

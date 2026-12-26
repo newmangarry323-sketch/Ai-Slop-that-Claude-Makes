@@ -1,6 +1,7 @@
 // Turns parsed files into linked types: resolves names, inheritance and members,
 // chooses the JavaScript name of everything, and reports what doesn't fit together.
 import type * as A from './ast';
+import { didYouMean } from './near';
 import {
   type Access, type Field, type FileCtx, type Member, type Method, type Named, type Param, type Prop, type Relations, type Type, type TypeParam,
   ERROR, NUM, TypeDef, VOID, argMap, isInterface, isRef, named, same, show, showMethod, sub,
@@ -18,30 +19,10 @@ const KNOWN_ELSEWHERE = /^(System|UnityEngine|UnityEditor|Unity|TMPro)(\.|$)/;
 
 /** Methods the engine calls by name. They keep their plain name in the output. */
 export const MESSAGES = new Set(`Awake OnEnable Start Update FixedUpdate LateUpdate OnDisable OnDestroy OnGUI OnValidate Reset OnApplicationQuit OnApplicationPause OnApplicationFocus OnDrawGizmos OnDrawGizmosSelected
-OnCollisionEnter OnCollisionStay OnCollisionExit OnTriggerEnter OnTriggerStay OnTriggerExit OnControllerColliderHit OnMouseDown OnMouseUp OnMouseEnter OnMouseExit OnMouseOver OnBecameVisible OnBecameInvisible Generate`.split(/\s+/));
+OnCollisionEnter OnCollisionStay OnCollisionExit OnTriggerEnter OnTriggerStay OnTriggerExit OnControllerColliderHit OnMouseDown OnMouseUp OnMouseUpAsButton OnMouseDrag OnMouseEnter OnMouseExit OnMouseOver OnBecameVisible OnBecameInvisible Generate`.split(/\s+/));
 const JS_MEMBER = new Set(['constructor', 'prototype', '__proto__', 'toString', 'valueOf', 'hasOwnProperty', 'isPrototypeOf', 'toLocaleString', 'propertyIsEnumerable', 'arguments', 'caller']);
 const JS_STATIC = new Set(['name', 'length', 'prototype', 'arguments', 'caller', 'apply', 'bind', 'call']);
 
-/** How many letters have to be added, removed, changed or swapped to get from one name to the other. */
-export function distance(a: string, b: string): number {
-  a = a.toLowerCase(); b = b.toLowerCase();
-  let before: number[] = [], last = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const row = [i];
-    for (let j = 1; j <= b.length; j++) {
-      row[j] = Math.min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1); // two letters swapped
-    }
-    before = last; last = row;
-  }
-  return last[b.length];
-}
-/** " Did you mean 'x'?" for the closest name, or nothing. */
-export function didYouMean(name: string, names: Iterable<string>): string {
-  let best = '', score = Math.max(1, Math.floor(name.length / 3)) + 0.5;
-  for (const n of names) { if (n === name || n.includes('$')) continue; const d = distance(name, n) + (n[0] === name[0] ? 0 : 0.25); if (d < score) { score = d; best = n; } }
-  return best ? ` Did you mean '${best}'?` : '';
-}
 
 const attrArg = (attrs: A.Attr[], name: string): string | undefined => { const a = attrs.find(x => x.name === name); return a && a.args[0]?.e.k === 'lit' ? String((a.args[0].e as { value: unknown }).value) : a ? '' : undefined; };
 const ARITY = (name: string, n: number) => n ? `${name}\`${n}` : name;

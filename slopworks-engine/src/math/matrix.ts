@@ -77,3 +77,30 @@ export const mat4 = {
     return m;
   },
 };
+
+/** A matrix as scripts see it. */
+export class Matrix4x4 {
+  readonly m: Mat4;
+  constructor(m: Mat4 = new Float64Array(16)) { this.m = m; }
+  static get identity() { return new Matrix4x4(mat4.identity()); }
+  static get zero() { return new Matrix4x4(); }
+  static TRS(p: Vector3, q: Quaternion, s: Vector3) { return new Matrix4x4(mat4.trs(p, q, s)); }
+  static Translate(p: Vector3) { const m = mat4.identity(); m[12] = p.x; m[13] = p.y; m[14] = p.z; return new Matrix4x4(m); }
+  static Scale(s: Vector3) { const m = mat4.identity(); m[0] = s.x; m[5] = s.y; m[10] = s.z; return new Matrix4x4(m); }
+  static Rotate(q: Quaternion) { return new Matrix4x4(mat4.trs(Vector3.zero, q, Vector3.one)); }
+  static op_Multiply(a: Matrix4x4, b: Matrix4x4) { return new Matrix4x4(mat4.multiply(a.m, b.m)); }
+  static op_Equality(a: Matrix4x4, b: Matrix4x4) { return a.m.every((x, i) => Math.abs(x - b.m[i]) < 1e-5); }
+  static op_Inequality(a: Matrix4x4, b: Matrix4x4) { return !Matrix4x4.op_Equality(a, b); }
+  /** `m[row, column]` */
+  get_Item(row: number, column: number) { return this.m[column * 4 + row]; }
+  set_Item(row: number, column: number, v: number) { this.m[column * 4 + row] = v; }
+  get inverse() { return new Matrix4x4(mat4.invert(this.m)); }
+  get isIdentity() { return Matrix4x4.op_Equality(this, Matrix4x4.identity); }
+  MultiplyPoint(p: Vector3) { const { m } = this, w = m[3] * p.x + m[7] * p.y + m[11] * p.z + m[15], r = mat4.transformPoint(m, p); return new Vector3(r.x / w, r.y / w, r.z / w); }
+  MultiplyPoint3x4(p: Vector3) { return mat4.transformPoint(this.m, p); }
+  MultiplyVector(v: Vector3) { return mat4.transformVector(this.m, v); }
+  Equals(o: unknown) { return o instanceof Matrix4x4 && this.m.every((x, i) => x === o.m[i]); }
+  GetHashCode() { return this.m.reduce((h, x) => (h * 31 + Math.round(x * 1024)) | 0, 17); }
+  ToString() { return [0, 1, 2, 3].map(r => [0, 1, 2, 3].map(c => this.get_Item(r, c).toFixed(5)).join('\t')).join('\n'); }
+  $clone() { return new Matrix4x4(this.m.slice() as Mat4); }
+}

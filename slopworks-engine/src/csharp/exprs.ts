@@ -1,6 +1,7 @@
 // Expressions: names, members, indexing, calls, creating objects, assigning.
 import type * as A from './ast';
-import { ENGINE_NS, didYouMean, nsName } from './declare';
+import { ENGINE_NS, nsName } from './declare';
+import { didYouMean } from './near';
 import { type ArgV, isSystem } from './calls';
 import { type Found, type Place, type Val, isVariable } from './convert';
 import { Ops } from './ops';
