@@ -23,6 +23,7 @@ person('folders and files are made, moved, renamed, copied, deleted and brought 
 person('new files go where they belong', async me => {
   await me.newProject('Empty', 'Places'); const paths = () => me.ask(() => window.editor.ed.project.all().map(r => r.path).sort());
   await me.makeFile('Material', 'Red'); await me.makeFile('Script', 'Ball'); await me.makeFile('Sound', 'Ping'); await folder(me, 'Scenes').click(); await me.makeFile('Physics material', 'Ice'); assert.deepEqual(await paths(), ['Materials/Ice.physmat', 'Materials/Red.mat', 'Scenes/Main.scene', 'Scripts/Ball.cs', 'Sounds/Ping.sound'], 'the folder that is open is the usual place for something else');
+  await me.make('Shapes', 'Cube'); await folder(me, 'Scripts').click(); await me.drag(me.object('Cube'), me.files.getByRole('listbox')); assert.ok((await paths()).includes('Prefabs/Cube.prefab'), 'and so does an object that is dropped there');
   await folder(me, 'Places').click(); await me.files.getByRole('button', { name: 'New', exact: true }).click(); await me.choose('Folder'); await me.page.keyboard.type('Level 2'); await me.press('Enter'); await folder(me, 'Level 2').click(); await me.makeFile('Script', 'Door'); assert.ok((await paths()).includes('Level 2/Door.cs'), 'a folder of one’s own');
 });
 person('with the keyboard through files and folders', async me => {

@@ -1,7 +1,8 @@
 // The engine: holds the project and the scene that is open, and runs the game frame by frame.
 import type { ScriptType } from '../csharp/compiler';
-import { type Class, describeError, loopClock } from '../csharp/index';
+import { type Class, describeError, loopClock, type ScriptError } from '../csharp/index';
 import type { FieldInfo } from '../csharp/compiler';
+import { iter } from '../csharp/runtime';
 import { Component, isScript, type MonoBehaviour } from './component';
 import { Routines, Timers } from './coroutine';
 import { type ObjectData, prefabData, Reader, readSettings, type SceneData, serializeScene } from './files';
@@ -12,7 +13,7 @@ import type { DebugLine, LogEntry } from './log';
 import { type Cls, EngineObject, isA, type Kind, state } from './object';
 import { Prefs, type Store } from './prefs';
 import { plainName, type Project } from './project';
-import { describe, engineClass, engineComponent, type TypeInfo, type ComponentInfo } from './registry';
+import { describe, engineClass, engineComponent, infoOf, type TypeInfo, type ComponentInfo } from './registry';
 import { AsyncOperation, SceneManager } from './scenes';
 import { type Loop, Scene } from './scene';
 import { Clock } from './time';
@@ -84,8 +85,16 @@ export class Engine {
   warn(text: string, object: EngineObject | null = null) { this.log('warning', text, object); }
   /** A mistake in a script. */
   fail(e: unknown, object: EngineObject | null) {
-    const d = describeError(e), off = d.type === 'EndlessLoopException' && object instanceof Component && isScript(object) && object.enabled ? object : null; this.log('error', `${d.type}: ${d.message}${off ? ' The script is switched off now, so that the rest can go on.' : ''}`, object, d);
+    const d = describeError(e), off = d.type === 'EndlessLoopException' && object instanceof Component && isScript(object) && object.enabled ? object : null; this.log('error', `${d.type}: ${d.type === 'NullReferenceException' && this.empty(d, object) || d.message}${off ? ' The script is switched off now, so that the rest can go on.' : ''}`, object, d);
     if (off) off.enabled = false; // or everything would stand still again with the next picture
+  }
+  /** Most of the time, something is null because nobody filled in a field. This looks for one in the line where the script stumbled. (Finished games don't carry the lines.) */
+  private empty(d: ScriptError, object: EngineObject | null): string {
+    const info = object instanceof Component ? infoOf(object) : null; if (!info || info.script !== d.file) return ''; const line = (this.project.at(d.file)?.text ?? '').split('\n')[d.line - 1]?.replace(/\/\/.*/, '') ?? '', values = object as unknown as Record<string, unknown>;
+    for (const { name, js, type: t } of info.fields) {
+      const v = values[js], lone = t.k === 'ref' && v == null, gap = t.k === 'list' && t.of.k === 'ref' && v != null && Array.from(iter(v)).some(x => x == null);
+      if ((lone || gap) && new RegExp(`(?<![\\w.])(this\\.)?${name}\\b`).test(line)) return `“${name}” of ${info.name} ${lone ? 'is empty' : 'has an empty place'}. Fill it in the Inspector, on the object “${(object as Component)._go?._name ?? ''}”.`;
+    } return '';
   }
 
   // --- what there is --------------------------------------------------------------------

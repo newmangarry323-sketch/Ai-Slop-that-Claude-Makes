@@ -210,6 +210,13 @@ test('every way to call things works', () => {
 
 // --- running and mistakes ----------------------------------------------------------------------------------
 
+test('an empty field is named when a script stumbles over it', () => {
+  const text = 'using UnityEngine;\nusing System.Collections.Generic;\npublic class Follow : MonoBehaviour {\n  public Transform target, spare;\n  public List<Transform> stops;\n  Rigidbody body;\n  void Start() {\n    transform.position = target.position;\n  }\n  void Update() {\n    body.mass = 2; // not the target\n  }\n  void LateUpdate() {\n    if (stops.Count > 0) transform.position = stops[1].position;\n  }\n}';
+  engine.project.add('Scripts/Follow.cs', text); use({ path: 'Scripts/Follow.cs', text }); const f = add(make('Main Camera'), 'Follow'); f.stops.Add(make('A').transform); f.stops.Add(null); frames(1);
+  assert.equal(said()[0], 'NullReferenceException: “target” of Follow is empty. Fill it in the Inspector, on the object “Main Camera”.');
+  assert.match(said()[1], /^NullReferenceException: Something used here is null/, 'a field that isn’t in the Inspector, and a word in a comment');
+  assert.equal(said()[2], 'NullReferenceException: “stops” of Follow has an empty place. Fill it in the Inspector, on the object “Main Camera”.');
+});
 test('an error in a script is shown with its file and line, and the game goes on', () => {
   use({ path: 'Bad.cs', text: `using UnityEngine;\npublic class Bad : MonoBehaviour {\n  public Rigidbody body;\n  public int frames;\n  void Update() {\n    frames++;\n    body.AddForce(Vector3.up);\n  }\n}` });
   const b = add(make('x'), 'Bad'); frames(3); assert.equal(b.frames, 3); assert.equal(logs.length, 3); assert.equal(logs[0].level, 'error'); assert.equal(`${logs[0].file}:${logs[0].line}`, 'Bad.cs:7'); assert.match(logs[0].text, /NullReferenceException/); assert.equal(logs[0].object, b);
