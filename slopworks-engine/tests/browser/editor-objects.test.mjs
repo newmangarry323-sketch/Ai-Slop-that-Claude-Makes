@@ -39,7 +39,7 @@ person('a colour is chosen, and one Undo takes it back', async me => {
 person('numbers: typed, calculated, pulled at their name, changed with the arrow keys', async me => {
   await me.newProject('Empty', 'Numbers'); await me.object('Sun').click(); await me.type('Intensity', '2*1.5'); assert.equal(await me.value('Intensity'), '3'); const name = me.inspector.locator('.label', { hasText: /^Intensity$/ }), b = await name.boundingBox(); await me.drag([b.x + 10, b.y + 10], [b.x + 70, b.y + 10]); const pulled = Number(await me.value('Intensity')); assert.ok(pulled > 3.5, `${pulled}`);
   await me.press('Control+z'); assert.equal(await me.value('Intensity'), '3', 'the whole pull is one step'); await me.field('Intensity').click(); await me.press('ArrowUp'); assert.equal(await me.value('Intensity'), '3.1'); await me.press('Shift+ArrowUp'); assert.equal(await me.value('Intensity'), '4.1'); await me.type('Intensity', 'rubbish'); assert.equal(await me.value('Intensity'), '4.1');
-  await me.type('Position X', '-12.75'); const fits = await me.field('Position X').evaluate(e => e.scrollWidth <= e.clientWidth); assert.ok(fits, 'numbers like -12.75 can be read');
+  await me.type('Position X', '-12.75'); const fits = await me.field('Position X').evaluate(e => e.scrollWidth <= e.clientWidth); assert.ok(fits, 'numbers like -12.75 can be read'); await me.type('Rotation Y', '-30'); await me.type('Rotation X', '15'); assert.deepEqual([await me.value('Rotation X'), await me.value('Rotation Y')], ['15', '-30'], 'an angle stays as it was typed');
 });
 
 person('references and lists: chosen from a list, dropped, added, moved and removed', async me => {

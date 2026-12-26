@@ -89,12 +89,14 @@ const PROJECTS = [
   { id: 'slopcraft', kind: 'sample', from: 'games/slopcraft', about: 'The whole game: dig, craft, build and get through the nights. Change anything you like.' },
 ];
 const packed = text => gzipSync(text, { level: 9 }).toString('base64');
+/** What a new project looks like: made by tools/pictures.mjs. */
+const pictureOf = id => { const f = join(root, `src/editor/pictures/${id}.webp`); return existsSync(f) ? `data:image/webp;base64,${readFileSync(f, 'base64')}` : ''; };
 /** What the editor carries: the player for finished games, the templates and the samples. */
 const carry = {
   name: 'packed', setup(b) {
     b.onResolve({ filter: /^packed:/ }, a => ({ path: a.path.slice(7), namespace: 'packed' }));
     b.onLoad({ filter: /^player$/, namespace: 'packed' }, async () => ({ contents: packed(await player()), loader: 'text' }));
-    b.onLoad({ filter: /^projects$/, namespace: 'packed' }, async () => { const t = await tools(); return { loader: 'json', contents: JSON.stringify(PROJECTS.filter(p => existsSync(join(root, p.from))).map(({ from, ...p }) => { const file = t.readFolder(join(root, from)); return { ...p, name: file.name, data: packed(JSON.stringify(file)) }; })) }; });
+    b.onLoad({ filter: /^projects$/, namespace: 'packed' }, async () => { const t = await tools(); return { loader: 'json', contents: JSON.stringify(PROJECTS.filter(p => existsSync(join(root, p.from))).map(({ from, ...p }) => { const file = t.readFolder(join(root, from)); return { ...p, picture: pictureOf(p.id), name: file.name, data: packed(JSON.stringify(file)) }; })) }; });
   },
 };
 async function editor() {

@@ -1,6 +1,7 @@
 // What the Inspector shows for a file of the project.
 import type { FieldInfo } from '../csharp/compiler';
 import { AudioClip, AudioSystem, type EngineObject, fileName, Font, GameObject, infoOf, type Json, Material, Mesh, plainName, PRESETS, SoundRecipe, Texture2D, TEXTURE_META } from '../engine';
+import { paint } from './code-text';
 import type { Desk } from './desk';
 import { h, say } from './dom';
 import { type Field, group, select } from './fields';
@@ -12,6 +13,9 @@ type View = Field;
 const row = (name: string, value: Node | string) => h('div', { class: 'field' }, h('span', { class: 'label' }, name), h('div', { class: 'value' }, value)), button = (text: string, f: () => void, more: object = {}) => h('button', { type: 'button', class: 'wide', onclick: f, ...more }, text), bytes = (n: number) => n < 1024 ? `${n} bytes` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`;
 const about = (...all: (Node | string)[]) => h('div', { class: 'facts' }, ...all.map(a => typeof a === 'string' ? h('p', {}, a) : a));
 
+/** The beginning of a script, in colours. */
+const code = (text: string) => { const p = h('pre', { class: 'code' }); p.innerHTML = paint(text); return p; };
+
 export function fileView(d: Desk, id: string): View {
   const { ed } = d, { project } = ed, r = project.record(id)!, el = h('div', { class: 'file' }), parts: { update(): void }[] = [], put = (...all: (Node | null)[]) => { for (const a of all) if (a) el.append(a); }, asset = project.get(id), folder = r.path.slice(0, r.path.lastIndexOf('/') + 1).replace(/\/$/, '');
   put(h('div', { class: 'object' }, h('div', { class: 'line' }, icon(fileIcon(r.path)), h('h3', {}, plainName(r.path))), h('p', {}, `${fileName(r.path)}${folder ? ` in ${folder}` : ''}, ${bytes(r.bytes?.length ?? new TextEncoder().encode(r.text ?? '').length)}`)));
@@ -19,7 +23,7 @@ export function fileView(d: Desk, id: string): View {
   const place = () => put(h('div', { class: 'foot' }, button('Put into the scene', () => { ed.place(id); })));
 
   if (r.path.endsWith('.cs')) {
-    const lines = (r.text ?? '').split('\n'), wrong = h('div', { class: 'facts' }); put(h('div', { class: 'foot' }, button('Open', () => d.openFile(id))), wrong, h('pre', { class: 'code' }, lines.slice(0, 60).join('\n') + (lines.length > 60 ? '\n…' : ''))); parts.push({ update() { const n = ed.problems.filter(p => p.file === r.path && p.severity === 'error').length; say(wrong, n ? `There ${n > 1 ? `are ${n} mistakes` : 'is a mistake'} in it. The Console shows where.` : ''); } });
+    const lines = (r.text ?? '').split('\n'), wrong = h('div', { class: 'facts' }); put(h('div', { class: 'foot' }, button('Open', () => d.openFile(id))), wrong, code(lines.slice(0, 60).join('\n') + (lines.length > 60 ? '\n…' : ''))); parts.push({ update() { const n = ed.problems.filter(p => p.file === r.path && p.severity === 'error').length; say(wrong, n ? `There ${n > 1 ? `are ${n} mistakes` : 'is a mistake'} in it. The Console shows where.` : ''); } });
   } else if (r.path.endsWith('.scene')) {
     const { scenes } = project.settings, at = scenes.indexOf(id); put(h('div', { class: 'foot' }, button('Open', () => d.openFile(id))), about(at === 0 ? 'The game starts with this scene.' : at > 0 ? `Scripts can go here with SceneManager.LoadScene("${plainName(r.path)}").` : 'This scene isn’t part of the finished game. The Build window can change that.'), at === 0 ? '' as never : button('Start the game with this scene', () => { ed.change('First scene', () => { project.settings.scenes = [id, ...project.settings.scenes.filter(s => s !== id)]; }); d.showFile(id); }));
   } else if (r.path.endsWith('.prefab')) { picture(); put(h('div', { class: 'foot' }, button('Open', () => d.openFile(id)), button('Put into the scene', () => { ed.place(id); }))); const g = asset instanceof GameObject ? asset : null; if (g) put(about(`${[...g._tree()].length > 1 ? `${[...g._tree()].length} objects` : 'One object'} with ${[...new Set([...g._tree()].flatMap(x => x._components.map(c => labelOf(infoOf(c)?.name ?? ''))))].filter(n => n && n !== 'Transform').join(', ') || 'no components'}.`)); }

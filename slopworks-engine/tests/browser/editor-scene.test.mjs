@@ -30,7 +30,7 @@ person('turning and changing the size with handles, in whole steps, and never mi
   await page.keyboard.down('Control'); await pull('y', 60, 0); await page.keyboard.up('Control'); const whole = Number(await me.value('Rotation Y')); assert.ok(whole && Math.abs(whole) % 15 === 0, `${whole}`); await me.press('Control+z');
   await me.press('r'); await pull('x', 50, 12); assert.notEqual(await me.value('Scale X'), '1'); assert.equal(await me.value('Scale Y'), '1'); await me.press('Control+z'); await pull('all', 60, -20); const [a, b] = [await me.value('Scale X'), await me.value('Scale Y')]; assert.equal(a, b); assert.notEqual(a, '1'); await me.press('Control+z');
   // Escape while pulling: as if nothing happened.
-  await me.press('w'); await pull('y', 0, -70, { drop: false }); assert.notEqual(await me.ask(() => window.editor.ed.picked[0].transform.position.y), 0); await me.press('Escape'); await page.mouse.up(); assert.equal(await me.value('Position Y'), '0'); await me.button('In whole steps').click(); await pull('y', 0, -70); const y = Number(await me.value('Position Y')); assert.ok(y > 0 && y % 0.5 === 0, `${y}`);
+  await me.press('w'); await pull('y', 0, -70, { drop: false }); assert.notEqual(await me.ask(() => window.editor.ed.picked[0].transform.position.y), 0); await me.press('Escape'); await until('it is back', async () => await me.value('Position Y') === '0'); await page.mouse.up(); assert.equal(await me.value('Position Y'), '0'); await me.button('In whole steps').click(); await pull('y', 0, -70); const y = Number(await me.value('Position Y')); assert.ok(y > 0 && y % 0.5 === 0, `${y}`);
 });
 
 person('a text on the screen is pulled to its place and made wider', async me => {

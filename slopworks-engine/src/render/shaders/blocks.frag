@@ -31,8 +31,8 @@ void main() {
   if (c.a < 0.5) discard;
   #endif
   if (!gl_FrontFacing) n = -n;
-  vec3 base = c.rgb * vLight.x; float side = 1.0 - 0.15 * abs(n.x); // so that one can tell the sides apart in the shade
-  vec3 color = lit(Surface(base, c.a, n, c.rgb * vMore.x * 1.6, 0.0, smoothness, vLight.y, vLight.z * side), vAt, shine), far = normalize(vAt);
+  vec3 base = c.rgb * vLight.x * (1.0 - 0.8 * vMore.x); float side = 1.0 - 0.15 * abs(n.x); // so that one can tell the sides apart in the shade
+  vec3 color = lit(Surface(base, c.a, n, c.rgb * vMore.x * 1.3, 0.0, smoothness, vLight.y, vLight.z * side), vAt, shine), far = normalize(vAt);
   float edge = smoothstep(uEdge.x, uEdge.y, length(vAt.xz)); vec3 sky = edge > 0.0 ? skyBase(normalize(vec3(far.x, max(far.y, 0.0), far.z))) : vec3(0.0);
   #ifdef CLEAR
   float cover = mix(c.a, 1.0, smoothness * pow(1.0 - abs(dot(far, n)), 4.0));

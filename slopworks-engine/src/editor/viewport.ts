@@ -188,9 +188,9 @@ export class Viewport {
     } this.el.focus({ preventScroll: true });
   }
 
-  /** A small picture of the scene, as the game's own camera sees it. */
-  snapshot(w: number, height: number): string | null {
-    const { canvas } = this.stage.painter.gpu, { scene } = this.d.ed.engine, c = scene.all(Camera)[0], v: View = c && !this.d.ed.inPrefab ? { ...c._view(w / height), rect: new Rect(0, 0, 1, 1) } : this.camera.view(w / height); if (canvas.width < 64 || canvas.height < 64) return null; try { this.stage.painter.draw(scene, { views: [v] }); const out = h('canvas', { width: w, height }), x = out.getContext('2d')!; x.imageSmoothingQuality = 'high'; x.drawImage(canvas, 0, 0, w, height); this.dirty(); return out.toDataURL('image/webp', 0.8); } catch { return null; }
+  /** A small picture of the scene, as the game's own camera sees it. `here`: as this window sees it. */
+  snapshot(w: number, height: number, here = false): string | null {
+    const { canvas } = this.stage.painter.gpu, { scene } = this.d.ed.engine, c = scene.all(Camera)[0], v: View = c && !this.d.ed.inPrefab && !here ? { ...c._view(w / height), rect: new Rect(0, 0, 1, 1) } : this.camera.view(w / height); if (canvas.width < 64 || canvas.height < 64) return null; try { this.stage.painter.draw(scene, { views: [v] }); const out = h('canvas', { width: w, height }), x = out.getContext('2d')!; x.imageSmoothingQuality = 'high'; x.drawImage(canvas, 0, 0, w, height); this.dirty(); return out.toDataURL('image/webp', 0.8); } catch { return null; }
   }
 
   // --- for the tests ------------------------------------------------------------------------------------------------------------------
