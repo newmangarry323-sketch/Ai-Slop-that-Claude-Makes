@@ -1,5 +1,8 @@
 // The page of the editor: one file, like the games that come out of it.
-import { ICON, inside } from '../player/export';
+import { inside } from '../player/export';
+
+/** A cube of the name on the start screen. */
+const ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="#f0b03c" d="M8 .8l6.6 3.5L8 7.8 1.4 4.3z"/><path fill="#cdd3db" d="M1.4 4.3L8 7.8v7.5l-6.6-3.5z"/><path fill="#7b8492" d="M14.6 4.3L8 7.8v7.5l6.6-3.5z"/><path fill="#23262b" d="M3.300 7.300l2.800 1.500v2.700L3.300 10z"/></svg>')}`;
 
 export const editorPage = (script: string, style: string) => `<!doctype html>
 <html lang="en">

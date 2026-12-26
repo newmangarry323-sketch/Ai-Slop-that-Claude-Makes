@@ -1,0 +1,4 @@
+# Builds the C runtime into the .exe, so that it doesn't need VCRUNTIME140.dll
+# (the Visual C++ Redistributable), which a fresh Windows may not have.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

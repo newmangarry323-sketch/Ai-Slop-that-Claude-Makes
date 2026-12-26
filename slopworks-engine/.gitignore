@@ -1,3 +1,4 @@
 node_modules/
 dist/
 core/target/
+windows/target/

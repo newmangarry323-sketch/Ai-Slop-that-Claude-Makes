@@ -1,0 +1,194 @@
+name: Build Slopworks Engine
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: >-
+          Publish the release for the version in slopworks-engine/package.json, and replace it if it
+          is there already. Leave off to only build and check.
+        type: boolean
+        default: false
+  push:
+    branches:
+      - 'main'
+      - 'claude/**'
+    paths:
+      - 'slopworks-engine/**'
+      - '.github/workflows/build-slopworks.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  # Everything that doesn't need Windows: types, unit tests, and the editor and the game in a real browser.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: slopworks-engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Types and unit tests
+        run: npm test
+      - name: Build the editor and the game
+        run: npm run build
+      # The browser is only needed for these tests, so it isn't one of the project's own packages.
+      - name: Get a browser
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Use the editor and play the game in the browser
+        run: node tools/build.mjs browser-tests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Slopworks-web
+          path: |
+            slopworks-engine/dist/SlopworksEditor.html
+            slopworks-engine/dist/SlopcraftZ.html
+      - name: Keep the pictures of tests that failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Slopworks-failed-tests
+          path: slopworks-engine/dist/shots/
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: slopworks-engine/windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the editor
+        working-directory: slopworks-engine
+        run: |
+          npm ci
+          if ($LASTEXITCODE) { exit 1 }
+          node tools/build.mjs editor
+
+      # The MSVC toolchain builds Microsoft's WebView2 loader into the program, so it needs no DLL beside it.
+      - name: Test
+        run: cargo test --release --locked
+      - name: Build the program
+        run: cargo build --release --locked
+
+      # The build machine has the Visual C++ runtime, so running the program here can't show that it needs it.
+      - name: Check that it needs no Visual C++ runtime
+        shell: pwsh
+        run: |
+          $text = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes('target\release\SlopworksEditor.exe'))
+          foreach ($dll in 'VCRUNTIME140.dll', 'api-ms-win-crt-runtime') {
+            if ($text -cmatch [regex]::Escape($dll)) { throw "SlopworksEditor.exe needs $dll. Is crt-static missing?" }
+          }
+          Write-Host 'ok: the C runtime is built in'
+
+      # Alone in an empty folder, twice. The first time it makes a project, plays it, opens a second window and changes
+      # something until the window is closed. The second time all of it must still be there. See src/test.js.
+      - name: Try the program
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $alone = (New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\alone").FullName
+          Copy-Item target\release\SlopworksEditor.exe $alone
+          $env:LOCALAPPDATA = (New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\appdata").FullName
+
+          function Use-Editor($name) {
+            $report = "$env:RUNNER_TEMP\$name.json"
+            $env:SLOPWORKS_TEST = $report
+            $p = Start-Process -FilePath "$alone\SlopworksEditor.exe" -PassThru
+            $end = (Get-Date).AddSeconds(240)
+            while (-not (Test-Path $report) -and -not $p.HasExited -and (Get-Date) -lt $end) { Start-Sleep -Milliseconds 300 }
+            Start-Sleep -Seconds 1
+
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $picture = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $picture.Save("$env:RUNNER_TEMP\Slopworks-$name.png")
+
+            if ($p.HasExited) { throw "The program quit early (exit code $($p.ExitCode))" }
+            if (-not (Test-Path $report)) { Stop-Process -Id $p.Id -Force; throw 'The page never reported back' }
+            $p.Refresh()
+            if (-not $p.CloseMainWindow()) { throw 'There is no window to close' }
+            if (-not $p.WaitForExit(20000)) { Stop-Process -Id $p.Id -Force; throw 'The window did not close' }
+            $text = Get-Content $report -Raw
+            Write-Host "$name start: $text"
+            $r = $text | ConvertFrom-Json
+            if ($r.problems.Count -or -not $r.done) { throw "Something went wrong in the $name start" }
+            return $r
+          }
+
+          $one = Use-Editor 'first'
+          if ($one.webgl -eq 'no WebGL 2') { throw 'There is no WebGL 2 in the program' }
+          if (-not $one.safe) { throw 'The address does not count as a safe one' }
+          if ($one.frames -lt 20) { throw 'The game did not run' }
+          if ($one.said) { throw "The Console complained: $($one.said -join '; ')" }
+          if ($one.window -ne 'hello') { throw "A finished game could not be opened: $($one.window)" }
+          Start-Sleep -Seconds 3
+
+          $two = Use-Editor 'second'
+          if ($two.projects -notcontains 'Kept') { throw 'The project is gone' }
+          if ($two.names -notcontains $two.last) { throw "The last change got lost: $($two.last)" }
+
+          $extra = Get-ChildItem $alone | Where-Object Name -ne 'SlopworksEditor.exe'
+          if ($extra) { throw "The program left files beside itself: $($extra.Name -join ', ')" }
+          Get-Item target\release\SlopworksEditor.exe | Format-List Name, Length
+          Write-Host 'ok: runs alone, plays, keeps the project, and saves the last change when it is closed'
+
+      - name: Keep what it looked like
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Slopworks-windows
+          path: |
+            slopworks-engine/windows/target/release/SlopworksEditor.exe
+            ${{ runner.temp }}/Slopworks-*.png
+            ${{ runner.temp }}/first.json
+            ${{ runner.temp }}/second.json
+
+  # Only if the commit message or the person who starts it asks for it.
+  publish:
+    needs: [check, windows]
+    if: contains(github.event.head_commit.message, '[slopworks-release]') || inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: built
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p "require('./slopworks-engine/package.json').version"); tag="slopworks-v$v"
+          exe=$(find built -name SlopworksEditor.exe); editor=$(find built -name SlopworksEditor.html); game=$(find built -name SlopcraftZ.html)
+          # A tag that exists can't be moved here, so an older release with the same version goes first.
+          if gh release view "$tag" >/dev/null 2>&1; then gh release delete "$tag" --yes --cleanup-tag; fi
+          cat > notes.md <<NOTES
+          A small game engine in the style of Unity, with C# scripts, and a block game made with it.
+
+          ### What to download
+
+          * **\`SlopworksEditor.exe\`**: the editor for Windows 10 or 11 (64-bit). One file, nothing to install.
+            Windows SmartScreen warns at the first start, because the program isn't signed: choose
+            **More info**, then **Run anyway**. It needs the Microsoft Edge WebView2 Runtime, which comes with
+            Windows 11 and updated Windows 10. Projects are kept in \`%LOCALAPPDATA%\\SlopworksEngine\`.
+          * **\`SlopworksEditor.html\`**: the same editor as a web page, for a browser based on Chromium.
+          * **\`SlopcraftZ.html\`**: the game Slopcraft Z. Open it in the browser and play.
+
+          Source, guide and list of sources:
+          [slopworks-engine/](https://github.com/${{ github.repository }}/tree/${{ github.sha }}/slopworks-engine)
+          NOTES
+          sed -i 's/^          //' notes.md
+          gh release create "$tag" "$exe" "$editor" "$game" --target "${{ github.sha }}" --title "Slopworks Engine $v" --notes-file notes.md

@@ -30,6 +30,8 @@ export class App {
   }
   /** Shows a project. */
   open(id: string) { location.hash = `project=${id}`; }
+  /** For the Windows program: may the window be closed? Saves what is left, and asks if that isn't possible. */
+  async quit(): Promise<boolean> { return !this.workspace || this.workspace.leave(); }
   close() { history.pushState(null, '', location.pathname + location.search); void this.go(); }
 
   // --- projects ------------------------------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 // Takes the pictures for the start screen of the editor, the README and the guide, with the finished pages in a real browser.
-// Usage: node tools/build.mjs all, then: node tools/pictures.mjs [starts | night | day | far | editor]
-import { mkdirSync, writeFileSync } from 'node:fs';
+// Usage: node tools/build.mjs all, then: node tools/pictures.mjs [starts | night | day | far | icon]
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { editor } from '../tests/browser/person.mjs';
@@ -47,7 +47,22 @@ const zombies = ({ m, V }) => { const p = m.player.transform.position; for (cons
 /** The dragon, in front of whoever looks along x. */
 const dragon = ({ m, V }) => { m.spawner.CreateDragon(); for (const c of m.gameObject.scene.GetRootGameObjects()) if (/Dragon/.test(c.name)) { const p = m.player.transform.position; c.transform.position = new V(p.x + 15, p.y + 8, p.z + 3); } };
 
+/** The icon of the Windows program: the little cube of the editor in all sizes that Windows wants. */
+async function icon() {
+  const svg = /rel="icon" href="([^"]+)"/.exec(readFileSync(join(root, 'dist/SlopworksEditor.html'), 'utf8'))[1], sizes = [16, 20, 24, 32, 40, 48, 64, 256], { page } = await open('/page/none');
+  const all = await page.evaluate(async ([svg, sizes]) => { const i = new Image(); i.src = svg; await i.decode(); return sizes.map(n => { const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'); x.drawImage(i, 0, 0, n, n); return n === 256 ? c.toDataURL('image/png').split(',')[1] : [...x.getImageData(0, 0, n, n).data]; }); }, [svg, sizes]);
+  // Small pictures are kept the old way (upside down, blue first, and an empty mask behind), the big one as a .png.
+  const files = sizes.map((n, k) => {
+    if (n === 256) return Buffer.from(all[k], 'base64'); const mask = Math.ceil(n / 32) * 4 * n, b = Buffer.alloc(40 + n * n * 4 + mask), d = all[k]; b.writeUInt32LE(40, 0); b.writeInt32LE(n, 4); b.writeInt32LE(n * 2, 8); b.writeUInt16LE(1, 12); b.writeUInt16LE(32, 14); b.writeUInt32LE(n * n * 4 + mask, 20);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const from = (y * n + x) * 4, to = 40 + ((n - 1 - y) * n + x) * 4; b[to] = d[from + 2]; b[to + 1] = d[from + 1]; b[to + 2] = d[from]; b[to + 3] = d[from + 3]; } return b;
+  });
+  const head = Buffer.alloc(6 + 16 * sizes.length); head.writeUInt16LE(1, 2); head.writeUInt16LE(sizes.length, 4); let at = head.length;
+  sizes.forEach((n, k) => { const e = 6 + 16 * k; head[e] = head[e + 1] = n % 256; head.writeUInt16LE(1, e + 4); head.writeUInt16LE(32, e + 6); head.writeUInt32LE(files[k].length, e + 8); head.writeUInt32LE(at, e + 12); at += files[k].length; });
+  const ico = Buffer.concat([head, ...files]); writeFileSync(join(root, 'windows/icon.ico'), ico); console.log(`windows/icon.ico: ${Math.round(ico.length / 1024)} KB`);
+}
+
 const parts = {
+  icon,
   night: () => game('night.webp', { time: 0.772, yaw: 0, bag: [['Pistol', 1], ['Iron machete', 1], ['Iron pickaxe', 1], ['Torch', 24], ['Planks', 48], ['Bullets', 60]], build: hut, then: zombies, start: 'slopcraft.webp' }),
   day: () => game('day.webp', { seed: 12, time: 0.4, yaw: 90, bag: [['Stone pickaxe', 1], ['Wooden machete', 1], ['Log', 9], ['Torch', 6]] }),
   far: () => game('scorched.webp', { x: 1068, z: -30, time: 0.725, yaw: 80, pitch: -4, bag: [['Rifle', 1], ['Crystal machete', 1], ['Grenade', 8], ['Torch', 30], ['Stone bricks', 64], ['Bullets', 90]], then: dragon }),
