@@ -51,6 +51,7 @@ public static class Probe {
     public static void SetTime(float time) { Game.sky.time = time; }
     public static float TimeOfDay() => Game.sky.time;
     public static int Day() => Game.sky.day;
+    public static void SetDay(int day) { Game.sky.day = day; }
     public static bool Night() => Game.sky.IsNight;
     public static void Spawning(bool on) { Game.spawner.enabled = on; }
     public static void Spawn(string kind, float x, float y, float z) { Game.spawner.Create(kind, new Vector3(x, y, z)); }
@@ -60,6 +61,8 @@ public static class Probe {
     public static int CreaturesOutside() { int n = 0; foreach (Creature c in Creature.All) if (World.GetSkyLight(Vector3Int.FloorToInt(c.Middle)) >= 13) n++; return n; }
     public static float[] Creature0() { if (Creature.All.Count == 0) return new float[0]; Creature c = Creature.All[0]; Vector3 p = c.Middle; return new float[] { p.x, p.y, p.z, c.health }; }
     public static void HurtCreature(int damage) { Creature.All[0].Hurt(damage, Vector3.zero); }
+    /// Says how many there were.
+    public static int KillAll() { Creature[] all = Creature.All.ToArray(); foreach (Creature c in all) c.Hurt(100000, Vector3.zero); return all.Length; }
     public static int Pickups() => Object.FindObjectsOfType<Pickup>().Length;
     public static void Explode(float x, float y, float z, float radius) { Explosion.At(new Vector3(x, y, z), radius, 10); }
     public static string Goal() => Goals.Instance.Text;

@@ -8,8 +8,8 @@ public class MobSpawner : MonoBehaviour {
     public Zombie brute;
     public Dragon dragon;
     [Header("How many")]
-    [Tooltip("At the start. More come with danger.")] public int most = 7;
-    [Tooltip("Seconds between two tries.")] public float pause = 1.5f;
+    [Tooltip("At the same time, in the first night at the start. Danger makes it more.")] public int most = 4;
+    [Tooltip("Seconds between two of them in the first night. Danger makes it less.")] public float pause = 3;
     public float nearest = 18, farthest = 38;
     [Header("The dragon")]
     [Tooltip("The first night in which it comes. In Endurance it comes one night earlier.")] public int dragonNight = 3;
@@ -35,13 +35,13 @@ public class MobSpawner : MonoBehaviour {
     void Update() {
         GameManager game = GameManager.Instance;
         if (!Works || Time.time < next || game.view == View.Loading || game.view == View.Dead) return;
-        next = Time.time + pause / (Endurance ? 1.5f : 1);
+        float danger = Danger;
+        next = Time.time + pause / (1 + danger * 0.3f) / (Endurance ? 1.5f : 1);
 
         int day = game.sky.day;
         if (game.sky.IsNight && game.sky.time > 0.85f && dragonDay != day && day >= dragonNight - (Endurance ? 1 : 0)) { dragonDay = day; CreateDragon(); }
 
-        float danger = Danger;
-        if (Creature.All.Count >= Mathf.Min(18, most + danger * 1.3f)) return;
+        if (Creature.All.Count >= Mathf.Min(18, most + danger * 1.7f)) return;
         for (int tries = 0; tries < 6; tries++) if (FindPlace(game, out Vector3 place)) { Create(Choose(danger), place); return; }
     }
 

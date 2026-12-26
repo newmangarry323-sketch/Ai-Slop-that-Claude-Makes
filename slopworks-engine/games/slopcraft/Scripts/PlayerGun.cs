@@ -26,10 +26,14 @@ public class PlayerGun : MonoBehaviour {
         if (Input.GetKeyDown(KeyCode.R)) { StartReload(slot, gun); return; }
 
         bool pressed = Input.GetMouseButtonDown(0);
-        if (!(gun.automatic ? Input.GetMouseButton(0) : pressed) || Time.time < nextShot) return;
-        if (slot.loaded > 0) { Shoot(slot, gun); return; }
-        if (!pressed) return;
-        if (!StartReload(slot, gun)) { Sfx.Play("Empty"); Hud.Say("No " + gun.ammo.ToLower() + " left. Press E to make some.", 2.5f); }
+        if (slot.loaded == 0) {
+            // An empty gun is loaded by itself, if there is something to load.
+            if (StartReload(slot, gun) || !pressed) return;
+            Sfx.Play("Empty");
+            Hud.Say("No " + gun.ammo.ToLower() + " left. Press E to make some.", 2.5f);
+            return;
+        }
+        if ((gun.automatic ? Input.GetMouseButton(0) : pressed) && Time.time >= nextShot) Shoot(slot, gun);
     }
 
     // --- reloading -----------------------------------------------------------------------------------------

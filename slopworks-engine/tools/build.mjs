@@ -1,4 +1,5 @@
 // Build and test tool. Usage: node tools/build.mjs <command> [filter]
+//   all                     everything there is, into dist/
 //   test [filter]           bundle tests/*.test.ts and run them with Node's test runner
 //   browser-tests [filter]  the same for tests/browser, in a real browser (needs Playwright)
 //   game <name>             make a finished game out of games/<name>: dist/<Title>.html
@@ -96,8 +97,10 @@ function checkCore() {
   console.error('The Rust code changed after core/slopcore.wasm was made. Run: node tools/build.mjs core'); process.exit(1);
 }
 
+async function all() { checkCore(); await game('slopcraft'); }
+
 const [command, ...args] = process.argv.slice(2);
-const commands = { test: runTests, 'browser-tests': browserTests, game, unpack, textures, core: buildCore, 'check-core': checkCore };
+const commands = { all, test: runTests, 'browser-tests': browserTests, game, unpack, textures, core: buildCore, 'check-core': checkCore };
 if (!commands[command]) {
   console.error(`Unknown command "${command}". Commands: ${Object.keys(commands).join(', ')}`);
   process.exit(2);

@@ -403,8 +403,8 @@
             "runner": { "$asset": "Prefabs/Runner.prefab" },
             "brute": { "$asset": "Prefabs/Brute.prefab" },
             "dragon": { "$asset": "Prefabs/Dragon.prefab" },
-            "most": 7,
-            "pause": 1.5,
+            "most": 4,
+            "pause": 3,
             "nearest": 18,
             "farthest": 38,
             "dragonNight": 3
