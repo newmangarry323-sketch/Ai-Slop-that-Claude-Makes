@@ -11,6 +11,7 @@ import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { availableParallelism } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -25,9 +26,11 @@ export const common = {
   absWorkingDir: root,
 };
 
-const report = files => {
+/** Runs test files, `together` of them at the same time. */
+const report = (files, together) => {
   const run = spawnSync(process.execPath,
-    ['--enable-source-maps', '--test', '--test-reporter=dot', '--test-reporter-destination=stdout',
+    // Without helper threads for clearing memory: the other test files need those processor cores.
+    ['--enable-source-maps', '--single-threaded-gc', '--test', `--test-concurrency=${together}`, '--test-reporter=dot', '--test-reporter-destination=stdout',
       '--test-reporter=' + join(root, 'tools/summary-reporter.mjs'), '--test-reporter-destination=stdout', ...files],
     { stdio: 'inherit', cwd: root });
   process.exitCode = run.status ?? 1;
@@ -49,7 +52,7 @@ async function runTests(filter) {
     platform: 'node',
     sourcemap: 'inline',
   });
-  report(files.map(f => join(out, f.replace(/\.ts$/, '.mjs'))));
+  report(files.map(f => join(out, f.replace(/\.ts$/, '.mjs'))), availableParallelism());
 }
 
 /** Pages for the browser tests: tests/browser/<name>.page.ts. */
@@ -58,7 +61,7 @@ async function browserTests(filter) {
   const files = all.filter(f => f.endsWith('.test.mjs') && (!filter || f.includes(filter)));
   if (!files.length) throw new Error(`no browser tests match "${filter}"`);
   await build({ ...common, entryPoints: all.filter(f => f.endsWith('.page.ts')).map(f => join(dir, f)), outdir: join(dist, 'browser'), format: 'iife', platform: 'browser', sourcemap: 'inline' });
-  report(files.map(f => join(dir, f)));
+  report(files.map(f => join(dir, f)), Math.max(1, availableParallelism() - 1));
 }
 
 // --- games -------------------------------------------------------------------------------------
