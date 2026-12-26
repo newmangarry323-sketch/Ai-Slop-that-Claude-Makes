@@ -15,7 +15,7 @@ export class App {
   workspace: Workspace | null = null; private home: Home | null = null; private busy: Promise<void> = Promise.resolve();
   /** `lasting`: false if everything is gone when the page is closed, because the browser doesn't let it save anything. */
   constructor(readonly root: HTMLElement, readonly shelf: Shelf, readonly notes: Store, readonly lasting: boolean) {
-    addEventListener('hashchange', () => void this.go()); addEventListener('beforeunload', e => { if (this.workspace && !this.workspace.saver.leave() || !lasting && this.workspace) e.preventDefault(); }); addEventListener('pagehide', () => this.workspace?.saver.leave());
+    addEventListener('hashchange', () => void this.go()); addEventListener('beforeunload', e => { if (this.workspace && !this.workspace.away() || !lasting && this.workspace) e.preventDefault(); }); addEventListener('pagehide', () => this.workspace?.away());
     document.addEventListener('visibilitychange', () => { if (document.hidden) void this.workspace?.saver.flush(); });
     // Files from the computer can be dropped anywhere.
     addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }); addEventListener('drop', e => { const all = [...e.dataTransfer?.files ?? []]; if (!all.length) return; e.preventDefault(); const projects = all.filter(f => f.name.endsWith(END)), rest = all.filter(f => !projects.includes(f)); for (const f of projects) void this.importFile(f); if (rest.length) if (this.workspace) void this.workspace.files.import(rest); else toast('Open a project first. Then drop the files into it.'); });

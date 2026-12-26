@@ -106,7 +106,7 @@ export class Viewport {
     const x = w - CROSS.x, y = CROSS.y; c.textAlign = 'center'; c.font = '700 10px "Segoe UI",system-ui,sans-serif'; if (this.side) { c.fillStyle = 'rgba(20,22,26,.4)'; c.beginPath(); c.arc(x, y, CROSS.r + 12, 0, 7); c.fill(); }
     for (const e of this.ends()) { const k = e.side.at(-1) as 'x' | 'y' | 'z', front = e.side.length === 1, hot = this.side === e.side; c.strokeStyle = c.fillStyle = hot ? HOT : COLORS[k]; if (front) { c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + e.x, y + e.y); c.stroke(); } c.beginPath(); c.arc(x + e.x, y + e.y, front ? 8 : 5.5, 0, 7); c.globalAlpha = front || hot ? 1 : 0.45; c.fill(); c.globalAlpha = 1; if (front) { c.fillStyle = '#16181b'; c.fillText(k.toUpperCase(), x + e.x, y + e.y + 3.5); } } c.textAlign = 'left';
   }
-  private sideAt([x, y]: Point) { const a = x - this.size[0] + CROSS.x, b = y - CROSS.y; if (Math.hypot(a, b) > CROSS.r + 12) return null; return this.ends().reverse().find(e => Math.hypot(a - e.x, b - e.y) < 10)?.side ?? 'middle'; }
+  private sideAt([x, y]: Point) { const a = x - this.size[0] + CROSS.x, b = y - CROSS.y; if (Math.hypot(a, b) > CROSS.r + 12) return null; return this.ends().reverse().find(e => Math.hypot(e.x, e.y) > 6 && Math.hypot(a - e.x, b - e.y) < 10)?.side ?? 'middle'; } // an end in front of the middle is where one looks from already
   private quiet = 0; private tell(text: string, stay = false) { say(this.tag, text); this.tag.hidden = !text; clearTimeout(this.quiet); if (!stay) this.quiet = window.setTimeout(() => { this.tag.hidden = true; }, 900); }
 
   // --- the mouse ---------------------------------------------------------------------------------------------------------

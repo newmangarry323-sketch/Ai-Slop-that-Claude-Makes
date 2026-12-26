@@ -222,9 +222,17 @@ test('an error in a starting value is shown, and other scripts still work', () =
   const { scripts, types } = compile([{ path: 'A.cs', text: 'using UnityEngine; public class A : MonoBehaviour { public static int[] list = new int[2];\n public static int x = list[5]; void Start() { Debug.Log("A"); } }' }, { path: 'B.cs', text: 'using UnityEngine; public class B : MonoBehaviour { void Start() { Debug.Log("B"); } }' }]);
   connect(engine, { scripts, types }); assert.equal(logs.length, 1); assert.match(logs[0].text, /IndexOutOfRange/); assert.equal(`${logs[0].file}:${logs[0].line}`, 'A.cs:2'); add(make('b'), 'B'); frames(1); assert.equal(said()[1], 'B');
 });
+test('messages know the whole path of the script, so that one can go there', () => {
+  use({ path: 'Scripts/Some (old) things/Deep one.cs', text: 'using UnityEngine; public class Deep : MonoBehaviour {\n  void Start() { Debug.Log("a"); Transform t = null; t.Rotate(0, 1, 0); }\n}' }); add(make('x'), 'Deep'); frames(1);
+  assert.deepEqual(logs.map(l => `${l.file}:${l.line}`), ['Scripts/Some (old) things/Deep one.cs:2', 'Scripts/Some (old) things/Deep one.cs:2']); assert.match(logs[1].stack, /at Deep\.Start \(Scripts\/Some \(old\) things\/Deep one\.cs:2\)/);
+});
 test('a loop without an end is stopped', () => {
   use({ path: 'Loop.cs', text: 'using UnityEngine; public class Loop : MonoBehaviour { void Start() { int i = 0; while (true) { i++; } } }' });
   add(make('x'), 'Loop'); const before = performance.now(); setLoopLimit(60); frames(1); setLoopLimit(5000); assert.ok(performance.now() - before < 2000); assert.match(logs[0].text, /EndlessLoop|never ends|too long/);
+});
+test('a script with such a loop is switched off, so that it can’t stop every picture', () => {
+  use({ path: 'Loop.cs', text: 'using UnityEngine; public class Loop : MonoBehaviour { void Update() { int i = 0; while (true) { i++; } } }' });
+  const l = add(make('x'), 'Loop'), before = performance.now(); setLoopLimit(60); frames(10); setLoopLimit(5000); assert.ok(performance.now() - before < 400); assert.equal(logs.length, 1); assert.match(logs[0].text, /too long.*switched off/); assert.equal(l.enabled, false);
 });
 test('Console.WriteLine goes to the Console', () => {
   use({ path: 'C.cs', text: 'using System; using UnityEngine; public class C : MonoBehaviour { void Start() { Console.Write("a"); Console.WriteLine("b"); Console.WriteLine("c\\nd"); print(5); } }' }); add(make('x'), 'C'); frames(1); assert.deepEqual(said(), ['ab', 'c', 'd', '5']);

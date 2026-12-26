@@ -2,7 +2,7 @@
 import type { Diagnostic } from '../csharp/ast';
 import { compiler } from '../csharp/host';
 import { fileName, type AssetRecord } from '../engine';
-import { edit, find, paint, wordAt } from './code-text';
+import { edit, find, likeness, paint, wordAt } from './code-text';
 import type { Desk } from './desk';
 import { clear, ctrl, h, iconButton, say, set } from './dom';
 
@@ -83,9 +83,9 @@ export class CodeView {
 
   /** Offers names that fit. After a letter only in the middle of nothing else. */
   private offer(all: boolean, asked = false) {
-    const s = this.text.value, at = this.text.selectionStart, w = wordAt(s, at), part = s.slice(w.from, at).toLowerCase(), member = s[w.from - 1] === '.'; if (!asked && !member && (part.length < 2 || this.inText(at)) || !asked && member && this.inText(at)) { this.hide(); return; } const path = this.d.ed.project.record(this.file.id)?.path ?? '';
+    const s = this.text.value, at = this.text.selectionStart, w = wordAt(s, at), part = s.slice(w.from, at), member = s[w.from - 1] === '.'; if (!asked && !member && (part.length < 2 || this.inText(at)) || !asked && member && this.inText(at)) { this.hide(); return; } const path = this.d.ed.project.record(this.file.id)?.path ?? '';
     let list: Offer[]; try { list = compiler().complete(this.d.ed.project.scripts().map(r => ({ path: r.path, text: r.path === path ? s : r.text ?? '' })), path, at) as Offer[]; } catch { list = []; } void all;
-    const rank = (o: Offer) => { const n = o.name.toLowerCase(); return n === part ? 4 : n.startsWith(part) ? 3 : o.name.replace(/[^A-Z]/g, '').toLowerCase().startsWith(part) ? 2 : n.includes(part) ? 1 : 0; }; this.list = list.map(o => [o, rank(o)] as const).filter(([, r]) => r).sort((x, y) => y[1] - x[1] || x[0].name.length - y[0].name.length || x[0].name.localeCompare(y[0].name)).map(([o]) => o).slice(0, 100); if (!this.list.length || this.list.length === 1 && this.list[0].name.toLowerCase() === part && !asked) { this.hide(); return; }
+    this.list = list.map(o => [o, likeness(o.name, part)] as const).filter(([, r]) => r).sort((x, y) => y[1] - x[1] || x[0].name.length - y[0].name.length || x[0].name.localeCompare(y[0].name)).map(([o]) => o).slice(0, 100); if (!this.list.length || this.list.length === 1 && this.list[0].name.toLowerCase() === part.toLowerCase() && !asked) { this.hide(); return; }
     clear(this.offers); const rows = h('div', { class: 'choices' }, this.list.map((o, i) => h('div', { role: 'option', 'aria-label': o.name, onmousedown: (e: Event) => { e.preventDefault(); this.at = i; this.take(); } }, h('b', { class: o.kind }, o.kind[0]), h('span', { class: 'what' }, o.name), h('span', { class: 'more' }, o.detail)))), doc = h('p', { class: 'doc' }); this.offers.append(rows, doc); if (!this.offers.isConnected) this.el.append(this.offers); this.offers.hidden = false;
     const p = this.where(w.from), x = p.x + this.gutter.offsetWidth, tall = this.offers.offsetHeight, y = p.y + LINE + 2; this.offers.style.left = `${Math.max(2, Math.min(x, this.el.clientWidth - this.offers.offsetWidth - 6))}px`; this.offers.style.top = `${y + tall > this.el.clientHeight && p.y > tall ? p.y - tall - 2 : y}px`; this.mark(0);
   }

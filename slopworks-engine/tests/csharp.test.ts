@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { Compiler, describeError, load, setLoopLimit } from '../src/csharp/index';
+import { scriptFrames } from '../src/csharp/lib/exceptions';
 import { Vector3 } from '../src/math/index';
 
 const dir = join(process.cwd(), 'tests/csharp');
@@ -278,4 +279,10 @@ test('autocomplete offers what fits', () => {
   assert.ok(names(wrap('System.Action<Foe> a = f => f.|;')).includes('hp'));
   const hit = at(wrap('foe.H|')).find(c => c.name === 'Hit')!; assert.equal(hit.kind, 'method'); assert.equal(hit.detail, 'void Hit(int n)');
   assert.deepEqual(names('class T { void F() { "|'), []);
+});
+
+test('stack traces of other browsers are read as well', () => {
+  const of = (l: string) => scriptFrames(l).map(f => `${f.name} ${f.file} ${f.line} ${f.col}`)[0];
+  assert.equal(of('    at Loud.Update (Scripts/Loud.cs:13:9)'), 'Loud.Update Scripts/Loud.cs 13 9'); assert.equal(of('Update@Scripts/My%20things/Loud.cs:13:9'), 'Update Scripts/My things/Loud.cs 13 9'); assert.equal(of('    at Scripts/Loud.cs:3:1'), ' Scripts/Loud.cs 3 1');
+  assert.equal(of('    at async Loud.Go (Scripts/Loud (1).cs:2:5)'), 'Loud.Go Scripts/Loud (1).cs 2 5'); assert.equal(of('    at Engine.frame (http://localhost/page:1:2345)'), undefined);
 });

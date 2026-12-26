@@ -83,7 +83,10 @@ export class Engine {
   }
   warn(text: string, object: EngineObject | null = null) { this.log('warning', text, object); }
   /** A mistake in a script. */
-  fail(e: unknown, object: EngineObject | null) { const d = describeError(e); this.log('error', `${d.type}: ${d.message}`, object, d); }
+  fail(e: unknown, object: EngineObject | null) {
+    const d = describeError(e), off = d.type === 'EndlessLoopException' && object instanceof Component && isScript(object) && object.enabled ? object : null; this.log('error', `${d.type}: ${d.message}${off ? ' The script is switched off now, so that the rest can go on.' : ''}`, object, d);
+    if (off) off.enabled = false; // or everything would stand still again with the next picture
+  }
 
   // --- what there is --------------------------------------------------------------------
 

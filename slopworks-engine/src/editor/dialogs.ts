@@ -19,7 +19,7 @@ function sceneList(ed: Editor, start: string[]) {
 
 /** Makes the finished game. */
 export function buildDialog(ed: Editor) {
-  if (ed.playing) ed.stop(); if (!ed.compile()) { toast('There are mistakes in the scripts. The Console shows them. A game can be built when they are gone.', { bad: true }); return; }
+  if (ed.playing) ed.stop(); if (!ed.compile()) { toast('There are mistakes in the scripts. The Console shows them. A game can be built when they are gone.', { bad: true, about: 'scripts' }); return; }
   const s = ed.project.settings, title = text(s.title, { 'aria-label': 'Title', required: true }), author = text(s.author, { 'aria-label': 'Author' }), version = text(s.version, { 'aria-label': 'Version' }), scenes = sceneList(ed, s.scenes), note = h('p', { class: 'note', role: 'status' }, 'The game becomes one web page. It runs without the internet, and you can send it to anyone.');
   const make = async () => {
     const list = scenes.get(); if (!title.value.trim()) { say(note, 'The game needs a title.'); title.focus(); return null; } if (!list.length) { say(note, 'Choose at least one scene.'); return null; }

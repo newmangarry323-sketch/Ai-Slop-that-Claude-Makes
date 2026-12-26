@@ -91,3 +91,7 @@ export function edit(key: string, s: string, a: number, b: number, shift: boolea
 /** Every place where it stands. */
 export function find(s: string, what: string, exact: boolean): number[] { const out: number[] = [], [t, w] = exact ? [s, what] : [s.toLowerCase(), what.toLowerCase()]; if (w) for (let i = t.indexOf(w); i >= 0; i = t.indexOf(w, i + w.length)) out.push(i); return out; }
 export function wordAt(s: string, at: number): { from: number; to: number; word: string } { let from = at, to = at; while (letter(s[from - 1])) from--; while (letter(s[to])) to++; return { from, to, word: s.slice(from, to) }; }
+/** How well a name fits what was typed so far, from 0 (not at all) to 6 (it is the same). */
+export function likeness(name: string, part: string): number {
+  if (name === part) return 6; const n = name.toLowerCase(), p = part.toLowerCase(); return n === p ? 5 : name.startsWith(part) ? 4 : n.startsWith(p) ? 3 : name.replace(/[^A-Z]/g, '').toLowerCase().startsWith(p) ? 2 : n.includes(p) ? 1 : 0;
+}

@@ -5,7 +5,7 @@ import { CodeView } from './code';
 import { Console } from './console';
 import { type Desk, prefabItems, thingItems } from './desk';
 import { aboutDialog, buildDialog, settingsDialog, shortcutsDialog } from './dialogs';
-import { ctrl, dialog, h, iconButton, type Items, keys, menu, say, set, splitter, toast, writing } from './dom';
+import { ctrl, dialog, h, iconButton, type Items, keys, menu, say, set, settled, splitter, toast, writing } from './dom';
 import { Editor } from './editor';
 import { Files } from './files';
 import { Hierarchy } from './hierarchy';
@@ -33,7 +33,7 @@ export class Workspace implements Desk {
 
   constructor(readonly app: App, found: { info: Saved; project: Project }) {
     const { project, info } = found; this.saver = new Saver(app.shelf, app.notes, project, info); const ed = this.ed = new Editor(project, { prefs: this.prefs(info.id), settings: () => this.saver.touch() }); void startOf('block-world').then(k => { ed.kit = k; }, () => { });
-    this.pictures = new Pictures(ed); this.viewport = new Viewport(this, this.pictures, () => this.remember()); this.hierarchy = new Hierarchy(this); this.inspector = new Inspector(this); this.files = new Files(this); this.console = new Console(this, () => this.keep());
+    this.pictures = new Pictures(ed); this.viewport = new Viewport(this, this.pictures, () => { this.remember(); for (const m of this.marks) m(); }); this.hierarchy = new Hierarchy(this); this.inspector = new Inspector(this); this.files = new Files(this); this.console = new Console(this, () => this.keep());
     this.play = iconButton('play', 'Play', () => this.toggle(), { class: 'tool play' }); this.pause = iconButton('pause', 'Pause', () => ed.pause()); this.one = iconButton('step', 'One picture further', () => ed.step()); this.tools = h('div', { class: 'tools', role: 'toolbar', 'aria-label': 'Tools' });
     const { sizes } = this, wide = () => this.panes.clientWidth, tall = () => this.panes.clientHeight, sized = <K extends keyof Sizes>(k: K, get: (n: number) => number) => (n: number) => { sizes[k] = get(n); this.fit(); this.keep(); };
     this.panes = h('div', { class: 'panes' }, h('div', { class: 'main' }, h('div', { class: 'upper' }, this.hierarchy.el, splitter('Width of the Hierarchy', true, () => sizes.left, sized('left', n => between(n, 130, wide() * 0.4))), h('section', { class: 'window centre', 'aria-label': 'Work' }, h('header', {}, this.row, this.tools, this.stats, iconButton('large', 'Only this window', () => this.enlarge(), { class: 'tool larger' })), this.middle)),
@@ -63,6 +63,8 @@ export class Workspace implements Desk {
 
   /** Saves everything before another project is opened. False: stay here. */
   async leave(): Promise<boolean> { this.ed.stop(); this.ed.commit('Change'); if (this.saver.state !== 'saved' || !this.saver.info.picture) this.photo(); this.note(); await this.saver.flush(); return this.saver.state !== 'failed' || this.app.unsaved(this); }
+  /** The page is going away. True: everything is saved, or noted for the next time. */
+  away(): boolean { this.note(); return this.saver.leave(); }
   close() { this.end.abort(); clearTimeout(this.timer); this.saver.end(); this.ed.stop(); this.viewport.stage.remove(); this.unlock?.(); this.el.remove(); }
   /** Two windows with the same project would overwrite each other's changes. */
   private async lock() { try { await navigator.locks.request(`slopworks:${this.saver.info.id}`, { ifAvailable: true }, l => { if (l) return new Promise<void>(ok => { this.unlock = ok; }); dialog('This project is already open', 'It is open in another tab or window. If you change it in both, the changes of one of them get lost.', [{ text: 'Open it anyway' }, { text: 'Back to the projects', main: true, do: () => this.app.close() }]); return undefined; }); } catch { /* not possible for pages that were opened as a file in some browsers */ } }
@@ -134,7 +136,7 @@ export class Workspace implements Desk {
   private paint() {
     const { ed } = this; for (const m of this.marks) m(); say(this.name, ed.project.name); const { playing, paused } = ed; this.el.classList.toggle('playing', playing); this.el.classList.toggle('paused', paused); const text = playing ? 'Stop' : 'Play'; if (this.play.getAttribute('aria-label') !== text) { set(this.play, 'aria-label', text); this.play.replaceChildren(icon(playing ? 'stop' : 'play')); } set(this.play, 'title', `${text} (${keys('Ctrl+P')})`); set(this.pause, 'aria-pressed', String(paused)); this.pause.disabled = this.one.disabled = !playing;
   }
-  private saving() { const { state, error } = this.saver; say(this.status, { saved: 'Saved', waiting: 'Saving…', saving: 'Saving…', failed: 'Not saved' }[state]); this.status.className = `saving ${state}`; set(this.status, 'title', state === 'failed' ? error : ''); if (state === 'failed' && !this.told) toast(`The project couldn’t be saved. ${error}`, { bad: true, button: 'Save as a file', do: () => void this.app.export(this.saver.info.id) }); this.told = state === 'failed' || this.told && state !== 'saved'; if (state === 'saved' && !this.app.lasting) say(this.status, 'Not kept'); }
+  private saving() { const { state, error } = this.saver; say(this.status, { saved: 'Saved', waiting: 'Saving…', saving: 'Saving…', failed: 'Not saved' }[state]); this.status.className = `saving ${state}`; set(this.status, 'title', state === 'failed' ? error : ''); if (state === 'failed' && !this.told) toast(`The project couldn’t be saved. ${error}`, { bad: true, about: 'saving', button: 'Save as a file', do: () => void this.app.export(this.saver.info.id) }); this.told = state === 'failed' || this.told && state !== 'saved'; if (state === 'saved') settled('saving'); if (state === 'saved' && !this.app.lasting) say(this.status, 'Not kept'); }
   private told = false;
   private async save() { this.ed.compile(); if (!this.ed.playing) this.ed.commit('Change'); await this.saver.flush(); }
 
@@ -146,7 +148,7 @@ export class Workspace implements Desk {
 
   private listen() {
     const { ed } = this, { signal } = this.end; ed.on('play', () => { if (!ed.playing && this.tab === 'game') this.front(this.before); this.paint(); }); ed.on('change', () => { this.touched = true; this.paint(); this.remember(); }); ed.on('files', this.moved); ed.on('doc', () => { this.remember(); });
-    ed.on('say', s => toast(s.text, { bad: s.bad, ...s.undo ? { button: 'Undo', do: () => { ed.undo(); } } : {} })); ed.on('locked', g => { const path = ed.project.record(g._prefab)?.path ?? '', name = plainName(path); dialog(`“${g._name}” is a placed prefab`, [h('p', {}, `What is inside of it, and which components its parts have, comes from the prefab ${name}. That can be changed in the prefab, for all that were placed.`), h('p', {}, 'Or unpack this one. Then it is made of ordinary objects, and later changes to the prefab don’t reach it.')], [{ text: 'Cancel' }, { text: 'Unpack it', do: () => ed.unpackPrefab([g]) }, { text: 'Open the prefab', main: true, do: () => { ed.open(g._prefab); this.front('scene'); } }]); });
+    ed.on('scripts', () => { if (!ed.broken) settled('scripts'); }); ed.on('say', s => toast(s.text, { bad: s.bad, about: ed.broken ? 'scripts' : undefined, ...s.undo ? { button: 'Undo', do: () => { ed.undo(); } } : {} })); ed.on('locked', g => { const path = ed.project.record(g._prefab)?.path ?? '', name = plainName(path); dialog(`“${g._name}” is a placed prefab`, [h('p', {}, `What is inside of it, and which components its parts have, comes from the prefab ${name}. That can be changed in the prefab, for all that were placed.`), h('p', {}, 'Or unpack this one. Then it is made of ordinary objects, and later changes to the prefab don’t reach it.')], [{ text: 'Cancel' }, { text: 'Unpack it', do: () => ed.unpackPrefab([g]) }, { text: 'Open the prefab', main: true, do: () => { ed.open(g._prefab); this.front('scene'); } }]); });
     addEventListener('keydown', e => this.key(e), { signal, capture: true });
   }
   private inFiles() { return this.files.focused || !this.ed.picked.length && this.ed.pickedFiles.length > 0 && !this.hierarchy.el.contains(document.activeElement); }

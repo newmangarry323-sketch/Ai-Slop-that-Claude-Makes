@@ -102,9 +102,12 @@ export function ask(title: string, value: string, ok: string, f: (name: string) 
 // --- messages -------------------------------------------------------------------------------------------
 
 const messages = h('div', { class: 'toasts', role: 'log', 'aria-label': 'Messages', 'aria-live': 'polite' });
-export function toast(text: string, o: { bad?: boolean; button?: string; do?: () => void } = {}) {
+/** What was said about something isn't true any more. */
+export function settled(about: string) { for (const t of [...messages.children]) if ((t as HTMLElement).dataset.about === about) t.remove(); }
+/** Says something in the corner. `bad`: it stays until it is closed, or until what it is `about` is settled. */
+export function toast(text: string, o: { bad?: boolean; about?: string; button?: string; do?: () => void } = {}) {
   if (!messages.isConnected) document.body.append(messages); for (const t of [...messages.children]) if ((t as HTMLElement).dataset.text === text) t.remove(); while (messages.childElementCount > 2) messages.firstElementChild!.remove(); let timer = 0;
-  const gone = () => { clearTimeout(timer); t.remove(); }, wait = () => { clearTimeout(timer); if (!o.bad) timer = window.setTimeout(gone, o.button ? 8000 : 4500); }, t = h('div', { class: `toast ${o.bad ? 'bad' : ''}`, 'data-text': text, onpointerenter: () => clearTimeout(timer), onpointerleave: wait, onfocusin: () => clearTimeout(timer), onfocusout: wait }, o.bad && icon('error'), h('span', {}, text), o.button && h('button', { type: 'button', onclick: () => { gone(); o.do?.(); } }, o.button), iconButton('close', 'Close', gone)); messages.append(t); appear(t, { transform: 'translateY(8px)' }); wait();
+  const gone = () => { clearTimeout(timer); t.remove(); }, wait = () => { clearTimeout(timer); if (!o.bad) timer = window.setTimeout(gone, o.button ? 8000 : 4500); }, t = h('div', { class: `toast ${o.bad ? 'bad' : ''}`, 'data-text': text, 'data-about': o.about, onpointerenter: () => clearTimeout(timer), onpointerleave: wait, onfocusin: () => clearTimeout(timer), onfocusout: wait }, o.bad && icon('error'), h('span', {}, text), o.button && h('button', { type: 'button', onclick: () => { gone(); o.do?.(); } }, o.button), iconButton('close', 'Close', gone)); messages.append(t); appear(t, { transform: 'translateY(8px)' }); wait();
 }
 
 // --- dragging things from one place to another ---------------------------------------------------------------

@@ -24,7 +24,7 @@ export class Inspector {
   /** Shows what is there now. It is only built again if there is something else to show, so that nobody loses their place. */
   update() {
     const { ed } = this.d, objects = ed.picked.filter(g => !g._dead), files = ed.pickedFiles.filter(id => ed.project.record(id)), parts = this.shared(objects);
-    const shape = objects.length ? `objects ${objects.map(idOf)} ${ed.playing} ${objects.map(g => placedIn(g)?._prefab ?? '')} ${parts.map(p => p.map(idOf))}` : files.length ? `files ${files.map(id => ed.project.record(id)!.path)} ${ed.playing}` : `scene ${ed.doc} ${ed.playing} ${idOf(ed.engine.scene)}`;
+    const shape = objects.length ? `objects ${objects.map(idOf)} ${ed.playing} ${objects.map(g => placedIn(g)?._prefab ?? '')} ${parts.map(p => p.map(idOf))}` : files.length ? `files ${files.map(id => { const o = ed.project.get(id); return `${ed.project.record(id)!.path} ${o ? idOf(o) : ''}`; })} ${ed.playing}` : `scene ${ed.doc} ${ed.playing} ${idOf(ed.engine.scene)}`;
     if (shape !== this.shape) { const top = this.body.scrollTop; this.shape = shape; clear(this.body); this.all = []; if (objects.length) this.objects(objects, parts); else if (files.length) this.files(files); else this.scene(); this.body.scrollTop = top; } for (const f of this.all) f.update();
   }
   private put(f: Field) { this.all.push(f); this.body.append(f.el); }

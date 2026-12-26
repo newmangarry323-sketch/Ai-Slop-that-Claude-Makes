@@ -30,7 +30,7 @@ export async function open(path, { width = 640, height = 480, context } = {}) {
   await start();
   const ctx = context ?? await browser.newContext({ viewport: { width, height } }), page = await ctx.newPage(), problems = [];
   page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader|ReadPixels|willReadFrequently/i.test(m.text())) problems.push(m.text()); }); page.on('pageerror', e => problems.push(String(e.stack ?? e)));
-  await page.goto(`http://127.0.0.1:${server.address().port}${path}`);
+  await page.goto(path.startsWith('file:') ? path : `http://127.0.0.1:${server.address().port}${path}`);
   return { page, problems, context: ctx, shot: name => page.screenshot({ path: join(shots, name + '.png') }) };
 }
 export async function close() { await browser?.close(); await new Promise(r => server ? server.close(r) : r()); }

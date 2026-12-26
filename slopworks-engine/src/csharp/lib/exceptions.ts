@@ -6,7 +6,7 @@ export interface Frame { name: string; file: string; line: number; col: number }
 export function scriptFrames(stack: string | undefined): Frame[] {
   const out: Frame[] = [];
   for (const l of (stack ?? '').split('\n')) {
-    const m = /^\s*at (?:async )?(?:(?:new )?(.*?) (?:\[as [^\]]*\] )?\()?(?:.*[\\/])?([^\\/()]+?\.cs):(\d+):(\d+)\)?$/.exec(l) ?? /^(.*?)@(?:.*[\\/])?([^\\/]+?\.cs):(\d+):(\d+)$/.exec(l);
+    const m = /^\s*at (?:async )?(?:(?:new )?([^/]*?) (?:\[as [^\]]*\] )?\()?(\S.*?\.cs):(\d+):(\d+)\)?$/.exec(l) ?? /^(.*?)@(.*?\.cs):(\d+):(\d+)$/.exec(l);
     if (m) out.push({ name: clean(m[1] ?? ''), file: decodeURIComponent(m[2]), line: Number(m[3]), col: Number(m[4]) });
   }
   return out;

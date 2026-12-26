@@ -1,7 +1,7 @@
 // The parts of the editor that need no page: undo, numbers that people type, colours in code, handles, and the camera of the Scene window.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { edit, type Edit, find, kindsIn, paint, wordAt } from '../src/editor/code-text';
+import { edit, type Edit, find, kindsIn, paint, wordAt, likeness } from '../src/editor/code-text';
 import { Drag, type Gizmo, type Lens, metresPerPixel, partAt, rayAt, shapesOf, toScreen } from '../src/editor/handles';
 import { History, type Step } from '../src/editor/history';
 import { calc, labelOf, tidy } from '../src/editor/words';
@@ -112,3 +112,8 @@ test('zooming, flying, and jumping to something', () => {
   c.frame(new Bounds(v(0, 0, 0), v(0, 0, 0))); assert.ok(c.goal.distance >= 1); const d = new EditorCamera(); d.restore(JSON.parse(JSON.stringify(c.save()))); while (c.step(0.016)); near(d.eye, c.eye); d.restore({ at: ['x'], yaw: NaN }); assert.ok(Number.isFinite(d.eye.x));
 });
 test('looking along an axis', () => { const c = cam(); c.lookFrom('y'); for (let i = 0; i < 60; i++) c.step(0.016); near(c.forward, v(0, -1, 0), 0.01); near(c.at, v(1, 2, 3)); c.lookFrom('x'); for (let i = 0; i < 60; i++) c.step(0.016); near(c.forward, v(-1, 0, 0), 0.01); });
+test('suggestions: what is spelled the same comes first', () => {
+  const order = (part: string, ...all: string[]) => all.map(n => [n, likeness(n, part)] as const).filter(([, k]) => k).sort((a, b) => b[1] - a[1]).map(([n]) => n);
+  assert.deepEqual(order('Tra', 'transform', 'GetTransform', 'Translate', 'other'), ['Translate', 'transform', 'GetTransform']); assert.deepEqual(order('tra', 'Translate', 'transform'), ['transform', 'Translate']); assert.deepEqual(order('time', 'Time', 'time', 'timeScale'), ['time', 'Time', 'timeScale']);
+  assert.deepEqual(order('gc', 'magic', 'GetComponent', 'gcount'), ['gcount', 'GetComponent'], 'capital letters stand for their words'); assert.deepEqual(order('', 'a', 'B').length, 2, 'without anything typed, everything fits');
+});
