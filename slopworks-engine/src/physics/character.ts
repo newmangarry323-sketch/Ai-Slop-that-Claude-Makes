@@ -1,12 +1,11 @@
 // CharacterController: a body for people. It walks along walls and up steps, and only moves when a script says so.
-import { Time } from '../core/index';
-import { MonoBehaviour, send, state } from '../core/index';
+import { MonoBehaviour, send, state, Time } from '../core/index';
 import { Vector3 } from '../math/index';
 import { core, f64 } from '../wasm';
 import { Collider } from './collider';
 import { ControllerColliderHit } from './collision';
 import { watched } from './watched';
-import { MOVED, NONE, PhysicsWorld } from './world';
+import { MOVED, PhysicsWorld } from './world';
 
 export class CharacterController extends Collider {
   declare center: Vector3; declare radius: number; declare height: number;
@@ -54,4 +53,3 @@ export class CharacterController extends Collider {
   }
 }
 watched(CharacterController, { center: new Vector3(0, 0, 0), radius: 0.5, height: 2 });
-void NONE;

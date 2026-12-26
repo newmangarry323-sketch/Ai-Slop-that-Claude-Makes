@@ -266,7 +266,7 @@ impl World {
         let mut end = far;
         if let Some(g) = &self.grid {
             if f.wants(g.shape, &self.shapes[g.shape as usize]) {
-                if let Some(h) = g.ray(o, d, far) {
+                if let Some(h) = g.ray(o, d, far, false) {
                     hits.push(h);
                     if !all {
                         end = h.t;
@@ -290,7 +290,8 @@ impl World {
     }
     /// For fast bodies: how far to the next thing that stands still.
     pub(super) fn wall(&self, o: V3, d: V3, far: f64, body: u32) -> Option<f64> {
-        let mut best = self.grid.as_ref().and_then(|g| g.ray(o, d, far)).map(|h| h.t);
+        let meets = |g: &&super::blocks::Grid| self.bodies[body as usize].shapes.first().map_or(true, |k| self.allowed(*k, g.shape));
+        let mut best = self.grid.as_ref().filter(meets).and_then(|g| g.ray(o, d, far, true)).map(|h| h.t);
         self.tree.ray(o, d, best.unwrap_or(far), |i, end| {
             let s = &self.shapes[i as usize];
             if s.trigger || s.body == body || s.body != NONE && self.bodies[s.body as usize].kind == FREE || self.layers[s.layer as usize & 31] == 0 {

@@ -1,8 +1,12 @@
+import { core } from '../wasm';
 import { Rng } from './random';
 
 const G2 = (3 - Math.sqrt(3)) / 6, F2 = (Math.sqrt(3) - 1) / 2;
 // The 12 directions from the middle of a cube to its edges.
 const GX = [1, -1, 1, -1, 1, -1, 1, -1, 0, 0, 0, 0], GY = [1, 1, -1, -1, 0, 0, 0, 0, 1, -1, 1, -1], GZ = [0, 0, 0, 0, 1, 1, -1, -1, 1, 1, -1, -1];
+
+/** Where the core works on noise. */
+let room = 0;
 
 /** Smooth random hills: simplex noise with its own seed. Every method returns −1…1. */
 export class Noise {
@@ -66,6 +70,15 @@ export class Noise {
     let sum = 0, amp = 1, total = 0;
     for (let o = 0; o < octaves; o++) { sum += amp * (1 - 2 * Math.abs(this.Simplex2(x + o * 17.3, y - o * 9.1))); total += amp; amp *= gain; x *= lacunarity; y *= lacunarity; }
     return sum / total;
+  }
+
+  /**
+   * Simplex3 for every block of a column at once, much faster than one by one: use `chunk.Index(x, y, z)` to look a value up.
+   * It is worked out for every second block and mixed in between, so keep the scales below 0.1.
+   */
+  ForChunk(chunk: { x: number; z: number }, scale: number, verticalScale = scale, octaves = 1): Float32Array {
+    room ||= core.noise_new(); new Uint8Array(core.memory.buffer, room, 512).set(this.perm); core.noise_fill(room, chunk.x * 16, chunk.z * 16, scale, verticalScale, octaves);
+    return new Float32Array(core.memory.buffer, room + 512, 32768).slice();
   }
 
   /** A fixed random number (0 ≤ n < 1) for whole-number coordinates. */

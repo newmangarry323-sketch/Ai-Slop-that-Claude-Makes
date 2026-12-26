@@ -1,6 +1,5 @@
 //! How a person moves: slides along walls, climbs steps and slopes, stops on the ground. Not pushed around by others.
-use super::collide::along;
-use super::query::{collide, ray_shape, sweep_shape, Filter, Hit};
+use super::query::{collide, ray_shape, sweep_shape, Hit};
 use super::tree::NONE;
 use super::World;
 use crate::math::*;
@@ -137,7 +136,7 @@ impl World {
     /// One move. `p` is the middle of the capsule. Gives the new middle, and what was touched.
     pub fn walk(&mut self, p: V3, go: V3, w: &Walker) -> (V3, u32) {
         self.hits.clear();
-        if !(p.finite() && go.finite()) {
+        if !(p.finite() && go.finite()) || self.grid.as_ref().map_or(false, |g| !g.here(p)) {
             return (p, 0);
         }
         let mut p = self.unstick(p, w);
@@ -205,12 +204,4 @@ impl World {
         }
         (p, flags)
     }
-    /// For scripts: what is around a person.
-    pub fn filter_for(&self, mask: u32, triggers: bool) -> Filter {
-        Filter::new(mask, triggers)
-    }
-}
-#[allow(dead_code)]
-fn middle(a: V3, b: V3) -> V3 {
-    along(a, b, 0.5)
 }

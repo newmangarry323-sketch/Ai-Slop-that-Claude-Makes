@@ -26,10 +26,14 @@ float sunlight(vec3 at, vec3 n) {
 vec3 around(vec3 n) { return mix(uAmbientDown.rgb, uAmbientUp.rgb, n.y * 0.5 + 0.5); }
 /** The block world counts light from 0 to 1, in 15 steps. This turns it into brightness. */
 float blockCurve(float level) { return level * level * (0.35 + 0.65 * level * level); }
+float skyCurve(float level) { return level * level * (0.25 + 0.75 * level); }
 
 /** One light. Gives back what the surface scatters and adds what it mirrors to `shine`. */
 vec3 oneLight(vec3 scatter, vec3 f0, float r2, float soft, vec3 n, vec3 view, vec3 l, vec3 light, inout vec3 shine) {
   float nl = dot(n, l); if (nl <= 0.0) return vec3(0.0);
+  #ifdef MATTE
+  return light * nl * scatter;
+  #endif
   vec3 h = normalize(l + view), c = light * nl; float nh = max(dot(n, h), 0.0), lh = max(dot(l, h), 0.0), d = nh * nh * (r2 - 1.0) + 1.00001;
   shine += c * f0 * min(r2 / (d * d * max(0.1, lh * lh) * soft), 40.0);
   return c * scatter;
@@ -39,9 +43,13 @@ vec3 lit(Surface s, vec3 at, out vec3 shine) {
   vec3 n = s.normal, view = uForward.w > 0.5 ? -uForward.xyz : -normalize(at);
   float rough1 = 1.0 - s.smoothness, rough = max(rough1 * rough1, 0.02), r2 = rough * rough, soft = rough * 4.0 + 2.0;
   vec3 f0 = mix(vec3(0.04), s.color, s.metallic), scatter = s.color * (1.0 - s.metallic) * 0.96;
-  vec3 all = around(n) * s.sky + uLampLight.rgb * blockCurve(s.lamp) + vec3(uLampLight.w), c = scatter * all;
+  vec3 all = around(n) * skyCurve(s.sky) + uLampLight.rgb * blockCurve(s.lamp) + vec3(uLampLight.w), c = scatter * all;
+  #ifdef MATTE
+  shine = vec3(0.0);
+  #else
   vec3 mirror = mix(skyBase(reflect(-view, n)) * uAmbientDown.w, all, rough1 * rough1), edge = max(vec3(s.smoothness * 0.9), f0);
   shine = mirror * mix(uLampLight.w + 0.02, 1.0, s.sky) * mix(f0, edge, pow(1.0 - max(dot(n, view), 0.0), 5.0)) / (r2 + 1.0);
+  #endif
   if (dot(n, uSunDir.xyz) > 0.0 && s.sky > 0.0) c += oneLight(scatter, f0, r2, soft, n, view, uSunDir.xyz, uSunColor.rgb * sunlight(at, n) * smoothstep(0.0, 0.6, s.sky), shine);
   int count = int(uAmbientUp.w);
   for (int i = 0; i < count; i++) {

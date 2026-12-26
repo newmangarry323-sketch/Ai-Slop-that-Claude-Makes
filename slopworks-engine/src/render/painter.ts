@@ -38,7 +38,7 @@ export class Painter {
   /** Light of the block world at a place: from the sky and from lamps, 0 to 1. */
   static probe: ((at: Float64Array, out: Renderer) => void) | null = null;
 
-  // The view that is being drawn, for custom renderers.
+  // The view that is being drawn (or the first one, while they get ready), for custom renderers.
   view!: View;
   /** Camera and screen in one matrix, for positions relative to the camera. */
   matrix!: Mat4;
@@ -68,8 +68,8 @@ export class Painter {
     const canvas = gpu.canvas, W = Math.max(1, Math.round(canvas.width * quality.scale)), H = Math.max(1, Math.round(canvas.height * quality.scale)); this.resize(W, H);
     const things: MeshRenderer[] = [], custom: CustomRenderer[] = [];
     for (const r of scene.all(Renderer)) if (r instanceof CustomRenderer) custom.push(r); else if (r instanceof MeshRenderer && r._measure()) { things.push(r); Painter.probe?.(r._box, r); }
+    const views = o.views ?? Camera.allCameras.map(c => c._view()), lights = scene.all(Light); if (views[0]) this.view = views[0];
     for (const c of custom) c._prepare(this);
-    const views = o.views ?? Camera.allCameras.map(c => c._view()), lights = scene.all(Light);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.main!.buffer); gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST); gl.colorMask(true, true, true, true); gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     for (const v of views) this.drawView(scene, v, things, custom, lights, W, H, o);
     this.finish(scene, W, H, views, o);

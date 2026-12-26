@@ -709,6 +709,12 @@ impl World {
             if !b.active() {
                 continue;
             }
+            if self.grid.as_ref().map_or(false, |g| !g.here(b.com)) {
+                // Its part of the block world isn't there yet: it waits.
+                let b = &mut self.bodies[i];
+                (b.vel, b.ang, b.force, b.torque) = (V3::ZERO, V3::ZERO, V3::ZERO, V3::ZERO);
+                continue;
+            }
             let (from, mut go, far) = (b.com, sim.dp, sim.dp.len());
             if b.core > 0.0 && far > b.core * 0.9 {
                 let d = go * (1.0 / far);
@@ -724,7 +730,8 @@ impl World {
             b.rot = sim.dq.after(b.rot).norm();
             b.com = from + go;
             b.pos = b.com - b.rot.turn(b.center);
-            b.rest = if b.vel.len().max(b.ang.len() * b.reach) > 0.06 { 0.0 } else { b.rest + dt };
+            // Things that are pushed apart move without having speed.
+            b.rest = if b.vel.len().max(b.ang.len() * b.reach).max(go.len() / dt) > 0.06 { 0.0 } else { b.rest + dt };
             self.move_body(i as u32);
         }
         let mut rest = vec![f64::MAX; self.bodies.len()];

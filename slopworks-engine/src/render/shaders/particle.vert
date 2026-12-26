@@ -8,7 +8,7 @@ out vec2 vUv; out vec4 vColor; out vec3 vAt;
 
 /** Light on something that has no sides. */
 vec3 around(vec3 at, float sky, float lamp) {
-  vec3 c = mix(uAmbientDown.rgb, uAmbientUp.rgb, 0.6) * sky + uLampLight.rgb * blockCurve(lamp) + vec3(uLampLight.w);
+  vec3 c = mix(uAmbientDown.rgb, uAmbientUp.rgb, 0.6) * skyCurve(sky) + uLampLight.rgb * blockCurve(lamp) + vec3(uLampLight.w);
   if (sky > 0.0) c += uSunColor.rgb * 0.45 * sunlight(at, vec3(0.0)) * smoothstep(0.0, 0.6, sky);
   int count = int(uAmbientUp.w);
   for (int i = 0; i < count; i++) {

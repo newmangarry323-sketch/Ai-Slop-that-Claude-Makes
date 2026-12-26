@@ -21,6 +21,14 @@ export interface Core {
   cast(w: number, ax: number, ay: number, az: number, bx: number, by: number, bz: number, r: number, dx: number, dy: number, dz: number, far: number, mask: number, how: number): number;
   overlap(w: number, kind: number, sx: number, sy: number, sz: number, x: number, y: number, z: number, qx: number, qy: number, qz: number, qw: number, mask: number, how: number): number;
   walk(w: number, own: number, x: number, y: number, z: number, dx: number, dy: number, dz: number, r: number, half: number, stair: number, slope: number): void;
+  wake(w: number, x: number, y: number, z: number, x1: number, y1: number, z1: number): void; world_blocks(w: number, voxels: number, shape: number): void;
+  voxel_new(): number; voxel_drop(v: number): void; voxel_kind(v: number, i: number, shape: number, render: number, flags: number, loss: number, glow: number, top: number, side: number, bottom: number): void; voxel_count(v: number, count: number): void; voxel_refresh(v: number): void;
+  voxel_open(v: number, x: number, z: number): number; voxel_made(v: number, x: number, z: number): void; voxel_close(v: number, x: number, z: number): void; voxel_clear(v: number, all: number): void;
+  voxel_get(v: number, x: number, y: number, z: number): number; voxel_set(v: number, x: number, y: number, z: number, block: number): number; voxel_light(v: number, x: number, y: number, z: number): number; voxel_height(v: number, x: number, z: number): number;
+  voxel_ray(v: number, x: number, y: number, z: number, dx: number, dy: number, dz: number, far: number, liquids: number): number; voxel_probe(v: number, x: number, y: number, z: number): void; voxel_found(v: number): number;
+  voxel_build(v: number, x: number, z: number): number; voxel_faces(v: number): number; voxel_counts(v: number): number; voxel_dirty(v: number): number; voxel_list(v: number): number;
+  voxel_save(v: number): number; voxel_bytes(v: number): number; voxel_load(v: number, at: number, bytes: number): number;
+  noise_new(): number; noise_fill(n: number, x: number, z: number, wide: number, high: number, octaves: number): void;
 }
 export let core: Core;
 

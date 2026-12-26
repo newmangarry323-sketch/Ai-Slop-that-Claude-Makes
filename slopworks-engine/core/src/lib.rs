@@ -2,12 +2,15 @@
 // Every address that comes in was given out by one of the `new` functions here, so a reference is safe.
 #![allow(clippy::missing_safety_doc, clippy::too_many_arguments)]
 pub mod math;
+pub mod noise;
 pub mod physics;
+pub mod voxel;
 
 use math::*;
 use physics::query::Filter;
 use physics::walk::Walker;
 use physics::*;
+use voxel::{Found, Kind as Block, Voxels};
 
 #[cfg(target_arch = "wasm32")]
 #[link(wasm_import_module = "env")]
@@ -248,4 +251,148 @@ pub extern "C" fn walk(w: &mut World, own: u32, x: f64, y: f64, z: f64, dx: f64,
     let (p, flags) = w.walk(v3(x, y, z), v3(dx, dy, dz), &me);
     let count = w.hits.len();
     w.hits.insert(0, query::Hit { p, a: flags as f64, b: count as f64, ..Default::default() });
+}
+/// Wakes what lies in or next to a box.
+#[no_mangle]
+pub extern "C" fn wake(w: &mut World, x: f64, y: f64, z: f64, x1: f64, y1: f64, z1: f64) {
+    w.wake(v3(x, y, z), v3(x1, y1, z1));
+}
+
+// --- the block world ----------------------------------------------------------------------------------------
+
+#[no_mangle]
+pub extern "C" fn voxel_new() -> *mut Voxels {
+    Box::into_raw(Box::default())
+}
+#[no_mangle]
+pub unsafe extern "C" fn voxel_drop(v: *mut Voxels) {
+    drop(Box::from_raw(v));
+}
+/// Things collide with this block world from now on. `v` null: with none. `shape` stands for it, see `Collider`.
+#[no_mangle]
+pub extern "C" fn world_blocks(w: &mut World, v: *const Voxels, shape: u32) {
+    w.grid = (!v.is_null()).then(|| blocks::Grid { world: v as *const std::ffi::c_void, solid: voxel::solid, here: voxel::here, top: voxel::H as i32, shape });
+}
+/// `flags`: 1 solid, 2 liquid, 4 no faces between two of these, 8 turned at random.
+#[no_mangle]
+pub extern "C" fn voxel_kind(v: &mut Voxels, i: usize, shape: u8, render: u8, flags: u32, loss: u8, glow: u8, top: u8, side: u8, bottom: u8) {
+    let hides = shape == voxel::CUBE && render == 0;
+    v.kinds[i] = Block { shape, render: render.min(2), hides, solid: flags & 1 != 0, liquid: flags & 2 != 0, joins: flags & 4 != 0, turns: flags & 8 != 0, loss: if hides { 15 } else { loss.min(15) }, glow: glow.min(15), faces: [top, side, bottom] };
+}
+/// How many kinds of blocks there are. The ones above that are nothing.
+#[no_mangle]
+pub extern "C" fn voxel_count(v: &mut Voxels, count: usize) {
+    v.count = count.clamp(1, 255);
+    for k in &mut v.kinds[v.count..255] {
+        *k = Block { shape: voxel::NOTHING, ..Default::default() };
+    }
+}
+/// After the kinds of blocks changed.
+#[no_mangle]
+pub extern "C" fn voxel_refresh(v: &mut Voxels) {
+    v.refresh();
+}
+/// Starts a column. Gives the address of its blocks, or null if it is there already.
+#[no_mangle]
+pub extern "C" fn voxel_open(v: &mut Voxels, x: i32, z: i32) -> *mut u8 {
+    match v.open(x, z) {
+        Some(id) => v.chunks[id as usize].blocks.as_mut_ptr(),
+        None => std::ptr::null_mut(),
+    }
+}
+#[no_mangle]
+pub extern "C" fn voxel_made(v: &mut Voxels, x: i32, z: i32) {
+    v.made(x, z);
+}
+#[no_mangle]
+pub extern "C" fn voxel_close(v: &mut Voxels, x: i32, z: i32) {
+    v.close(x, z);
+}
+/// Forgets all columns, and with `all` also what was changed.
+#[no_mangle]
+pub extern "C" fn voxel_clear(v: &mut Voxels, all: u32) {
+    v.clear();
+    if all != 0 {
+        v.saved.clear();
+    }
+}
+#[no_mangle]
+pub extern "C" fn voxel_get(v: &mut Voxels, x: i32, y: i32, z: i32) -> u8 {
+    v.get(x, y, z)
+}
+#[no_mangle]
+pub extern "C" fn voxel_set(v: &mut Voxels, x: i32, y: i32, z: i32, b: u8) -> bool {
+    v.set(x, y, z, b)
+}
+/// Daylight × 16 + lamplight.
+#[no_mangle]
+pub extern "C" fn voxel_light(v: &mut Voxels, x: i32, y: i32, z: i32) -> u8 {
+    v.light_at(x, y, z)
+}
+#[no_mangle]
+pub extern "C" fn voxel_height(v: &mut Voxels, x: i32, z: i32) -> i32 {
+    v.height(x, z)
+}
+/// The result of `voxel_ray` and `voxel_probe`.
+#[no_mangle]
+pub extern "C" fn voxel_found(v: &mut Voxels) -> *const Found {
+    &v.found
+}
+#[no_mangle]
+pub extern "C" fn voxel_ray(v: &mut Voxels, x: f64, y: f64, z: f64, dx: f64, dy: f64, dz: f64, far: f64, liquids: u32) -> bool {
+    v.ray(v3(x, y, z), direction(dx, dy, dz), far, liquids != 0)
+}
+#[no_mangle]
+pub extern "C" fn voxel_probe(v: &mut Voxels, x: f64, y: f64, z: f64) {
+    let (sky, lamp) = v.probe(v3(x, y, z));
+    v.found = Found { t: sky, p: v3(lamp, 0.0, 0.0), ..Default::default() };
+}
+/// Makes the faces of a column. They are at `voxel_faces`, and at `voxel_counts` is how many there are: see faces.rs.
+#[no_mangle]
+pub extern "C" fn voxel_build(v: &mut Voxels, x: i32, z: i32) -> bool {
+    v.build(x, z)
+}
+#[no_mangle]
+pub extern "C" fn voxel_faces(v: &mut Voxels) -> *const u32 {
+    v.faces.out[0].as_ptr()
+}
+#[no_mangle]
+pub extern "C" fn voxel_counts(v: &mut Voxels) -> *const u32 {
+    v.faces.counts.as_ptr()
+}
+/// Lists the columns that have to be drawn again, three numbers each. Gives how many.
+#[no_mangle]
+pub extern "C" fn voxel_dirty(v: &mut Voxels) -> usize {
+    v.dirty()
+}
+#[no_mangle]
+pub extern "C" fn voxel_list(v: &mut Voxels) -> *const i32 {
+    v.list.as_ptr()
+}
+/// Puts everything that was changed into bytes. Gives how many.
+#[no_mangle]
+pub extern "C" fn voxel_save(v: &mut Voxels) -> usize {
+    v.save();
+    v.bytes.len()
+}
+#[no_mangle]
+pub extern "C" fn voxel_bytes(v: &mut Voxels) -> *const u8 {
+    v.bytes.as_ptr()
+}
+#[no_mangle]
+pub unsafe extern "C" fn voxel_load(v: &mut Voxels, bytes: *const u8, count: usize) -> bool {
+    v.load(std::slice::from_raw_parts(bytes, count))
+}
+
+// --- noise ----------------------------------------------------------------------------------------------------
+
+/// Room for one table of random numbers (512 bytes), followed by the results.
+#[no_mangle]
+pub extern "C" fn noise_new() -> *mut noise::Noise {
+    let layout = std::alloc::Layout::new::<noise::Noise>();
+    unsafe { std::alloc::alloc_zeroed(layout) as *mut noise::Noise }
+}
+#[no_mangle]
+pub extern "C" fn noise_fill(n: &mut noise::Noise, x: f64, z: f64, wide: f64, high: f64, octaves: u32) {
+    n.fill(x, z, wide, high, octaves);
 }
