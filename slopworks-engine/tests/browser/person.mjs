@@ -1,11 +1,11 @@
 // What a person does in the editor, with the mouse and the keyboard only. For tests/browser/editor*.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { open } from './harness.mjs';
+import { open, patience } from './harness.mjs';
 
 /** Opens the editor. Give it the context of another page to come back to the same browser later. */
 export async function editor({ width = 1280, height = 720, context, path = '/SlopworksEditor.html' } = {}) {
-  const o = await open(path, { width, height, context }), { page } = o; page.setDefaultTimeout(6000); const inside = name => page.getByRole('region', { name, exact: true });
+  const o = await open(path, { width, height, context }), { page } = o; page.setDefaultTimeout(6000 * patience); const inside = name => page.getByRole('region', { name, exact: true });
   const me = {
     ...o, inside, hierarchy: page.getByRole('tree', { name: 'Hierarchy' }), inspector: inside('Inspector'), files: inside('Project'), console: inside('Console'), toasts: page.getByRole('log', { name: 'Messages' }),
     /** Something in the scene, by its name. */
@@ -50,7 +50,7 @@ export async function editor({ width = 1280, height = 720, context, path = '/Slo
   return me;
 }
 /** Tries again until it is right. */
-export async function until(what, f, ms = 8000) { const end = Date.now() + ms; let last; for (; ;) { try { if (await f()) return; last = 'it isn’t'; } catch (e) { last = e.message; } if (Date.now() > end) throw new Error(`${what}: ${last}`); await new Promise(r => setTimeout(r, 40)); } }
+export async function until(what, f, ms = 8000) { const end = Date.now() + ms * patience; let last; for (; ;) { try { if (await f()) return; last = 'it isn’t'; } catch (e) { last = e.message; } if (Date.now() > end) throw new Error(`${what}: ${last}`); await new Promise(r => setTimeout(r, 40)); } }
 /** A test in which a person does something with the editor. It ends with a look at everything the page complained about. */
 export function person(name, f, o) {
   test(name, async () => { const me = await editor(o); try { await f(me); assert.deepEqual(me.problems, []); } catch (e) { await me.shot(`failed-${name.replace(/[^a-z0-9]+/gi, '-').slice(0, 40)}`).catch(() => { }); throw e; } finally { await me.page.close(); } });

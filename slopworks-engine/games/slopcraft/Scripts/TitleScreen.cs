@@ -15,6 +15,7 @@ public class TitleScreen : MonoBehaviour {
     void Awake() {
         Settings.Apply();
         world.seed = Random.Range(1, 100000);
+        world.viewDistance = Mathf.Min(world.viewDistance, Settings.View);
         Cursor.lockState = CursorLockMode.None;
         Time.timeScale = 1;
     }

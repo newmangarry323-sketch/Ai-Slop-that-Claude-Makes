@@ -4,14 +4,14 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { close, open } from './harness.mjs';
+import { close, open, patience } from './harness.mjs';
 
-let t, page; before(async () => { t = await open('/SlopcraftZ.html', { width: 640, height: 360 }); page = t.page; }); after(close);
+let t, page; before(async () => { t = await open('/SlopcraftZ.html', { width: 640, height: 360 }); page = t.page; page.setDefaultTimeout(30000 * patience); }); after(close);
 
 /** Runs a function in the page. It gets `g`: the engine, `m`: the GameManager, `V`: Vector3, `kind`: any class of the game. */
 const ask = (f, ...a) => page.evaluate(([f, a]) => { const g = window.game; if (!g?.scene?.roots.length || !g.kind('GameManager')) return null; const m = g.kind('GameManager').Instance; return (0, eval)(`(${f})`)({ g, m, V: g.scene.roots[0].transform.position.constructor, kind: n => g.kind(n) }, ...a); }, [f.toString(), a]);
 /** Waits until something is true in the game. */
-async function until(what, f, seconds = 30, ...a) { const end = Date.now() + seconds * 1000; for (; ;) { const r = await ask(f, ...a); if (r) return r; if (Date.now() > end) assert.fail(`This didn't happen in ${seconds} s: ${what}`); await page.waitForTimeout(60); } }
+async function until(what, f, seconds = 30, ...a) { const end = Date.now() + seconds * 1000 * patience; for (; ;) { const r = await ask(f, ...a); if (r) return r; if (Date.now() > end) assert.fail(`This didn't happen in ${seconds} s: ${what}`); await page.waitForTimeout(60); } }
 const click = async (x, y, button = 'left') => { await page.mouse.move(x, y); await page.waitForTimeout(120); await page.mouse.down({ button }); await page.waitForTimeout(80); await page.mouse.up({ button }); await page.waitForTimeout(120); };
 const hold = async (key, ms) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); };
 const place = () => ask(({ m }) => { const p = m.player.transform.position; return [p.x, p.y, p.z]; });
@@ -22,7 +22,7 @@ const fetch = async (name, n) => { await page.keyboard.down('w'); await until(`$
 const stand = (x, y, z, yaw, pitch) => ask(({ m, V }, x, y, z, yaw, pitch) => { m.player.Teleport$Vector3(new V(x, y, z)); m.player.Look$float$float(yaw, pitch); }, x, y, z, yaw, pitch);
 const playing = () => until('the world is there', ({ m, g }) => g.scene.name === 'World' && m?.view === 1, 90);
 /** Clicks into the picture, so that the mouse looks around. */
-const capture = async () => { await click(320, 180); await page.waitForFunction(() => document.pointerLockElement, null, { timeout: 5000 }); };
+const capture = async () => { await click(320, 180); await page.waitForFunction(() => document.pointerLockElement, null, { timeout: 5000 * patience }); };
 /** Holds the left mouse button until the block is gone. */
 async function dig(x, y, z, seconds = 15) { await page.mouse.down(); await until('the block breaks', ({ m }, x, y, z) => m.world.GetBlock(x, y, z) === 0, seconds, x, y, z); await page.mouse.up(); }
 
@@ -30,7 +30,7 @@ let built, start;
 
 test('title: the options change what they say', async () => {
   await until('the title', ({ g }) => g.scene?.name === 'Title', 60); await page.waitForTimeout(700);
-  await click(271, 241); assert.equal(await ask(({ kind }) => kind('Settings').Quality), 2); await click(343, 255); assert.equal(await ask(({ kind }) => kind('Settings').Quality), 0);
+  const quality = () => ask(({ kind }) => kind('Settings').Quality); await click(271, 241); await click(343, 255); let q = await quality(); for (let i = 0; i < 3 || q; i++) { await click(343, 255); const now = await quality(); assert.equal(now, (q + 1) % 3); q = now; }
   const drag = async (y, from, to) => { await page.mouse.move(from, y); await page.waitForTimeout(100); await page.mouse.down(); await page.waitForTimeout(100); await page.mouse.move(to, y, { steps: 4 }); await page.waitForTimeout(150); await page.mouse.up(); await page.waitForTimeout(100); };
   await drag(198, 377, 330); const v = await ask(({ kind }) => kind('Settings').Volume); assert.ok(v > 0.2 && v < 0.55, String(v));
   await drag(236, 332, 286); assert.equal(await ask(({ kind }) => kind('Settings').View), 3); await t.shot('slopcraft options'); await click(320, 299);        // near and simple, because this browser draws without a graphics card
@@ -62,8 +62,8 @@ test('at night a zombie comes and hurts, and a pistol stops it', async () => {
   await ask(({ m, V }) => { m.sky.time = 0.9; m.spawner.Create$string$Vector3('Zombie', new V(0.5, 60, -5)); }); await stand(0.5, 60, 2.5, 180, 0); const full = await ask(({ m }) => m.health.health); assert.equal(full, 20);
   await until('it hits', ({ m }) => m.health.health < 20, 30); await t.shot('slopcraft zombie');
   await ask(({ m, kind }) => { const s = m.bag.slots.findIndex(s => !s.item); m.bag.slots[s].Set$Item$int$int$int(kind('Items').Find$string('Pistol'), 1, 0, 12); m.hands.Choose$int(s); m.health.Restore(); });
-  const all = () => ask(({ kind }) => kind('Creature').All.Count);
-  for (let i = 0; i < 40 && await all(); i++) { await ask(({ m, kind }) => { const c = kind('Creature').All.Item?.(0) ?? [...kind('Creature').All][0]; if (!c) return; const a = m.player.transform.position, b = c.transform.position, dx = b.x - a.x, dz = b.z - a.z; m.player.Look$float$float(Math.atan2(dx, dz) * 180 / Math.PI, Math.atan2(a.y + 1.6 - b.y - 1.4, Math.hypot(dx, dz)) * 180 / Math.PI); }); await page.waitForTimeout(60); await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up(); await page.waitForTimeout(120); }
+  const near = `({ m, kind }) => [...kind('Creature').All].filter(c => c.transform.position.y > 55 && Math.hypot(c.transform.position.x - m.player.transform.position.x, c.transform.position.z - m.player.transform.position.z) < 30)`, all = () => ask(`(x) => (${near})(x).length`); // not one that waits in some cave since the first moment
+  for (let i = 0; i < 40 && await all(); i++) { await ask(`(x) => { const { m } = x, [c] = (${near})(x); if (!c) return; const a = m.player.transform.position, b = c.transform.position, dx = b.x - a.x, dz = b.z - a.z; m.player.Look$float$float(Math.atan2(dx, dz) * 180 / Math.PI, Math.atan2(a.y + 1.6 - b.y - 1.4, Math.hypot(dx, dz)) * 180 / Math.PI); }`); await page.waitForTimeout(60); await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up(); await page.waitForTimeout(120); }
   assert.equal(await all(), 0, 'it is still there'); assert.ok(await ask(({ m }) => m.hands.Slot.loaded) < 12);
 });
 test('falling from high up is the end, and then it goes on at the start', async () => {

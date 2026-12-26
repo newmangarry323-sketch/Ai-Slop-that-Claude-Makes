@@ -132,6 +132,12 @@
           "type": "TitleScreen",
           "script": "Scripts/TitleScreen.cs",
           "data": { "world": { "$part": "4" }, "turning": { "$object": "6" }, "turnSpeed": 1.6 }
+        },
+        {
+          "id": "14",
+          "type": "SpeedCheck",
+          "script": "Scripts/SpeedCheck.cs",
+          "data": { "world": { "$part": "4" }, "wanted": 26 }
         }
       ]
     }

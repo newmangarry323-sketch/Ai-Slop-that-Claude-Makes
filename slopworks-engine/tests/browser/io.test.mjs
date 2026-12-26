@@ -2,6 +2,7 @@
 import { after, afterEach, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { close, open } from './harness.mjs';
+import { until } from './person.mjs';
 
 let t; const opened = [];
 const fresh = async (o = {}) => { t = await open('/page/io', { width: 800, height: 450, ...o }); opened.push(t); await run('start'); await frames(); return t; };
@@ -29,8 +30,12 @@ test('sharp on screens with small pixels, and the mouse still fits', async () =>
 
 test('the mouse can be captured, and Escape gives it back', async () => {
   const { page } = t; await page.mouse.move(400, 200); await run('capture'); let s = await state(); assert.equal(s.lock, 1); if (!s.locked) { assert.match(s.hint, /Click/); await page.mouse.click(400, 200); await frames(5); s = await state(); assert.ok(!s.down.includes('Mouse0'), 'that click only captures the mouse'); }
-  assert.deepEqual([s.locked, s.cursor, s.hint, s.refused], [true, 'none', '', false]); const before = s.looked; await page.mouse.move(440, 180, { steps: 4 }); s = await state(); about(s.looked[0] - before[0], 2, 0.3); about(s.looked[1] - before[1], 1, 0.3); await page.mouse.click(440, 180); s = await state(); assert.deepEqual(s.at, [400, 225], 'it counts as being in the middle');
+  assert.deepEqual([s.locked, s.cursor, s.hint, s.refused], [true, 'none', '', false]); const before = s.looked; await page.mouse.move(440, 180, { steps: 4 }); await until('the movement arrives', async () => Math.abs((s = await state()).looked[0] - before[0]) > 1.7); about(s.looked[0] - before[0], 2, 0.3); about(s.looked[1] - before[1], 1, 0.3); await page.mouse.click(440, 180); s = await state(); assert.deepEqual(s.at, [400, 225], 'it counts as being in the middle');
   await run('lose'); await frames(5); s = await state(); assert.deepEqual([s.locked, s.lock, s.cursor], [false, 0, '']); assert.ok(s.down.includes('Escape'));
+});
+test('a slow browser may take its time with the mouse', async () => {
+  const { page } = t; await ask('{ const real = Element.prototype.requestPointerLock; Element.prototype.requestPointerLock = function () { setTimeout(() => real.call(this)?.catch?.(() => { }), 1300); }; 0 }'); await page.mouse.move(400, 200); await run('capture'); await new Promise(r => setTimeout(r, 1500));
+  await page.mouse.click(400, 200); await page.waitForFunction(() => document.pointerLockElement); const s = await state(); assert.deepEqual([s.locked, s.refused, s.hint], [true, false, '']);
 });
 test('a button can start the game and capture the mouse with the same click', async () => { await run('button'); await frames(); await t.page.mouse.click(400, 225, { delay: 40 }); await frames(5); const s = await state(); assert.deepEqual([s.buttons, s.locked, s.refused], [1, true, false]); await run('letGo'); await frames(5); const e = await state(); assert.equal(e.locked, false); assert.ok(!e.down.includes('Escape'), 'the script did it, not the player'); });
 test('where the mouse can’t be captured, looking around still works', async () => {

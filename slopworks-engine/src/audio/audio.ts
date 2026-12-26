@@ -98,7 +98,7 @@ export class AudioSystem implements System {
   // --- every frame ----------------------------------------------------------------------------
 
   /** The scene goes away. Sounds of objects that stay go on. */
-  end() { for (const v of this.voices.filter(v => !v.source)) this.stop(v); }
+  end() { for (const v of this.voices.filter(v => !v.source)) this.stop(v); if (!this.engine.playing) this.reset(); }
   begin() { if (!this.engine.playing) for (const v of [...this.voices]) this.stop(v); }
   reset() { AudioListener.volume = 1; AudioListener.pause = false; }
   late() {

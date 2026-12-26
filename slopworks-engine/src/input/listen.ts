@@ -59,7 +59,7 @@ export function listen(input: InputSystem, el: HTMLElement, o: Listening = {}): 
   let failed = () => { };
   const show = () => { const w = wants(), got = locked(); el.style.cursor = w && (got || input.refused) || !input.visible ? 'none' : ''; o.waiting?.(w && !got && !input.refused); };
   on(doc, 'pointerlockerror', () => failed());
-  on(doc, 'pointerlockchange', () => { win.clearTimeout(asked); asked = 0; const got = locked(); if (got) worked = true; else if (wants()) lost = performance.now(); input.captured(got); if (got && !wants()) doc.exitPointerLock(); show(); });
+  on(doc, 'pointerlockchange', () => { win.clearTimeout(asked); asked = 0; const got = locked(); if (got) { worked = true; input.refused = false; } else if (wants()) lost = performance.now(); input.captured(got); if (got && !wants()) doc.exitPointerLock(); show(); }); // it may come late, after it was given up
   input.onCursor = () => { if (wants()) ask(); else if (locked()) doc.exitPointerLock(); show(); }; if (wants()) input.onCursor(); else show();
   return () => { end.abort(); win.clearTimeout(asked); if (locked()) doc.exitPointerLock(); input.onCursor = null; input.release(); el.style.cursor = ''; o.waiting?.(false); };
 }

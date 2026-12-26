@@ -26,10 +26,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Everything that doesn't need Windows: types, unit tests, and the editor and the game in a real browser.
+  # Types, unit tests, and the two finished pages.
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: slopworks-engine
@@ -43,24 +43,47 @@ jobs:
         run: npm test
       - name: Build the editor and the game
         run: npm run build
-      # The browser is only needed for these tests, so it isn't one of the project's own packages.
-      - name: Get a browser
-        run: |
-          npm install --no-save playwright@1.63.0
-          npx playwright install --with-deps chromium
-      - name: Use the editor and play the game in the browser
-        run: node tools/build.mjs browser-tests
       - uses: actions/upload-artifact@v4
         with:
           name: Slopworks-web
           path: |
             slopworks-engine/dist/SlopworksEditor.html
             slopworks-engine/dist/SlopcraftZ.html
+
+  # Uses the editor and plays the game in a real browser, like a person. These machines have no graphics card, so
+  # drawing takes long. That's why each group of tests gets a machine of its own.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: [editor.test, editor-files, editor-keeping, editor-objects, editor-scene, slopcraft, io render voxel]
+    defaults:
+      run:
+        working-directory: slopworks-engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      # The browser is only needed for these tests, so it isn't one of the project's own packages.
+      - name: Get a browser
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Use the editor or play the game
+        run: |
+          for part in ${{ matrix.tests }}; do
+            node tools/build.mjs browser-tests "$part"
+          done
       - name: Keep the pictures of tests that failed
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: Slopworks-failed-tests
+          name: Slopworks-failed-tests-${{ strategy.job-index }}
           path: slopworks-engine/dist/shots/
 
   windows:
@@ -165,7 +188,7 @@ jobs:
 
   # Only if the commit message or the person who starts it asks for it.
   publish:
-    needs: [check, windows]
+    needs: [check, browser, windows]
     if: contains(github.event.head_commit.message, '[slopworks-release]') || inputs.publish
     runs-on: ubuntu-latest
     permissions:

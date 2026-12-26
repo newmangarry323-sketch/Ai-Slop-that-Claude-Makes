@@ -123,10 +123,12 @@ export class VoxelWorld extends CustomRenderer {
     const d = this.distance; if (x === this.cx && z === this.cz && d === this.planned) return; this.cx = x; this.cz = z; this.planned = d; this.next = 0;
     for (const [k, [cx, cz]] of this.columns) if (Math.max(Math.abs(cx - x), Math.abs(cz - z)) > d + 2) { this.columns.delete(k); core.voxel_close(this._at, cx, cz); this.drawer?.drop(cx, cz); }
   }
+  /** So many milliseconds go into new columns now, and as many into their faces. Where a picture takes long anyway, a part of that time: otherwise the world would come too slowly on a slow computer. */
+  private patience(ready: boolean): number { return Math.max(this.loadTime, ready ? 0 : 14, Math.min(state.engine.clock.realDelta, 1) * (ready ? 150 : 300)); } // nobody minds a stutter while there is no ground
   /** Goes on with what is missing, around a place or where it was. */
   _load(at: Vector3 | null) {
     if (!this._at) return; if (!this.blocks) { if (!this.warned && state.engine.playing) { this.warned = true; state.engine.warn(`'${this.name}' has no block set, so there is nothing to see. Create one in the Project window and drag it into the Blocks field of its VoxelWorld.`, this); } return; }
-    this.kinds(); if (at) this.go(Math.floor(at.x / WIDE), Math.floor(at.z / WIDE)); else this.go(this.cx, this.cz); const all = around(this.distance), t = performance.now(), time = this.IsReady(at ?? new Vector3(this.cx * WIDE, 0, this.cz * WIDE)) ? this.loadTime : Math.max(this.loadTime, 14); // nobody minds a stutter while there is no ground
+    this.kinds(); if (at) this.go(Math.floor(at.x / WIDE), Math.floor(at.z / WIDE)); else this.go(this.cx, this.cz); const all = around(this.distance), t = performance.now(), time = this.patience(this.IsReady(at ?? new Vector3(this.cx * WIDE, 0, this.cz * WIDE)));
     for (; this.next < all.length; this.next++) { const [x, z] = all[this.next]; if (this.columns.has(keyOf(this.cx + x, this.cz + z))) continue; if (performance.now() - t > time) break; this.make(this.cx + x, this.cz + z); }
   }
 
@@ -149,7 +151,7 @@ export class VoxelWorld extends CustomRenderer {
     const add = (x: number, z: number, changed: boolean) => { const k = keyOf(x, z), i = x - this.cx, j = z - this.cz; if (seen.has(k)) return; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (!this.columns.has(keyOf(x + a, z + b))) return; seen.add(k); list.push({ x, z, k, far: i * i + j * j - (changed && d.columns.has(k) ? 1e6 : 0) }); }; // what the player changed comes first
     for (let i = 0; i < n; i++) add(U[at + i * 3] | 0, U[at + i * 3 + 1] | 0, U[at + i * 3 + 2] === 2);
     if (this.again.size) for (const k of this.again) { const c = this.columns.get(k); if (c) add(c[0], c[1], false); else this.again.delete(k); }
-    list.sort((a, b) => a.far - b.far); const t = performance.now(), time = Math.max(this.loadTime, this.progress < 0.3 ? 14 : 0);
+    list.sort((a, b) => a.far - b.far); const t = performance.now(), time = this.patience(this.progress >= 0.3);
     for (let i = 0; i < list.length && (i < 1 || list[i].far < 0 && i < 9 || performance.now() - t < time); i++) { const { x, z, k } = list[i]; this.again.delete(k); if (core.voxel_build(this._at, x, z)) d.take(this._at, x, z); }
   }
   /** Columns that have to be put on the graphics card again although nothing changed. */

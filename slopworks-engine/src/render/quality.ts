@@ -19,6 +19,9 @@ export const QUALITIES: Quality[] = [
 export const quality: Quality = { ...QUALITIES[2] };
 let level = 2;
 
+/** Remembers the quality of now. Gives back a function that brings it back. */
+export const keepQuality = () => { const l = level, was = { ...quality }; return () => { level = l; Object.assign(quality, was); }; };
+
 export class QualitySettings {
   static get names() { return QUALITIES.map(q => q.name); }
   static GetQualityLevel() { return level; }

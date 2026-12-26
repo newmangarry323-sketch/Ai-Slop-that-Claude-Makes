@@ -1,11 +1,11 @@
 // Everything that has to do with the picture.
-import { component, F, publish } from '../core/index';
+import { component, Engine, F, publish, type System } from '../core/index';
 import './assets';
 import { Camera } from './camera';
 import { Light } from './light';
 import { Material, Shader } from './material';
 import { Mesh } from './mesh';
-import { QualitySettings } from './quality';
+import { keepQuality, QualitySettings } from './quality';
 import { MeshFilter, MeshRenderer, Renderer } from './renderers';
 import { Screen } from './screen';
 import { Texture, Texture2D } from './texture';
@@ -25,6 +25,9 @@ component(Camera, {
     F.bool('orthographic', { tooltip: 'Without perspective: far things aren’t smaller.' }), F.float('orthographicSize', { min: 0.01 }), F.float('fieldOfView', { range: [1, 179] }), F.float('nearClipPlane', { min: 0.001 }), F.float('farClipPlane', { min: 0.01 }), F.float('depth', { tooltip: 'Cameras are drawn from low to high.' }), F.value('rect', 'Rect', { tooltip: 'Which part of the screen it fills, from 0 to 1.' }),
   ],
 });
+/** A game may change the picture quality. When it ends, the editor has its own again. */
+class QualityKeeper implements System { private back: (() => void) | null = null; constructor(private readonly engine: Engine) { } reset() { this.back = keepQuality(); } end() { if (!this.engine.playing) { this.back?.(); this.back = null; } } }
+Engine.parts.push(QualityKeeper);
 for (const [name, cls] of Object.entries({ Renderer, Mesh, Material, Shader, Texture, Texture2D, Screen, QualitySettings })) publish(name, cls);
 
 export * from './mesh'; export * from './primitives'; export * from './texture'; export * from './material'; export * from './light'; export * from './screen'; export * from './camera'; export * from './renderers'; export * from './quality'; export * from './gpu'; export * from './sky'; export * from './painter'; export * from './models'; export { TEXTURE_META } from './assets'; export * from './particles';

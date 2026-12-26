@@ -2,7 +2,7 @@ import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Quaternion, Vector3 } from '../src/math/index';
 import { Engine, EngineObject, GameObject, type LogEntry, MonoBehaviour, Project, serializeScene, Time } from '../src/core/index';
-import { Camera } from '../src/render/index';
+import { Camera, quality, QualitySettings } from '../src/render/index';
 import { AudioClip, AudioListener, AudioSource, AudioSystem, PRESETS, SoundRecipe } from '../src/audio/index';
 
 let engine: Engine, project: Project, logs: LogEntry[] = [];
@@ -13,6 +13,10 @@ const recipe = (set: Partial<SoundRecipe>) => Object.assign(new SoundRecipe(), {
 const loud = (d: Float32Array) => Math.sqrt(d.reduce((s, x) => s + x * x, 0) / d.length), crossings = (d: Float32Array) => { let n = 0; for (let i = 1; i < d.length; i++) if (d[i - 1] < 0 && d[i] >= 0) n++; return n; };
 /** How much of a sound is above 2000 Hz, roughly: what is left after subtracting a smoothed copy. */
 const bright = (d: Float32Array) => { let low = 0, high = 0, all = 0; const k = 1 - Math.exp(-2 * Math.PI * 2000 / 44100); for (const x of d) { low += (x - low) * k; high += (x - low) ** 2; all += x * x; } return high / all; };
+
+test('Stop brings back the volume and the picture quality from before', () => {
+  engine.stop(); QualitySettings.SetQualityLevel(1); engine.play(); AudioListener.volume = 0.2; AudioListener.pause = true; QualitySettings.SetQualityLevel(0); quality.shadows = 0; engine.stop(); assert.deepEqual([AudioListener.volume, AudioListener.pause, QualitySettings.GetQualityLevel(), quality.shadows, quality.samples], [1, false, 1, 1024, 2]); engine.play(); assert.equal(QualitySettings.GetQualityLevel(), 1); engine.stop(); QualitySettings.SetQualityLevel(2);
+});
 
 // --- making sounds --------------------------------------------------------------------------
 

@@ -11,6 +11,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 export const shots = join(dist, 'shots'); mkdirSync(shots, { recursive: true });
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
+/** The machines of GitHub are several times slower, above all at drawing. So whatever a test waits for may take this many times longer there. */
+export const patience = process.env.CI ? 6 : 1;
 let server, browser;
 async function start() {
   if (server) return;
