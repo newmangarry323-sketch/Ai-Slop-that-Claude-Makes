@@ -1,0 +1,165 @@
+// The engine: holds the project and the scene that is open, and runs the game frame by frame.
+import type { ScriptType } from '../csharp/compiler';
+import { type Class, describeError, loopClock } from '../csharp/index';
+import type { FieldInfo } from '../csharp/compiler';
+import { Component, type MonoBehaviour } from './component';
+import { Routines, Timers } from './coroutine';
+import { type ObjectData, prefabData, Reader, readSettings, type SceneData, serializeScene } from './files';
+import { GameObject } from './gameobject';
+import { Life, send } from './life';
+import type { DebugLine, LogEntry } from './log';
+import { type Cls, EngineObject, isA, type Kind, state } from './object';
+import { Prefs, type Store } from './prefs';
+import { plainName, type Project } from './project';
+import { describe, engineClass, engineComponent, type TypeInfo, type ComponentInfo } from './registry';
+import { AsyncOperation, SceneManager } from './scenes';
+import { type Loop, Scene } from './scene';
+import { Clock } from './time';
+
+/** A part of the engine that takes part in every frame: input, physics, sound… */
+export interface System {
+  /** A scene was built, or play started. */
+  begin?(): void;
+  /** Before anything else in a frame. */
+  early?(dt: number): void;
+  /** After FixedUpdate. */
+  fixed?(dt: number): void;
+  /** After Update. */
+  update?(dt: number): void;
+  /** After LateUpdate. */
+  late?(dt: number): void;
+  /** The scene is about to go away. */
+  end?(): void;
+}
+interface Events { log: (l: LogEntry) => void; quit: () => void; break: () => void; scene: () => void }
+export interface Options { store?: Store | null; /** The editor is around the game. */ editing?: boolean }
+
+export class Engine {
+  readonly clock = new Clock();
+  readonly life = new Life(this);
+  readonly routines = new Routines(this);
+  readonly timers = new Timers(this);
+  readonly systems: System[] = [];
+  readonly prefs: Prefs;
+  readonly editing: boolean;
+  scene: Scene;
+  playing = false;
+  /** When the scene that is open now was loaded. */
+  loadedAt = 0;
+  /** Lines from Debug.DrawLine. */
+  lines: DebugLine[] = [];
+  lastLog: LogEntry | null = null;
+  private readonly listeners: { [K in keyof Events]?: Events[K][] } = {};
+  private scripts = new Map<string, TypeInfo>();
+  /** The scene as it was before play started. */
+  private before: { data: SceneData; name: string; asset: string } | null = null;
+  private next: { asset: string; op: AsyncOperation } | null = null;
+
+  constructor(readonly project: Project, options: Options = {}) {
+    state.engine = this; this.editing = !!options.editing; this.prefs = new Prefs(options.store ?? null, 'slopworks:' + project.settings.title); this.scene = new Scene(this);
+  }
+
+  // --- news --------------------------------------------------------------------------
+
+  on<K extends keyof Events>(what: K, f: Events[K]) { (this.listeners[what] ??= [] as never).push(f); }
+  emit<K extends keyof Events>(what: K, ...a: Parameters<Events[K]>) { for (const f of this.listeners[what] ?? []) (f as (...a: unknown[]) => void)(...a); }
+  log(level: LogEntry['level'], text: string, object: EngineObject | null = null, at?: { file: string; line: number; stack: string }) {
+    const w = at ?? describeError(new Error()); this.lastLog = { level, text, file: w.file, line: w.line, stack: w.stack, object }; this.emit('log', this.lastLog);
+  }
+  warn(text: string, object: EngineObject | null = null) { this.log('warning', text, object); }
+  /** A mistake in a script. */
+  fail(e: unknown, object: EngineObject | null) { const d = describeError(e); this.log('error', `${d.type}: ${d.message}`, object, d); }
+
+  // --- what there is --------------------------------------------------------------------
+
+  /** Tells the engine about the project's scripts, after they were compiled. */
+  setScripts(types: ScriptType[], classes: Map<string, Class>) {
+    this.scripts = new Map();
+    for (const t of types) { const cls = classes.get(t.id) as unknown as Cls | undefined; if (!cls) continue; const info = { ...t, script: t.file, cls } as TypeInfo & { fields: FieldInfo[] }; describe(cls, info); this.scripts.set(t.id, info); }
+  }
+  scriptTypes(): TypeInfo[] { return [...this.scripts.values()]; }
+  private script(id: string, file?: string): TypeInfo | null { const t = this.scripts.get(id); if (t && (!file || t.script === file)) return t; const inFile = [...this.scripts.values()].filter(x => x.script === file); return inFile.length === 1 ? inFile[0] : t ?? null; }
+  /** For a component in a file. A script is found by its file as well, for when its class got another name. */
+  componentInfo(id: string, file?: string): ComponentInfo | null { const t = file ? this.script(id, file) : engineComponent(id); return t && t.cls.prototype instanceof Component ? t as ComponentInfo : null; }
+  assetInfo(id: string, file?: string): TypeInfo | null { const t = this.script(id, file); return t && !(t.cls.prototype instanceof Component) ? t : null; }
+  /** A class by the name it has in scripts. */
+  kind(name: string): Cls | null { const t = this.scripts.get(name) ?? [...this.scripts.values()].find(x => x.name === name); return t?.cls ?? engineClass(name); }
+  isKind(o: EngineObject, kind: Kind): boolean { return isA(o, kind) || o instanceof GameObject && this.partOf(o, kind) !== null; }
+  private partOf(g: GameObject, kind: Kind) { return g._components.find(c => isA(c, kind)) ?? null; }
+  /** The object as a field of this type wants it: a field for a Rigidbody can be given an object that has one. */
+  fit(o: EngineObject, type: string): EngineObject | null {
+    const C = this.kind(type); if (!C) return null; if (o instanceof C) return o;
+    const g = o instanceof GameObject ? o : o instanceof Component ? o._go : null; return g && (g instanceof C ? g : this.partOf(g, C));
+  }
+
+  // --- opening scenes ---------------------------------------------------------------------
+
+  /** Opens a scene for editing. `null` gives an empty one. */
+  open(data: SceneData | null, name = '', asset = '') { if (this.playing) this.finish(); this.playing = false; this.before = null; this.clear(); this.build(data, name, asset); }
+  /** Starts to play: the scene that is open, or this one. */
+  play(data?: SceneData, name = this.scene.name, asset = this.scene._asset) {
+    if (this.playing) this.stop();
+    data ??= serializeScene(this.scene); this.before = { data, name, asset };
+    this.clear(); this.project.forget(); this.restart(); this.playing = true; this.build(data, name, asset);
+  }
+  /** Back to editing, with everything as it was before. */
+  stop() {
+    if (!this.playing) return;
+    for (const g of this.scene.objects()) for (const c of g._components) if ('_awake' in c) send(this, c as MonoBehaviour, 'OnApplicationQuit');
+    this.finish(); this.playing = false; this.project.forget(); const b = this.before; this.before = null; this.clear(); this.build(b?.data ?? null, b?.name, b?.asset);
+  }
+  /** Starts a finished game. */
+  start(asset: string) { const r = this.project.record(asset), data = r && this.sceneFile(asset); if (!r || !data) throw new Error('This game has no scene to start with.'); this.clear(); this.restart(); this.playing = true; this.build(data, plainName(r.path), asset); }
+  private restart() { Object.assign(this.clock, new Clock()); this.loadedAt = 0; this.lines = []; SceneManager.sceneLoaded = null; loopClock.start = performance.now(); }
+  /** Ends every script. */
+  private finish() { loopClock.start = performance.now(); for (const g of [...this.scene.roots]) this.life.destroy(g); this.prefs.save(); }
+  private clear(stay: GameObject[] = []) {
+    for (const s of this.systems) s.end?.();
+    for (const g of [...this.scene.roots]) if (!stay.includes(g)) this.life.destroy(g);
+    if (!stay.length) { this.life.clear(); this.routines.clear(); this.timers.clear(); } this.next = null;
+  }
+  private build(data: SceneData | null, name = '', asset = '', stay: GameObject[] = []) {
+    const old = this.scene, s = this.scene = new Scene(this); s.name = name; s._asset = asset; readSettings(s, data?.settings ?? {});
+    const r = new Reader(this), tops = (data?.objects ?? []).map(o => r.object(o, null)); r.finish(); s.lastId = r.highest;
+    for (const s of this.systems) s.begin?.();
+    for (const g of stay) { old._unroot(g); s._root(g); for (const x of g._tree()) for (const c of x._components) if (c._on) { old._uncount(c); s._count(c); } }
+    for (const g of tops) s._root(g);
+    this.life.update(...tops); this.loadedAt = this.clock.time; this.emit('scene');
+  }
+  private sceneFile(asset: string): SceneData | null { const r = this.project.record(asset); try { return JSON.parse(r?.text ?? 'null') as SceneData | null; } catch { this.warn(`'${r?.path}' is damaged and can't be read.`); return null; } }
+  /** Changes to another scene at the start of the next frame. */
+  change(asset: string): AsyncOperation { const op = new AsyncOperation(); this.next = { asset, op }; return op; }
+  private changeNow() {
+    const { asset, op } = this.next!, data = this.sceneFile(asset), stay = this.scene.roots.filter(g => g._stays), name = plainName(this.project.record(asset)?.path ?? ''); this.next = null; if (!data) return;
+    this.clear(stay); this.build(data, name, asset, stay); op.isDone = true;
+    try { SceneManager.sceneLoaded?.(this.scene, 0); } catch (e) { this.fail(e, null); }
+  }
+
+  /** Puts a prefab into a scene, connected to its file. */
+  place(prefab: string, scene: Scene, parent: GameObject | null = null): GameObject {
+    const base = prefabData(this, prefab), r = new Reader(this), d: ObjectData = { id: String(++scene.lastId), prefab, position: base?.position ?? [0, 0, 0], rotation: base?.rotation ?? [0, 0, 0] }, g = r.object(d, parent?._t ?? null); r.finish();
+    if (!parent) scene._root(g); else g._enter(scene); this.life.update(g); return g;
+  }
+
+  // --- running ---------------------------------------------------------------------------------
+
+  /** Calls a message on every script that has it. */
+  loop(message: Loop) {
+    for (const s of this.scene.loops[message].slice()) { if (!s._on) continue; if (!s._started) this.life.begin(s); if (s._on) send(this, s, message); }
+  }
+  /** One picture's worth of game. `dt`: seconds since the last one. */
+  frame(dt: number) {
+    if (!this.playing) return;
+    const c = this.clock; loopClock.start = performance.now();
+    if (this.next) this.changeNow();
+    c.advance(dt); this.lines = this.lines.filter(l => l.until >= c.time);
+    for (const s of this.systems) s.early?.(c.delta);
+    this.life.beginAll();
+    while (c.next()) { this.loop('FixedUpdate'); for (const s of this.systems) s.fixed?.(c.fixed); this.routines.step('fixed'); c.endFixed(); }
+    this.loop('Update'); this.timers.step(); this.routines.step('update');
+    for (const s of this.systems) s.update?.(c.delta);
+    this.loop('LateUpdate');
+    for (const s of this.systems) s.late?.(c.delta);
+    this.routines.step('end'); this.life.sweep(); this.prefs.save();
+  }
+}

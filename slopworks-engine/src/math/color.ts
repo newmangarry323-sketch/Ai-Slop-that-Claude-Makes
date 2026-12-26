@@ -3,7 +3,8 @@ import { Mathf } from './mathf';
 /** Colour with channels from 0 to 1, in the same (sRGB) space as colour pickers. */
 export class Color {
   r: number; g: number; b: number; a: number;
-  constructor(r = 0, g = 0, b = 0, a = 1) { this.r = r; this.g = g; this.b = b; this.a = a; }
+  /** `new Color()` is fully transparent, `new Color(r, g, b)` fully solid, as in Unity. */
+  constructor(r = 0, g = 0, b = 0, a = arguments.length ? 1 : 0) { this.r = r; this.g = g; this.b = b; this.a = a; }
 
   static get white() { return new Color(1, 1, 1); }
   static get black() { return new Color(0, 0, 0); }

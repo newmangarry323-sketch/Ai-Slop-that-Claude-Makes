@@ -164,3 +164,5 @@ test('Color, Rect, Bounds, Ray, Plane', () => {
   const d = { v: 0 };
   assert.ok(new Plane(Vector3.up, Vector3.zero).Raycast(new Ray(new Vector3(0, 10, 0), Vector3.down), d)); near(d.v, 10);
 });
+
+test('a colour made from nothing is transparent, as in C#', () => { assert.equal(new Color().a, 0); assert.equal(new Color(1, 1, 1).a, 1); assert.equal(new Color(1, 1, 1, 0.5).a, 0.5); });
