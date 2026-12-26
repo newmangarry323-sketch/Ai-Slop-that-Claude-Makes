@@ -53,7 +53,7 @@ function fits(v: Any, t: Type): boolean {
 
 let engine: Engine, logs: LogEntry[] = [], input: InputSystem;
 const start = (project = new Project()) => { setScreenSize(1280, 720); engine = new Engine(project); logs = []; engine.on('log', l => logs.push(l)); input = engine.part(InputSystem); engine.part(UiSystem).surface = new Paper(); };
-beforeEach(() => { start(); engine.play(); });
+beforeEach(() => { start(); engine.play(); lib.Random.InitState(1); });
 const frames = (n: number, dt = 0.02) => { for (let i = 0; i < n; i++) engine.frame(dt); };
 const said = () => logs.map(l => l.text), wrong = () => logs.filter(l => l.level !== 'log').map(l => `${l.file}:${l.line} ${l.text}\n${l.stack}`);
 
@@ -174,7 +174,7 @@ test('a camera follows', () => {
 });
 
 test('a spawner makes enemies, which chase the player and can be shot', () => {
-  use(...files); const model = cube('Zombie', new Vector3(0, -50, 0)); add(model, 'Enemy').speed = 4; const s = make('spawner', new Vector3(0, 0, 10)), spawner = add(s, 'Spawner'); spawner.prefab = model; spawner.most = 2; spawner.interval = 0.2;
+  use(...files); const model = cube('Zombie', new Vector3(0, -50, 0)); add(model, 'Enemy').speed = 4; const s = make('spawner', new Vector3(0, 0, 20)), spawner = add(s, 'Spawner'); spawner.prefab = model; spawner.most = 2; spawner.interval = 0.2;
   const player = make('player'); player.tag = 'Player'; model.SetActive(true); frames(9); assert.equal(spawner.Alive, 0); frames(5); assert.equal(spawner.Alive, 1); assert.ok(said().includes('Watch out!')); frames(40); assert.equal(spawner.Alive, 2); assert.equal(s.transform.childCount, 2);
   const first = s.transform.GetChild(0).gameObject; assert.equal(first.name, 'Enemy 1'); const enemy = first.GetComponent(engine.kind('Enemy')! as Any) as Any, from = first.transform.position.magnitude; assert.equal(enemy.state, 0); enemy.sight = 50; frames(25); assert.equal(enemy.state, 1); assert.ok(first.transform.position.magnitude < from - 1);
 
