@@ -1,0 +1,18 @@
+{
+  "wave": "Saw",
+  "tone": 84,
+  "slide": -26,
+  "thick": 1,
+  "noise": 0.35,
+  "tremolo": 0.5,
+  "tremoloSpeed": 18,
+  "voice": 0.7,
+  "vowel": 2.4,
+  "vowelEnd": 0.4,
+  "attack": 0.05,
+  "hold": 1.2,
+  "decay": 1.7,
+  "echo": 0.42,
+  "echoTime": 0.25,
+  "volume": 1
+}

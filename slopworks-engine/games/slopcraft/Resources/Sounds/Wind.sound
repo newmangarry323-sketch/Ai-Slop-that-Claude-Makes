@@ -1,0 +1,11 @@
+{
+  "wave": "Noise",
+  "tone": 16000,
+  "hold": 6,
+  "lowPass": 480,
+  "resonance": 0.55,
+  "tremolo": 0.45,
+  "tremoloSpeed": 0.21,
+  "seamless": true,
+  "volume": 0.5
+}

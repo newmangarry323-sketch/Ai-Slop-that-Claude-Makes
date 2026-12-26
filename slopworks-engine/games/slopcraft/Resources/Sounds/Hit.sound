@@ -1,0 +1,12 @@
+{
+  "wave": "Saw",
+  "tone": 210,
+  "slide": -20,
+  "noise": 0.45,
+  "hold": 0.03,
+  "decay": 0.13,
+  "punch": 0.6,
+  "lowPass": 3000,
+  "volume": 0.7,
+  "variation": 2
+}

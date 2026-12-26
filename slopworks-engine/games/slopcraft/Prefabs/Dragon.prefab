@@ -1,0 +1,482 @@
+{
+  "id": "126",
+  "name": "Dragon",
+  "tag": "Enemy",
+  "layer": 7,
+  "position": [0, 0, 0],
+  "rotation": [0, 0, 0],
+  "scale": [1.8, 1.8, 1.8],
+  "components": [
+    {
+      "id": "127",
+      "type": "Rigidbody",
+      "data": {
+        "mass": 1,
+        "linearDamping": 0,
+        "angularDamping": 0.05,
+        "useGravity": false,
+        "isKinematic": true,
+        "interpolation": "None",
+        "constraints": 0
+      }
+    },
+    {
+      "id": "128",
+      "type": "AudioSource",
+      "data": {
+        "clip": null,
+        "playOnAwake": false,
+        "loop": false,
+        "mute": false,
+        "volume": 1,
+        "pitch": 1,
+        "panStereo": 0,
+        "spatialBlend": 1,
+        "minDistance": 3,
+        "maxDistance": 120,
+        "rolloffMode": "Logarithmic"
+      }
+    },
+    {
+      "id": "129",
+      "type": "Dragon",
+      "script": "Scripts/Dragon.cs",
+      "data": {
+        "title": "Dragon",
+        "health": 260,
+        "loot": "Dragon",
+        "hurtSound": "Dragon hurt",
+        "fullHealth": 0,
+        "speed": 13,
+        "circle": 24,
+        "above": 17,
+        "biteDamage": 7,
+        "fireDamage": 9,
+        "firePause": 3.2,
+        "divePause": 16,
+        "fireball": { "$asset": "Prefabs/Fireball.prefab" }
+      }
+    }
+  ],
+  "children": [
+    {
+      "id": "130",
+      "name": "Body",
+      "layer": 7,
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        { "id": "131", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh0" } } },
+        {
+          "id": "132",
+          "type": "MeshRenderer",
+          "data": { "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }], "shadowCastingMode": "On", "receiveShadows": true, "sortingOrder": 0 }
+        },
+        { "id": "133", "type": "BoxCollider", "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [0.95, 0.8, 1.5] } }
+      ],
+      "children": [
+        {
+          "id": "134",
+          "name": "Neck",
+          "layer": 7,
+          "position": [0, 0.125, 0.625],
+          "rotation": [0, 0, 0],
+          "components": [
+            { "id": "135", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh1" } } },
+            {
+              "id": "136",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            },
+            {
+              "id": "137",
+              "type": "BoxCollider",
+              "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0.25], "size": [0.42, 0.42, 0.55] }
+            }
+          ],
+          "children": [
+            {
+              "id": "138",
+              "name": "Neck 2",
+              "layer": 7,
+              "position": [0, 0, 0.46875],
+              "rotation": [0, 0, 0],
+              "components": [
+                { "id": "139", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh2" } } },
+                {
+                  "id": "140",
+                  "type": "MeshRenderer",
+                  "data": {
+                    "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
+                    "shadowCastingMode": "On",
+                    "receiveShadows": true,
+                    "sortingOrder": 0
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "id": "141",
+                  "name": "Head",
+                  "layer": 7,
+                  "position": [0, 0, 0.46875],
+                  "rotation": [0, 0, 0],
+                  "components": [
+                    { "id": "142", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh3" } } },
+                    {
+                      "id": "143",
+                      "type": "MeshRenderer",
+                      "data": {
+                        "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
+                        "shadowCastingMode": "On",
+                        "receiveShadows": true,
+                        "sortingOrder": 0
+                      }
+                    },
+                    {
+                      "id": "144",
+                      "type": "BoxCollider",
+                      "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0.05, 0.3], "size": [0.6, 0.55, 0.75] }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "id": "145",
+                      "name": "Jaw",
+                      "layer": 7,
+                      "position": [0, -0.1875, 0.0625],
+                      "rotation": [0, 0, 0],
+                      "components": [
+                        { "id": "146", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh4" } } },
+                        {
+                          "id": "147",
+                          "type": "MeshRenderer",
+                          "data": {
+                            "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
+                            "shadowCastingMode": "On",
+                            "receiveShadows": true,
+                            "sortingOrder": 0
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "148",
+                      "name": "Horn right",
+                      "layer": 7,
+                      "position": [0.15625, 0.25, 0.0625],
+                      "rotation": [0, 0, 0],
+                      "components": [
+                        { "id": "149", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh5" } } },
+                        {
+                          "id": "150",
+                          "type": "MeshRenderer",
+                          "data": {
+                            "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
+                            "shadowCastingMode": "On",
+                            "receiveShadows": true,
+                            "sortingOrder": 0
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "151",
+                      "name": "Horn left",
+                      "layer": 7,
+                      "position": [-0.15625, 0.25, 0.0625],
+                      "rotation": [0, 0, 0],
+                      "components": [
+                        { "id": "152", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh6" } } },
+                        {
+                          "id": "153",
+                          "type": "MeshRenderer",
+                          "data": {
+                            "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
+                            "shadowCastingMode": "On",
+                            "receiveShadows": true,
+                            "sortingOrder": 0
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "154",
+          "name": "Tail",
+          "layer": 7,
+          "position": [0, 0.0625, -0.625],
+          "rotation": [0, 0, 0],
+          "components": [
+            { "id": "155", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh7" } } },
+            {
+              "id": "156",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            },
+            {
+              "id": "157",
+              "type": "BoxCollider",
+              "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, -0.28], "size": [0.45, 0.45, 0.6] }
+            }
+          ],
+          "children": [
+            {
+              "id": "158",
+              "name": "Tail 2",
+              "layer": 7,
+              "position": [0, 0, -0.53125],
+              "rotation": [0, 0, 0],
+              "components": [
+                { "id": "159", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh8" } } },
+                {
+                  "id": "160",
+                  "type": "MeshRenderer",
+                  "data": {
+                    "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
+                    "shadowCastingMode": "On",
+                    "receiveShadows": true,
+                    "sortingOrder": 0
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "id": "161",
+                  "name": "Tail 3",
+                  "layer": 7,
+                  "position": [0, 0, -0.53125],
+                  "rotation": [0, 0, 0],
+                  "components": [
+                    { "id": "162", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh9" } } },
+                    {
+                      "id": "163",
+                      "type": "MeshRenderer",
+                      "data": {
+                        "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
+                        "shadowCastingMode": "On",
+                        "receiveShadows": true,
+                        "sortingOrder": 0
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "id": "164",
+                      "name": "Fin",
+                      "layer": 7,
+                      "position": [0, 0, -0.5625],
+                      "rotation": [0, 0, 0],
+                      "components": [
+                        { "id": "165", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh10" } } },
+                        {
+                          "id": "166",
+                          "type": "MeshRenderer",
+                          "data": {
+                            "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
+                            "shadowCastingMode": "On",
+                            "receiveShadows": true,
+                            "sortingOrder": 0
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "167",
+          "name": "Wing right",
+          "layer": 7,
+          "position": [0.375, 0.25, 0.4375],
+          "rotation": [0, 0, 0],
+          "components": [
+            { "id": "168", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh11" } } },
+            {
+              "id": "169",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            },
+            {
+              "id": "170",
+              "type": "BoxCollider",
+              "data": { "isTrigger": false, "sharedMaterial": null, "center": [0.55, 0, -0.47], "size": [1.1, 0.16, 0.95] }
+            }
+          ],
+          "children": [
+            {
+              "id": "171",
+              "name": "Wing tip",
+              "layer": 7,
+              "position": [1.125, 0, 0],
+              "rotation": [0, 0, 0],
+              "components": [
+                { "id": "172", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh12" } } },
+                {
+                  "id": "173",
+                  "type": "MeshRenderer",
+                  "data": {
+                    "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
+                    "shadowCastingMode": "On",
+                    "receiveShadows": true,
+                    "sortingOrder": 0
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "174",
+          "name": "Wing left",
+          "layer": 7,
+          "position": [-0.375, 0.25, 0.4375],
+          "rotation": [0, 0, 0],
+          "components": [
+            { "id": "175", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh13" } } },
+            {
+              "id": "176",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            },
+            {
+              "id": "177",
+              "type": "BoxCollider",
+              "data": { "isTrigger": false, "sharedMaterial": null, "center": [-0.55, 0, -0.47], "size": [1.1, 0.16, 0.95] }
+            }
+          ],
+          "children": [
+            {
+              "id": "178",
+              "name": "Wing tip",
+              "layer": 7,
+              "position": [-1.125, 0, 0],
+              "rotation": [0, 0, 0],
+              "components": [
+                { "id": "179", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh14" } } },
+                {
+                  "id": "180",
+                  "type": "MeshRenderer",
+                  "data": {
+                    "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
+                    "shadowCastingMode": "On",
+                    "receiveShadows": true,
+                    "sortingOrder": 0
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "181",
+          "name": "Leg right",
+          "layer": 7,
+          "position": [0.28125, -0.25, 0.375],
+          "rotation": [0, 0, 0],
+          "components": [
+            { "id": "182", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh15" } } },
+            {
+              "id": "183",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "184",
+          "name": "Leg left",
+          "layer": 7,
+          "position": [-0.28125, -0.25, 0.375],
+          "rotation": [0, 0, 0],
+          "components": [
+            { "id": "185", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh16" } } },
+            {
+              "id": "186",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "187",
+          "name": "Hind leg right",
+          "layer": 7,
+          "position": [0.28125, -0.25, -0.4375],
+          "rotation": [0, 0, 0],
+          "components": [
+            { "id": "188", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh17" } } },
+            {
+              "id": "189",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "190",
+          "name": "Hind leg left",
+          "layer": 7,
+          "position": [-0.28125, -0.25, -0.4375],
+          "rotation": [0, 0, 0],
+          "components": [
+            { "id": "191", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh18" } } },
+            {
+              "id": "192",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

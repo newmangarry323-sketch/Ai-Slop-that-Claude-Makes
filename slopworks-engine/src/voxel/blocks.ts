@@ -3,6 +3,7 @@ import { assetKind, describe, EngineObject, F, type Json, publish, readFields, s
 import type { FieldType } from '../csharp/compiler';
 import { fail, ArgumentException } from '../csharp/lib/exceptions';
 import { Obj } from '../csharp/runtime';
+import type { Vector3Int } from '../math/index';
 import type { Texture2D } from '../render/index';
 
 /** One kind of block. Its number is its place in the block set. */
@@ -28,6 +29,8 @@ export class BlockType extends Obj {
   lightLoss = 0;
   // What these mean is up to the game's scripts.
   hardness = 1; tool = ''; drop = '';
+  /** What can be seen on this side: `block.Picture(hit.normal)`. */
+  Picture(side: Vector3Int): Texture2D | null { return this._picture(side.y > 0 ? 'top' : side.y < 0 ? 'bottom' : 'side'); }
   /** Takes over what this one doesn't have a picture for. */
   _picture(where: 'top' | 'side' | 'bottom'): Texture2D | null { const order = { top: [this.top, this.side, this.bottom], side: [this.side, this.top, this.bottom], bottom: [this.bottom, this.side, this.top] }[where]; return order.find(t => t && !t._dead) ?? null; }
 }

@@ -1,0 +1,7 @@
+{
+  "unlit": true,
+  "mainTexture": { "$asset": "Textures/Blocks/Lava.png" },
+  "color": [1, 1, 1, 1],
+  "emission": [1, 0.478, 0.125, 1],
+  "emissionIntensity": 1.6
+}

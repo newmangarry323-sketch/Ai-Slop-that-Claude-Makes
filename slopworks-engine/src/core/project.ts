@@ -31,6 +31,10 @@ const kinds: AssetKind[] = [];
 export function assetKind(k: AssetKind) { kinds.push(k); }
 export const kindOf = (path: string): AssetKind | null => kinds.find(k => k.ends.some(e => path.toLowerCase().endsWith(e))) ?? null;
 
+const TEXT = ['.cs', '.scene', '.prefab', '.asset', '.mat', '.physmat', '.sound', '.blocks', '.obj', '.txt', '.json', '.csv', '.md'];
+/** Is what's in this file text? Everything else is kept as bytes. */
+export const isText = (path: string) => TEXT.some(e => path.toLowerCase().endsWith(e));
+
 const builtins = new Map<string, { make(): EngineObject; lasting: boolean }>();
 /** Something every project has, like the cube. Its id starts with `builtin:`. `lasting`: scripts can't change it. */
 export function builtin(name: string, make: () => EngineObject, lasting = false) { builtins.set('builtin:' + name, { make, lasting }); }

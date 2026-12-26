@@ -1,0 +1,8 @@
+{
+  "wave": "Triangle",
+  "tone": 1100,
+  "slide": -12,
+  "hold": 0.008,
+  "decay": 0.045,
+  "volume": 0.6
+}

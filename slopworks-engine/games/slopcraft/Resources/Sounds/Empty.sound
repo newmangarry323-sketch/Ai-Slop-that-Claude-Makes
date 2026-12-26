@@ -1,0 +1,9 @@
+{
+  "wave": "Noise",
+  "tone": 9000,
+  "hold": 0.003,
+  "decay": 0.03,
+  "highPass": 1500,
+  "lowPass": 6000,
+  "volume": 0.5
+}

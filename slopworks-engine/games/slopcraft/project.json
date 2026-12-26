@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "name": "Slopcraft Z",
+  "settings": {
+    "title": "Slopcraft Z",
+    "author": "",
+    "version": "1.0",
+    "scenes": ["Scenes/Title.scene", "Scenes/World.scene"],
+    "tags": ["Untagged", "Player", "Enemy", "MainCamera", "Respawn", "Finish"],
+    "layers": [
+      "Default",
+      "TransparentFX",
+      "Ignore Raycast",
+      "",
+      "Water",
+      "UI",
+      "Player",
+      "Creatures",
+      "Hands",
+      "Things"
+    ],
+    "gravity": [0, -20, 0]
+  }
+}

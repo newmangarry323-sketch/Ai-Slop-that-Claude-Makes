@@ -1,0 +1,48 @@
+{
+  "id": "1",
+  "name": "Dust",
+  "position": [0, 0, 0],
+  "rotation": [0, 0, 0],
+  "components": [
+    {
+      "id": "2",
+      "type": "ParticleSystem",
+      "data": {
+        "sharedMaterials": [{ "$asset": "builtin:Default particle material" }],
+        "playOnAwake": true,
+        "looping": false,
+        "duration": 0.1,
+        "stopAction": "Destroy",
+        "maxParticles": 60,
+        "rateOverTime": 0,
+        "burstCount": 0,
+        "shape": "Box",
+        "radius": 0.3,
+        "angle": 20,
+        "boxSize": [0.7, 0.7, 0.7],
+        "startLifetime": 0.7,
+        "lifetimeSpread": 0.3,
+        "startSpeed": 0,
+        "speedSpread": 0.3,
+        "startSize": 0.11,
+        "sizeSpread": 0.4,
+        "startColor": [1, 1, 1, 1],
+        "colorSpread": 0,
+        "randomRotation": false,
+        "endColor": [1, 1, 1, 1],
+        "endSize": 0.7,
+        "rotationSpeed": 0,
+        "gravityModifier": 0.5,
+        "drag": 0,
+        "turbulence": 4,
+        "simulationSpace": "Local",
+        "collision": true,
+        "bounce": 0.2,
+        "stretch": 0,
+        "pieces": 4,
+        "animate": false,
+        "sortingOrder": 0
+      }
+    }
+  ]
+}

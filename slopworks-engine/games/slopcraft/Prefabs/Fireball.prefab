@@ -1,0 +1,105 @@
+{
+  "id": "117",
+  "name": "Fireball",
+  "layer": 9,
+  "position": [0, 0, 0],
+  "rotation": [0, 0, 0],
+  "components": [
+    { "id": "118", "type": "Fireball", "script": "Scripts/Fireball.cs", "data": { "speed": 19, "radius": 1.9, "lifetime": 6, "damage": 9 } }
+  ],
+  "children": [
+    {
+      "id": "119",
+      "name": "Ball",
+      "layer": 9,
+      "position": [0, 0, 0],
+      "rotation": [35, 45, 0],
+      "scale": [0.55, 0.55, 0.55],
+      "components": [
+        { "id": "120", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+        {
+          "id": "121",
+          "type": "MeshRenderer",
+          "data": {
+            "sharedMaterials": [{ "$asset": "Materials/Fireball.mat" }],
+            "shadowCastingMode": "Off",
+            "receiveShadows": true,
+            "sortingOrder": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "122",
+      "name": "Flames",
+      "layer": 9,
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        {
+          "id": "123",
+          "type": "ParticleSystem",
+          "data": {
+            "sharedMaterials": [{ "$asset": "Materials/Fire.mat" }],
+            "playOnAwake": true,
+            "looping": true,
+            "duration": 5,
+            "stopAction": "None",
+            "maxParticles": 1000,
+            "rateOverTime": 80,
+            "burstCount": 0,
+            "shape": "Sphere",
+            "radius": 0.25,
+            "angle": 20,
+            "boxSize": [1, 1, 1],
+            "startLifetime": 0.5,
+            "lifetimeSpread": 0.3,
+            "startSpeed": 0.6,
+            "speedSpread": 0.3,
+            "startSize": 0.8,
+            "sizeSpread": 0.3,
+            "startColor": [1, 0.5411765, 0.1568627, 1],
+            "colorSpread": 0.3,
+            "randomRotation": false,
+            "endColor": [1, 0.3, 0.1, 0],
+            "endSize": 0.1,
+            "rotationSpeed": 0,
+            "gravityModifier": 0,
+            "drag": 0,
+            "turbulence": 0,
+            "simulationSpace": "World",
+            "collision": false,
+            "bounce": 0.4,
+            "stretch": 0,
+            "pieces": 1,
+            "animate": false,
+            "sortingOrder": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "124",
+      "name": "Light",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        {
+          "id": "125",
+          "type": "Light",
+          "data": {
+            "type": "Point",
+            "color": [1, 0.6039216, 0.2509804, 1],
+            "intensity": 3,
+            "range": 12,
+            "spotAngle": 30,
+            "innerSpotAngle": 20,
+            "shadows": "None",
+            "shadowStrength": 1,
+            "cullingMask": -1
+          }
+        }
+      ]
+    }
+  ]
+}

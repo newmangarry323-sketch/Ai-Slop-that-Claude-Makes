@@ -1,0 +1,31 @@
+{
+  "id": "33",
+  "name": "Grenade",
+  "layer": 9,
+  "position": [0, 0, 0],
+  "rotation": [0, 0, 0],
+  "scale": [0.34, 0.34, 0.34],
+  "components": [
+    { "id": "34", "type": "MeshFilter", "data": { "sharedMesh": null } },
+    { "id": "35", "type": "MeshRenderer", "data": { "sharedMaterials": [], "shadowCastingMode": "On", "receiveShadows": true, "sortingOrder": 0 } },
+    {
+      "id": "36",
+      "type": "Rigidbody",
+      "data": {
+        "mass": 0.5,
+        "linearDamping": 0.5,
+        "angularDamping": 9,
+        "useGravity": true,
+        "isKinematic": false,
+        "interpolation": "Interpolate",
+        "constraints": 0
+      }
+    },
+    {
+      "id": "37",
+      "type": "SphereCollider",
+      "data": { "isTrigger": false, "sharedMaterial": { "$asset": "Materials/Bouncy.physmat" }, "center": [0, 0, 0], "radius": 0.4 }
+    },
+    { "id": "38", "type": "Grenade", "script": "Scripts/Grenade.cs", "data": { "fuse": 2.2, "radius": 2.6, "damage": 18 } }
+  ]
+}

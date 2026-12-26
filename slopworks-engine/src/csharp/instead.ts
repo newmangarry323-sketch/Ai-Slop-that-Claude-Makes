@@ -7,7 +7,7 @@ const NO_FILES = 'A game in the browser has no files of its own. Save numbers an
   NO_TOUCH = "Touch screens don't have a function of their own: a finger works as the mouse, with Input.GetMouseButton(0) and Input.mousePosition", NO_NETWORK = 'Games here are for one player and have no connection to the internet', LINES = 'Stretch a thin cube between two points, or use a ParticleSystem',
   EDIT_MODE = 'Scripts only run while the game plays. To show something in the editor, use OnDrawGizmos', ORDER = 'Do what has to be first in Awake, and the rest in Start', CLICK_BOX = 'Use GUI in OnGUI', TEXT = 'Use Text instead. It has text, fontSize and color too';
 
-export const INSTEAD: Record<string, string> = {
+export const INSTEAD: Record<string, string> = /* @__PURE__ */ (() => ({ // finished games don't need it, and so it can be left out
   // screens
   GUILayout: 'Use GUI and say where each thing goes: GUI.Label(new Rect(10, 10, 200, 30), "Hello")', 'GUI.Window': 'Draw a GUI.Box, and what belongs in the window on top of it', 'GUI.DragWindow': 'Draw a GUI.Box, and what belongs in the window on top of it',
   Canvas: NO_CANVAS, CanvasGroup: NO_CANVAS, CanvasScaler: NO_CANVAS, CanvasRenderer: NO_CANVAS, GraphicRaycaster: NO_CANVAS, RectTransform: 'Text, Image and Button have their own anchor, position and size',
@@ -37,7 +37,7 @@ export const INSTEAD: Record<string, string> = {
   // the program itself
   ExecuteInEditMode: EDIT_MODE, ExecuteAlways: EDIT_MODE, DefaultExecutionOrder: ORDER, RuntimeInitializeOnLoadMethod: ORDER, CustomEditor: NO_EDITOR, CanEditMultipleObjects: NO_EDITOR, MenuItem: NO_EDITOR, Editor: NO_EDITOR, EditorWindow: NO_EDITOR, EditorGUILayout: NO_EDITOR, EditorGUI: NO_EDITOR, EditorApplication: NO_EDITOR, EditorUtility: NO_EDITOR, Handles: 'Use Gizmos', PropertyDrawer: NO_EDITOR, PropertyAttribute: NO_EDITOR,
   'QualitySettings.vSyncCount': 'A frame is always drawn when the screen shows the next one. Delete this line', 'Screen.SetResolution': 'The picture is always as large as the window. Use Screen.fullScreen', 'Screen.currentResolution': 'Use Screen.width and Screen.height', 'Screen.resolutions': 'The picture is always as large as the window', 'Screen.orientation': 'The picture is always as large as the window', 'Screen.sleepTimeout': 'Delete this line', SystemInfo: 'Delete this part', Profiler: 'Delete this part', 'Application.platform': 'Games run in a browser window everywhere. Use Application.isEditor or isMobilePlatform', 'Application.CaptureScreenshot': 'Take the picture with your computer', ScreenCapture: 'Take the picture with your computer',
-};
+}))();
 
 /** Namespaces that exist, but not here. What is looked for in them gets the explanation. */
 export const ELSEWHERE = new Set(['System.IO', 'System.Net', 'System.Net.Http', 'System.Threading', 'System.Threading.Tasks', 'UnityEngine.AI', 'UnityEngine.InputSystem', 'UnityEngine.Networking', 'UnityEngine.Tilemaps', 'UnityEngine.Animations', 'UnityEngine.Playables', 'UnityEngine.Video', 'UnityEngine.Audio', 'UnityEngine.Profiling', 'UnityEngine.Rendering.Universal', 'UnityEditor', 'TMPro', 'Unity', 'Unity.AI', 'Unity.AI.Navigation', 'Unity.Netcode', 'Photon', 'Photon.Pun', 'Newtonsoft', 'Newtonsoft.Json', 'DG', 'DG.Tweening', 'Cinemachine']);

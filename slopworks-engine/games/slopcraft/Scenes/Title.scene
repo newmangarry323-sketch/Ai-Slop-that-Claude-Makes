@@ -1,0 +1,139 @@
+{
+  "settings": {
+    "sun": { "$part": "1" },
+    "blockySky": true,
+    "clouds": 0.42,
+    "ambientIntensity": 1.05,
+    "minimumLight": 0.2,
+    "fog": true,
+    "fogDensity": 0.0015,
+    "shadowDistance": 55,
+    "bloom": 0.22
+  },
+  "objects": [
+    {
+      "id": "2",
+      "name": "Sun",
+      "position": [0, 80, 0],
+      "rotation": [28, 320, 0],
+      "components": [
+        {
+          "id": "1",
+          "type": "Light",
+          "data": {
+            "type": "Directional",
+            "color": [1, 0.9686275, 0.9019608, 1],
+            "intensity": 1.35,
+            "range": 10,
+            "spotAngle": 30,
+            "innerSpotAngle": 20,
+            "shadows": "Soft",
+            "shadowStrength": 0.75,
+            "cullingMask": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "name": "World",
+      "static": true,
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        {
+          "id": "4",
+          "type": "VoxelWorld",
+          "data": {
+            "blocks": { "$asset": "Blocks/World.blocks" },
+            "viewDistance": 7,
+            "seed": 1,
+            "fadeAtEdge": true,
+            "loadTime": 5,
+            "previewInEditor": true,
+            "shadowCastingMode": "On"
+          }
+        },
+        {
+          "id": "5",
+          "type": "TerrainGenerator",
+          "script": "Scripts/TerrainGenerator.cs",
+          "data": { "seaLevel": 40, "hills": 1, "caves": 1, "ores": 1, "trees": 1, "ruins": 1 }
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "name": "Turning",
+      "position": [0.5, 60, 0.5],
+      "rotation": [0, 0, 0],
+      "children": [
+        {
+          "id": "7",
+          "name": "Camera",
+          "tag": "MainCamera",
+          "position": [0, 0, 0],
+          "rotation": [13, 0, 0],
+          "components": [
+            {
+              "id": "8",
+              "type": "Camera",
+              "data": {
+                "clearFlags": "Skybox",
+                "backgroundColor": [0.19, 0.3, 0.47, 1],
+                "cullingMask": -1,
+                "orthographic": false,
+                "orthographicSize": 5,
+                "fieldOfView": 65,
+                "nearClipPlane": 0.1,
+                "farClipPlane": 600,
+                "depth": 0,
+                "rect": [0, 0, 1, 1]
+              }
+            },
+            { "id": "9", "type": "AudioListener", "data": {} }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "name": "Wind",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        {
+          "id": "11",
+          "type": "AudioSource",
+          "data": {
+            "clip": { "$asset": "Resources/Sounds/Wind.sound" },
+            "playOnAwake": true,
+            "loop": true,
+            "mute": false,
+            "volume": 0.25,
+            "pitch": 1,
+            "panStereo": 0,
+            "spatialBlend": 0,
+            "minDistance": 1,
+            "maxDistance": 500,
+            "rolloffMode": "Logarithmic"
+          }
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "name": "Title screen",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        {
+          "id": "13",
+          "type": "TitleScreen",
+          "script": "Scripts/TitleScreen.cs",
+          "data": { "world": { "$part": "4" }, "turning": { "$object": "6" }, "turnSpeed": 1.6 }
+        }
+      ]
+    }
+  ]
+}

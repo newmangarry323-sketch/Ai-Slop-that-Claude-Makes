@@ -1,0 +1,12 @@
+{
+  "wave": "Sine",
+  "tone": 440,
+  "jump": 7,
+  "jumpTime": 0.13,
+  "vibrato": 0.2,
+  "vibratoSpeed": 8,
+  "attack": 0.02,
+  "hold": 0.2,
+  "decay": 0.4,
+  "volume": 0.6
+}

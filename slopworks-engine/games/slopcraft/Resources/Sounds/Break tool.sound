@@ -1,0 +1,11 @@
+{
+  "wave": "Square",
+  "tone": 640,
+  "slide": -30,
+  "noise": 0.5,
+  "hold": 0.02,
+  "decay": 0.26,
+  "punch": 0.6,
+  "lowPass": 5000,
+  "volume": 0.7
+}

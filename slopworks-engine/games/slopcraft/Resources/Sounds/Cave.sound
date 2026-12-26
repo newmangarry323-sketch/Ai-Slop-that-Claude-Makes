@@ -1,0 +1,13 @@
+{
+  "wave": "Triangle",
+  "tone": 49,
+  "thick": 1,
+  "noise": 0.1,
+  "hold": 6,
+  "lowPass": 190,
+  "resonance": 0.3,
+  "tremolo": 0.5,
+  "tremoloSpeed": 0.17,
+  "seamless": true,
+  "volume": 0.6
+}

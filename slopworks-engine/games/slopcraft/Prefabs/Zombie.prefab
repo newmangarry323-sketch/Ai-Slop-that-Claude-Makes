@@ -1,0 +1,211 @@
+{
+  "id": "45",
+  "name": "Zombie",
+  "tag": "Enemy",
+  "layer": 7,
+  "position": [0, 0, 0],
+  "rotation": [0, 0, 0],
+  "components": [
+    {
+      "id": "46",
+      "type": "CharacterController",
+      "data": { "slopeLimit": 45, "stepOffset": 0.1, "center": [0, 0.9, 0], "radius": 0.32, "height": 1.8 }
+    },
+    {
+      "id": "47",
+      "type": "AudioSource",
+      "data": {
+        "clip": null,
+        "playOnAwake": false,
+        "loop": false,
+        "mute": false,
+        "volume": 1,
+        "pitch": 1,
+        "panStereo": 0,
+        "spatialBlend": 1,
+        "minDistance": 3,
+        "maxDistance": 40,
+        "rolloffMode": "Logarithmic"
+      }
+    },
+    {
+      "id": "48",
+      "type": "Zombie",
+      "script": "Scripts/Zombie.cs",
+      "data": {
+        "title": "Zombie",
+        "health": 20,
+        "loot": "Zombie",
+        "hurtSound": "Zombie hurt",
+        "fullHealth": 0,
+        "speed": 2.3,
+        "damage": 3,
+        "pause": 1.1,
+        "sight": 40,
+        "bashing": 3.5,
+        "breaksStone": false,
+        "burnsByDay": true,
+        "flames": { "$object": "49" }
+      }
+    }
+  ],
+  "children": [
+    {
+      "id": "50",
+      "name": "Body",
+      "layer": 7,
+      "position": [0, 0.625, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        { "id": "51", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Zombie.glb#mesh0" } } },
+        {
+          "id": "52",
+          "type": "MeshRenderer",
+          "data": { "sharedMaterials": [{ "$asset": "Materials/Zombie.mat" }], "shadowCastingMode": "On", "receiveShadows": true, "sortingOrder": 0 }
+        }
+      ],
+      "children": [
+        {
+          "id": "53",
+          "name": "Head",
+          "layer": 7,
+          "position": [0, 0.6875, 0],
+          "rotation": [0, 0, 0],
+          "components": [
+            { "id": "54", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Zombie.glb#mesh1" } } },
+            {
+              "id": "55",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Zombie.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "56",
+          "name": "Arm right",
+          "layer": 7,
+          "position": [0.40625, 0.59375, 0],
+          "rotation": [0, 0, 0],
+          "components": [
+            { "id": "57", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Zombie.glb#mesh2" } } },
+            {
+              "id": "58",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Zombie.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "59",
+          "name": "Arm left",
+          "layer": 7,
+          "position": [-0.40625, 0.59375, 0],
+          "rotation": [0, 0, 0],
+          "components": [
+            { "id": "60", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Zombie.glb#mesh3" } } },
+            {
+              "id": "61",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Zombie.mat" }],
+                "shadowCastingMode": "On",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "62",
+      "name": "Leg right",
+      "layer": 7,
+      "position": [0.15625, 0.625, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        { "id": "63", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Zombie.glb#mesh4" } } },
+        {
+          "id": "64",
+          "type": "MeshRenderer",
+          "data": { "sharedMaterials": [{ "$asset": "Materials/Zombie.mat" }], "shadowCastingMode": "On", "receiveShadows": true, "sortingOrder": 0 }
+        }
+      ]
+    },
+    {
+      "id": "65",
+      "name": "Leg left",
+      "layer": 7,
+      "position": [-0.15625, 0.625, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        { "id": "66", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Zombie.glb#mesh5" } } },
+        {
+          "id": "67",
+          "type": "MeshRenderer",
+          "data": { "sharedMaterials": [{ "$asset": "Materials/Zombie.mat" }], "shadowCastingMode": "On", "receiveShadows": true, "sortingOrder": 0 }
+        }
+      ]
+    },
+    {
+      "id": "49",
+      "name": "Flames",
+      "active": false,
+      "layer": 7,
+      "position": [0, 0.2, 0],
+      "rotation": [270, 0, 0],
+      "components": [
+        {
+          "id": "68",
+          "type": "ParticleSystem",
+          "data": {
+            "sharedMaterials": [{ "$asset": "Materials/Fire.mat" }],
+            "playOnAwake": true,
+            "looping": true,
+            "duration": 5,
+            "stopAction": "None",
+            "maxParticles": 1000,
+            "rateOverTime": 34,
+            "burstCount": 0,
+            "shape": "Box",
+            "radius": 0.3,
+            "angle": 20,
+            "boxSize": [0.7, 0.4, 1.4],
+            "startLifetime": 0.5,
+            "lifetimeSpread": 0.3,
+            "startSpeed": 1.6,
+            "speedSpread": 0.3,
+            "startSize": 0.4,
+            "sizeSpread": 0.3,
+            "startColor": [1, 0.5803922, 0.1882353, 1],
+            "colorSpread": 0.3,
+            "randomRotation": false,
+            "endColor": [1, 0.3, 0.1, 0],
+            "endSize": 0.2,
+            "rotationSpeed": 0,
+            "gravityModifier": 0,
+            "drag": 0,
+            "turbulence": 0,
+            "simulationSpace": "Local",
+            "collision": false,
+            "bounce": 0.4,
+            "stretch": 0,
+            "pieces": 1,
+            "animate": false,
+            "sortingOrder": 0
+          }
+        }
+      ]
+    }
+  ]
+}

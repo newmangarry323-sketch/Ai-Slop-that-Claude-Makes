@@ -1,0 +1,12 @@
+{
+  "wave": "Noise",
+  "tone": 18000,
+  "attack": 0.05,
+  "hold": 0.9,
+  "decay": 0.5,
+  "highPass": 3200,
+  "lowPass": 9000,
+  "tremolo": 0.45,
+  "tremoloSpeed": 31,
+  "volume": 0.35
+}

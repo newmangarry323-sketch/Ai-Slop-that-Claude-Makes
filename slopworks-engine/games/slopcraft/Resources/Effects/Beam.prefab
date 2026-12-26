@@ -1,0 +1,16 @@
+{
+  "id": "22",
+  "name": "Beam",
+  "position": [0, 0, 0],
+  "rotation": [0, 0, 0],
+  "scale": [0.05, 0.05, 1],
+  "components": [
+    { "id": "23", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+    {
+      "id": "24",
+      "type": "MeshRenderer",
+      "data": { "sharedMaterials": [{ "$asset": "Materials/Beam.mat" }], "shadowCastingMode": "Off", "receiveShadows": true, "sortingOrder": 0 }
+    },
+    { "id": "25", "type": "FadeOut", "script": "Scripts/FadeOut.cs", "data": { "seconds": 0.16, "shrink": true } }
+  ]
+}

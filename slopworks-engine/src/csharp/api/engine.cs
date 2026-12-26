@@ -1175,6 +1175,8 @@ namespace Slopworks {
     public BlockType();
     public string name { get; set; } public BlockShape shape { get; set; } public BlockRender render { get; set; } public Texture2D top { get; set; } public Texture2D side { get; set; } public Texture2D bottom { get; set; } public bool turnTop { get; set; } public bool hideInside { get; set; }
     public bool solid { get; set; } public bool liquid { get; set; } public int light { get; set; } public int lightLoss { get; set; }
+    /// What can be seen on this side: `block.Picture(Vector3Int.up)`. A side without a picture of its own shows another one.
+    public Texture2D Picture(Vector3Int side);
     /// For your scripts: how long it takes to break, what is good for it, and what it turns into.
     public float hardness { get; set; } public string tool { get; set; } public string drop { get; set; }
   }

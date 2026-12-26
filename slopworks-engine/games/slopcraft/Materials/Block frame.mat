@@ -1,0 +1,1 @@
+{ "mode": "Cutout", "unlit": true, "mainTexture": { "$asset": "Resources/Menus/Outline.png" }, "color": [0.063, 0.063, 0.094, 1] }

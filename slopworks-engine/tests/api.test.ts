@@ -229,6 +229,11 @@ test('a loop without an end is stopped', () => {
 test('Console.WriteLine goes to the Console', () => {
   use({ path: 'C.cs', text: 'using System; using UnityEngine; public class C : MonoBehaviour { void Start() { Console.Write("a"); Console.WriteLine("b"); Console.WriteLine("c\\nd"); print(5); } }' }); add(make('x'), 'C'); frames(1); assert.deepEqual(said(), ['ab', 'c', 'd', '5']);
 });
+test('scripts hear when the player leaves the game, and what they save then is kept', () => {
+  const store = new Map<string, string>(); engine = new Engine(new Project(), { store: { getItem: k => store.get(k) ?? null, setItem: (k, v) => void store.set(k, v), removeItem: k => void store.delete(k) } }); logs = []; engine.on('log', l => logs.push(l)); engine.play();
+  use({ path: 'P.cs', text: 'using UnityEngine; public class P : MonoBehaviour { void OnApplicationPause(bool away) { Debug.Log("pause " + away); PlayerPrefs.SetInt("away", away ? 1 : 0); } void OnApplicationFocus(bool here) { Debug.Log("focus " + here); } void OnApplicationQuit() { Debug.Log("quit"); PlayerPrefs.SetInt("away", 7); } }' });
+  add(make('x'), 'P'); const off = make('off'); add(off, 'P'); off.SetActive(false); frames(1); engine.tell('OnApplicationFocus', false); engine.tell('OnApplicationPause', true); assert.ok([...store.values()][0].includes('"away":1'), 'no further frame is needed'); engine.tell('OnApplicationPause', false); engine.tell('OnApplicationQuit'); assert.deepEqual(said(), ['focus False', 'pause True', 'pause False', 'quit']); assert.ok([...store.values()][0].includes('"away":7'));
+});
 test('scripts that were changed replace the old ones', () => {
   const text = (n: number) => ({ path: 'N.cs', text: `using UnityEngine; public class N : MonoBehaviour { public static int made; public int n = ${n}; void Awake() { made++; Debug.Log(n + " " + made); } }` });
   use(text(1)); add(make('a'), 'N'); use(text(2)); add(make('b'), 'N'); assert.deepEqual(said(), ['1 1', '2 1']);

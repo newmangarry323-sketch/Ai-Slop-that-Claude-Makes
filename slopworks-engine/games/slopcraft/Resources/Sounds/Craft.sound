@@ -1,0 +1,14 @@
+{
+  "wave": "Triangle",
+  "tone": 290,
+  "slide": -5,
+  "noise": 0.3,
+  "hold": 0.004,
+  "decay": 0.08,
+  "punch": 0.6,
+  "lowPass": 3200,
+  "echo": 0.95,
+  "echoTime": 0.1,
+  "volume": 0.7,
+  "variation": 1
+}

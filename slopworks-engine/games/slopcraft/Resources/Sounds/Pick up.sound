@@ -1,0 +1,12 @@
+{
+  "wave": "Square",
+  "tone": 620,
+  "jump": 7,
+  "jumpTime": 0.045,
+  "duty": 0.3,
+  "hold": 0.04,
+  "decay": 0.1,
+  "lowPass": 4200,
+  "volume": 0.45,
+  "variation": 1.5
+}

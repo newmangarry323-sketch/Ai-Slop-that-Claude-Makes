@@ -1,0 +1,48 @@
+{
+  "id": "5",
+  "name": "Splat",
+  "position": [0, 0, 0],
+  "rotation": [0, 0, 0],
+  "components": [
+    {
+      "id": "6",
+      "type": "ParticleSystem",
+      "data": {
+        "sharedMaterials": [{ "$asset": "builtin:Default particle material" }],
+        "playOnAwake": true,
+        "looping": false,
+        "duration": 0.1,
+        "stopAction": "Destroy",
+        "maxParticles": 1000,
+        "rateOverTime": 0,
+        "burstCount": 9,
+        "shape": "Point",
+        "radius": 0.3,
+        "angle": 20,
+        "boxSize": [1, 1, 1],
+        "startLifetime": 0.45,
+        "lifetimeSpread": 0.3,
+        "startSpeed": 2.6,
+        "speedSpread": 0.3,
+        "startSize": 0.09,
+        "sizeSpread": 0.3,
+        "startColor": [0.4901961, 0.1215686, 0.1019608, 1],
+        "colorSpread": 0.35,
+        "randomRotation": false,
+        "endColor": [1, 1, 1, 1],
+        "endSize": 0.5,
+        "rotationSpeed": 0,
+        "gravityModifier": 0.6,
+        "drag": 0,
+        "turbulence": 0,
+        "simulationSpace": "Local",
+        "collision": false,
+        "bounce": 0.4,
+        "stretch": 0,
+        "pieces": 1,
+        "animate": false,
+        "sortingOrder": 0
+      }
+    }
+  ]
+}

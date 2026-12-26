@@ -1,0 +1,13 @@
+{
+  "wave": "Noise",
+  "tone": 13000,
+  "hold": 0.02,
+  "decay": 0.6,
+  "punch": 1,
+  "lowPass": 9000,
+  "lowPassEnd": 120,
+  "highPass": 40,
+  "echo": 0.42,
+  "echoTime": 0.15,
+  "volume": 0.9
+}

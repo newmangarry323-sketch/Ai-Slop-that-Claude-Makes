@@ -2,7 +2,7 @@ import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Noise, Quaternion, Rng, Vector3, Vector3Int } from '../src/math/index';
 import { Engine, GameObject, type LogEntry, Project, serializeScene } from '../src/core/index';
-import { Camera, MeshRenderer, Painter } from '../src/render/index';
+import { Camera, MeshRenderer, Painter, Texture2D } from '../src/render/index';
 import { BoxCollider, CharacterController, Physics, PhysicsMaterial, RaycastHit, Rigidbody, SphereCollider } from '../src/physics/index';
 import { BlockSet, BlockType, VoxelChunk, VoxelGenerator, VoxelHit, VoxelWorld } from '../src/voxel/index';
 import { core, u32 } from '../src/wasm';
@@ -60,6 +60,10 @@ test('the faces of any heap of blocks: as many as expected, facing outwards, the
   }
 });
 test('water is a little lower than a block, unless there is more water above', () => { const w = make(); w.SetBlock(4, 10, 4, WATER); let top = faces(w, 0, 0).find(f => f.normal === 2)!; about(top.at[0][1], 10.875); assert.equal(top.pass, 2); assert.ok(faces(w, 0, 0).filter(f => f.normal < 2).every(f => Math.max(...f.at.map(a => a[1])) === 10.875)); w.SetBlock(4, 11, 4, WATER); const q = faces(w, 0, 0); top = q.find(f => f.normal === 2)!; about(top.at[0][1], 11.875); assert.ok(q.some(f => f.normal === 0 && Math.max(...f.at.map(a => a[1])) === 11)); w.SetBlock(4, 12, 4, STONE); assert.ok(!faces(w, 0, 0).some(f => f.normal === 2 && f.pass === 2)); });
+test('scripts can ask what a side looks like; without a picture of its own it shows another one', () => {
+  const t = () => new Texture2D(16, 16), b = new BlockType(), up = new Vector3Int(0, 1, 0), down = new Vector3Int(0, -1, 0), north = new Vector3Int(0, 0, 1), [a, c, d] = [t(), t(), t()]; assert.equal(b.Picture(up), null);
+  b.top = a; for (const n of [up, down, north]) assert.equal(b.Picture(n), a); b.side = c; assert.deepEqual([up, down, north].map(n => b.Picture(n)), [a, c, c]); b.bottom = d; assert.deepEqual([up, down, north].map(n => b.Picture(n)), [a, d, c]);
+});
 test('corners between blocks are darker', () => { const w = make(floor(10)); const flat = faces(w, 0, 0).find(f => f.at.some(a => a[0] === 5 && a[2] === 5) && f.at.every(a => a[0] <= 6 && a[0] >= 5 && a[2] >= 5 && a[2] <= 6))!; assert.deepEqual(flat.ao, [3, 3, 3, 3]); w.SetBlock(6, 10, 5, STONE); const f = faces(w, 0, 0).find(f => f.normal === 2 && f.at.every(a => a[1] === 10 && a[0] <= 6 && a[0] >= 5 && a[2] >= 5 && a[2] <= 6))!; f.at.forEach((a, i) => assert.equal(f.ao[i], a[0] === 6 ? 2 : 3)); w.SetBlock(5, 10, 6, STONE); const g = faces(w, 0, 0).find(f => f.normal === 2 && f.at.every(a => a[1] === 10 && a[0] <= 6 && a[0] >= 5 && a[2] >= 5 && a[2] <= 6))!; g.at.forEach((a, i) => assert.equal(g.ao[i], a[0] === 6 && a[2] === 6 ? 0 : a[0] === 6 || a[2] === 6 ? 2 : 3)); });
 test('each side can have its own picture', () => {
   const w = make(), s = w.blocks!, t = (n: string) => Object.assign(new BlockSet(), { _name: n }) as never; const grass = new BlockType(); grass.name = 'Grass'; grass.top = t('top'); grass.side = t('side'); grass.bottom = t('bottom'); s.blocks.push(grass); const plain = new BlockType(); plain.name = 'Plain'; plain.top = t('only'); s.blocks.push(plain); s.Apply();

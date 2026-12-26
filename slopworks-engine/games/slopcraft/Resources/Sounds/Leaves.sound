@@ -1,0 +1,12 @@
+{
+  "wave": "Noise",
+  "tone": 16000,
+  "attack": 0.012,
+  "hold": 0.02,
+  "decay": 0.12,
+  "highPass": 1900,
+  "lowPass": 7000,
+  "lowPassEnd": 3000,
+  "volume": 0.45,
+  "variation": 2
+}

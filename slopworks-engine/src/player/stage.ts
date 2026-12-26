@@ -20,7 +20,7 @@ export class Stage {
   constructor(parent: HTMLElement, private current: Engine, private readonly options: StageOptions = {}) {
     const { root, canvas, overlay, note } = this; root.tabIndex = 0; root.style.cssText = 'position:relative;width:100%;height:100%;overflow:hidden;outline:none;user-select:none;-webkit-user-select:none;touch-action:none;background:#000';
     for (const c of [canvas, overlay]) c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'; overlay.style.pointerEvents = 'none';
-    note.style.cssText = 'position:absolute;left:50%;bottom:24px;transform:translateX(-50%);padding:8px 16px;border-radius:18px;background:rgba(12,14,18,.78);color:#e8ecf4;font:14px system-ui,sans-serif;white-space:nowrap;pointer-events:none;display:none';
+    note.style.cssText = 'position:absolute;left:50%;top:62%;transform:translateX(-50%);padding:8px 16px;border-radius:18px;background:rgba(12,14,18,.78);color:#e8ecf4;font:14px system-ui,sans-serif;white-space:nowrap;pointer-events:none;display:none';
     this.painter = new Painter(canvas); root.append(canvas, overlay, note); parent.append(root); this.surface = new CanvasSurface(overlay, () => this.width);
     this.watcher = new ResizeObserver(([e]) => { const b = e.devicePixelContentBoxSize?.[0]; this.exact = b ? [b.inlineSize, b.blockSize] : null; });
     try { this.watcher.observe(canvas, { box: 'device-pixel-content-box' }); } catch { this.watcher.observe(canvas); } // Safari doesn't know that one

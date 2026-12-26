@@ -1,0 +1,17 @@
+{
+  "wave": "Saw",
+  "tone": 92,
+  "slide": -6,
+  "thick": 0.9,
+  "noise": 0.35,
+  "tremolo": 0.4,
+  "tremoloSpeed": 27,
+  "voice": 0.7,
+  "vowel": 2.2,
+  "vowelEnd": 1.4,
+  "attack": 0.01,
+  "hold": 0.14,
+  "decay": 0.32,
+  "volume": 0.9,
+  "variation": 2
+}

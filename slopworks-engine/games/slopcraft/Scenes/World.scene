@@ -1,0 +1,530 @@
+{
+  "settings": {
+    "sun": { "$part": "1" },
+    "blockySky": true,
+    "clouds": 0.42,
+    "ambientIntensity": 1.05,
+    "minimumLight": 0.2,
+    "fog": true,
+    "fogDensity": 0.0015,
+    "shadowDistance": 55,
+    "bloom": 0.22
+  },
+  "objects": [
+    {
+      "id": "2",
+      "name": "Sun",
+      "position": [0, 80, 0],
+      "rotation": [50, 330, 0],
+      "components": [
+        {
+          "id": "1",
+          "type": "Light",
+          "data": {
+            "type": "Directional",
+            "color": [1, 0.9686275, 0.9019608, 1],
+            "intensity": 1.35,
+            "range": 10,
+            "spotAngle": 30,
+            "innerSpotAngle": 20,
+            "shadows": "Soft",
+            "shadowStrength": 0.75,
+            "cullingMask": -1
+          }
+        },
+        {
+          "id": "3",
+          "type": "DayNight",
+          "script": "Scripts/DayNight.cs",
+          "data": { "dayLength": 600, "time": 0.3, "day": 1, "moon": { "$part": "4" } }
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "name": "Moon",
+      "position": [0, 80, 0],
+      "rotation": [310, 150, 180],
+      "components": [
+        {
+          "id": "4",
+          "type": "Light",
+          "data": {
+            "type": "Directional",
+            "color": [0.5607843, 0.6588235, 1, 1],
+            "intensity": 0,
+            "range": 10,
+            "spotAngle": 30,
+            "innerSpotAngle": 20,
+            "shadows": "None",
+            "shadowStrength": 1,
+            "cullingMask": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "name": "World",
+      "static": true,
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        {
+          "id": "7",
+          "type": "VoxelWorld",
+          "data": {
+            "blocks": { "$asset": "Blocks/World.blocks" },
+            "viewDistance": 8,
+            "seed": 1,
+            "fadeAtEdge": true,
+            "loadTime": 5,
+            "previewInEditor": true,
+            "shadowCastingMode": "On"
+          }
+        },
+        {
+          "id": "8",
+          "type": "TerrainGenerator",
+          "script": "Scripts/TerrainGenerator.cs",
+          "data": { "seaLevel": 40, "hills": 1, "caves": 1, "ores": 1, "trees": 1, "ruins": 1 }
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "name": "Player",
+      "tag": "Player",
+      "layer": 6,
+      "position": [0.5, 60, 0.5],
+      "rotation": [0, 0, 0],
+      "components": [
+        {
+          "id": "10",
+          "type": "CharacterController",
+          "data": { "slopeLimit": 45, "stepOffset": 0.1, "center": [0, 0.9, 0], "radius": 0.3, "height": 1.8 }
+        },
+        {
+          "id": "11",
+          "type": "PlayerController",
+          "script": "Scripts/PlayerController.cs",
+          "data": {
+            "walkSpeed": 4.3,
+            "sprintSpeed": 5.6,
+            "sneakSpeed": 1.4,
+            "swimSpeed": 2.4,
+            "flySpeed": 11,
+            "jumpHeight": 1.25,
+            "gravity": 28,
+            "head": { "$object": "12" },
+            "view": { "$part": "13" },
+            "flying": false,
+            "yaw": 0,
+            "pitch": 0,
+            "zoom": 1
+          }
+        },
+        {
+          "id": "14",
+          "type": "PlayerHealth",
+          "script": "Scripts/PlayerHealth.cs",
+          "data": { "health": 20, "rest": 6, "pace": 1.2, "air": 10, "hurtAt": -100, "hurtFrom": [0, 0, 0] }
+        },
+        {
+          "id": "15",
+          "type": "PlayerHands",
+          "script": "Scripts/PlayerHands.cs",
+          "data": {
+            "reach": 4.5,
+            "hitPause": 0.4,
+            "frame": { "$object": "16" },
+            "cracks": { "$part": "17" },
+            "crackPictures": [
+              { "$asset": "Textures/Cracks/Crack 0.png" },
+              { "$asset": "Textures/Cracks/Crack 1.png" },
+              { "$asset": "Textures/Cracks/Crack 2.png" },
+              { "$asset": "Textures/Cracks/Crack 3.png" },
+              { "$asset": "Textures/Cracks/Crack 4.png" },
+              { "$asset": "Textures/Cracks/Crack 5.png" },
+              { "$asset": "Textures/Cracks/Crack 6.png" },
+              { "$asset": "Textures/Cracks/Crack 7.png" }
+            ],
+            "model": { "$part": "18" },
+            "people": 192,
+            "creatures": 128,
+            "chosen": 0,
+            "Aiming": false,
+            "Reloading": 0
+          }
+        },
+        { "id": "19", "type": "PlayerGun", "script": "Scripts/PlayerGun.cs", "data": { "range": 150, "targets": 129 } }
+      ],
+      "children": [
+        {
+          "id": "12",
+          "name": "Head",
+          "layer": 6,
+          "position": [0, 1.62, 0],
+          "rotation": [0, 0, 0],
+          "children": [
+            {
+              "id": "20",
+              "name": "Camera",
+              "tag": "MainCamera",
+              "position": [0, 0, 0],
+              "rotation": [0, 0, 0],
+              "components": [
+                {
+                  "id": "13",
+                  "type": "Camera",
+                  "data": {
+                    "clearFlags": "Skybox",
+                    "backgroundColor": [0.19, 0.3, 0.47, 1],
+                    "cullingMask": -257,
+                    "orthographic": false,
+                    "orthographicSize": 5,
+                    "fieldOfView": 72,
+                    "nearClipPlane": 0.06,
+                    "farClipPlane": 600,
+                    "depth": 0,
+                    "rect": [0, 0, 1, 1]
+                  }
+                },
+                { "id": "21", "type": "AudioListener", "data": {} },
+                { "id": "22", "type": "CameraShake", "script": "Scripts/CameraShake.cs", "data": {} }
+              ],
+              "children": [
+                {
+                  "id": "23",
+                  "name": "Hand camera",
+                  "position": [0, 0, 0],
+                  "rotation": [0, 0, 0],
+                  "components": [
+                    {
+                      "id": "24",
+                      "type": "Camera",
+                      "data": {
+                        "clearFlags": "Depth",
+                        "backgroundColor": [0.19, 0.3, 0.47, 1],
+                        "cullingMask": 256,
+                        "orthographic": false,
+                        "orthographicSize": 5,
+                        "fieldOfView": 60,
+                        "nearClipPlane": 0.02,
+                        "farClipPlane": 20,
+                        "depth": 1,
+                        "rect": [0, 0, 1, 1]
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "id": "25",
+                      "name": "Hand",
+                      "layer": 8,
+                      "position": [0.5, -0.4, 0.9],
+                      "rotation": [0, 0, 0],
+                      "components": [
+                        {
+                          "id": "18",
+                          "type": "ViewModel",
+                          "script": "Scripts/ViewModel.cs",
+                          "data": {
+                            "model": { "$part": "26" },
+                            "arm": { "$object": "27" },
+                            "flash": { "$object": "28" },
+                            "muzzle": { "$object": "29" },
+                            "blockPlace": [0.52, -0.42, 0.95],
+                            "toolPlace": [0.5, -0.32, 0.85],
+                            "gunPlace": [0.34, -0.27, 0.72],
+                            "aimPlace": [0, -0.2, 0.55]
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "id": "30",
+                          "name": "Thing",
+                          "active": false,
+                          "layer": 8,
+                          "position": [0, 0, 0],
+                          "rotation": [0, 0, 0],
+                          "components": [
+                            { "id": "31", "type": "MeshFilter", "data": { "sharedMesh": null } },
+                            {
+                              "id": "26",
+                              "type": "MeshRenderer",
+                              "data": { "sharedMaterials": [], "shadowCastingMode": "Off", "receiveShadows": true, "sortingOrder": 0 }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "27",
+                          "name": "Arm",
+                          "layer": 8,
+                          "position": [0.08, -0.12, -0.18],
+                          "rotation": [297, 157, 180],
+                          "scale": [0.17, 0.62, 0.17],
+                          "components": [
+                            { "id": "32", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+                            {
+                              "id": "33",
+                              "type": "MeshRenderer",
+                              "data": {
+                                "sharedMaterials": [{ "$asset": "Materials/Hand.mat" }],
+                                "shadowCastingMode": "Off",
+                                "receiveShadows": true,
+                                "sortingOrder": 0
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "29",
+                          "name": "Muzzle",
+                          "layer": 8,
+                          "position": [0, 0.08, 0.3],
+                          "rotation": [0, 0, 0],
+                          "children": [
+                            {
+                              "id": "28",
+                              "name": "Flash",
+                              "active": false,
+                              "layer": 8,
+                              "position": [0, 0, 0.02],
+                              "rotation": [0, 0, 0],
+                              "scale": [0.34, 0.34, 0.34],
+                              "components": [
+                                { "id": "34", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Quad" } } },
+                                {
+                                  "id": "35",
+                                  "type": "MeshRenderer",
+                                  "data": {
+                                    "sharedMaterials": [{ "$asset": "Materials/Fire.mat" }],
+                                    "shadowCastingMode": "Off",
+                                    "receiveShadows": true,
+                                    "sortingOrder": 0
+                                  }
+                                }
+                              ],
+                              "children": [
+                                {
+                                  "id": "36",
+                                  "name": "Glow",
+                                  "position": [0, 0, 0],
+                                  "rotation": [0, 0, 0],
+                                  "components": [
+                                    {
+                                      "id": "37",
+                                      "type": "Light",
+                                      "data": {
+                                        "type": "Point",
+                                        "color": [1, 0.7843137, 0.4392157, 1],
+                                        "intensity": 3,
+                                        "range": 7,
+                                        "spotAngle": 30,
+                                        "innerSpotAngle": 20,
+                                        "shadows": "None",
+                                        "shadowStrength": 1,
+                                        "cullingMask": -1
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "name": "Block frame",
+      "active": false,
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1.004, 1.004, 1.004],
+      "components": [
+        { "id": "38", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+        {
+          "id": "39",
+          "type": "MeshRenderer",
+          "data": {
+            "sharedMaterials": [{ "$asset": "Materials/Block frame.mat" }],
+            "shadowCastingMode": "Off",
+            "receiveShadows": true,
+            "sortingOrder": 0
+          }
+        }
+      ],
+      "children": [
+        {
+          "id": "40",
+          "name": "Cracks",
+          "active": false,
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [0.999, 0.999, 0.999],
+          "components": [
+            { "id": "41", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+            {
+              "id": "17",
+              "type": "MeshRenderer",
+              "data": {
+                "sharedMaterials": [{ "$asset": "Materials/Cracks.mat" }],
+                "shadowCastingMode": "Off",
+                "receiveShadows": true,
+                "sortingOrder": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "42",
+      "name": "Game",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        {
+          "id": "43",
+          "type": "MobSpawner",
+          "script": "Scripts/MobSpawner.cs",
+          "data": {
+            "zombie": { "$asset": "Prefabs/Zombie.prefab" },
+            "runner": { "$asset": "Prefabs/Runner.prefab" },
+            "brute": { "$asset": "Prefabs/Brute.prefab" },
+            "dragon": { "$asset": "Prefabs/Dragon.prefab" },
+            "most": 7,
+            "pause": 1.5,
+            "nearest": 18,
+            "farthest": 38,
+            "dragonNight": 3
+          }
+        },
+        { "id": "44", "type": "PathField", "script": "Scripts/PathField.cs", "data": { "cellsPerFrame": 220 } },
+        { "id": "45", "type": "Goals", "script": "Scripts/Goals.cs", "data": {} },
+        { "id": "46", "type": "Hud", "script": "Scripts/Hud.cs", "data": {} },
+        { "id": "47", "type": "BagScreen", "script": "Scripts/BagScreen.cs", "data": {} },
+        { "id": "48", "type": "MenuScreen", "script": "Scripts/MenuScreen.cs", "data": {} },
+        {
+          "id": "49",
+          "type": "GameManager",
+          "script": "Scripts/GameManager.cs",
+          "data": {
+            "world": { "$part": "7" },
+            "player": { "$part": "11" },
+            "health": { "$part": "14" },
+            "hands": { "$part": "15" },
+            "sky": { "$part": "3" },
+            "spawner": { "$part": "43" },
+            "view": "Loading",
+            "farthest": 0,
+            "cause": "",
+            "isRecord": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "50",
+      "name": "Ambience",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        {
+          "id": "51",
+          "type": "Ambience",
+          "script": "Scripts/Ambience.cs",
+          "data": { "wind": { "$part": "52" }, "night": { "$part": "53" }, "cave": { "$part": "54" } }
+        }
+      ],
+      "children": [
+        {
+          "id": "55",
+          "name": "Wind",
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "components": [
+            {
+              "id": "52",
+              "type": "AudioSource",
+              "data": {
+                "clip": { "$asset": "Resources/Sounds/Wind.sound" },
+                "playOnAwake": true,
+                "loop": true,
+                "mute": false,
+                "volume": 0,
+                "pitch": 1,
+                "panStereo": 0,
+                "spatialBlend": 0,
+                "minDistance": 1,
+                "maxDistance": 500,
+                "rolloffMode": "Logarithmic"
+              }
+            }
+          ]
+        },
+        {
+          "id": "56",
+          "name": "Night",
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "components": [
+            {
+              "id": "53",
+              "type": "AudioSource",
+              "data": {
+                "clip": { "$asset": "Resources/Sounds/Night.sound" },
+                "playOnAwake": true,
+                "loop": true,
+                "mute": false,
+                "volume": 0,
+                "pitch": 1,
+                "panStereo": 0,
+                "spatialBlend": 0,
+                "minDistance": 1,
+                "maxDistance": 500,
+                "rolloffMode": "Logarithmic"
+              }
+            }
+          ]
+        },
+        {
+          "id": "57",
+          "name": "Cave",
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "components": [
+            {
+              "id": "54",
+              "type": "AudioSource",
+              "data": {
+                "clip": { "$asset": "Resources/Sounds/Cave.sound" },
+                "playOnAwake": true,
+                "loop": true,
+                "mute": false,
+                "volume": 0,
+                "pitch": 1,
+                "panStereo": 0,
+                "spatialBlend": 0,
+                "minDistance": 1,
+                "maxDistance": 500,
+                "rolloffMode": "Logarithmic"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

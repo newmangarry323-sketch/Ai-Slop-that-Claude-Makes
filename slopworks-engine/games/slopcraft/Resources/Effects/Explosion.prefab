@@ -1,0 +1,177 @@
+{
+  "id": "7",
+  "name": "Explosion",
+  "position": [0, 0, 0],
+  "rotation": [0, 0, 0],
+  "components": [{ "id": "8", "type": "FadeOut", "script": "Scripts/FadeOut.cs", "data": { "seconds": 2.6, "shrink": false } }],
+  "children": [
+    {
+      "id": "9",
+      "name": "Flash",
+      "position": [0, 0.5, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        {
+          "id": "10",
+          "type": "Light",
+          "data": {
+            "type": "Point",
+            "color": [1, 0.7058824, 0.3529412, 1],
+            "intensity": 7,
+            "range": 18,
+            "spotAngle": 30,
+            "innerSpotAngle": 20,
+            "shadows": "None",
+            "shadowStrength": 1,
+            "cullingMask": -1
+          }
+        },
+        { "id": "11", "type": "FadeOut", "script": "Scripts/FadeOut.cs", "data": { "seconds": 0.4, "shrink": false } }
+      ]
+    },
+    {
+      "id": "12",
+      "name": "Fire",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        {
+          "id": "13",
+          "type": "ParticleSystem",
+          "data": {
+            "sharedMaterials": [{ "$asset": "Materials/Fire.mat" }],
+            "playOnAwake": true,
+            "looping": false,
+            "duration": 0.1,
+            "stopAction": "None",
+            "maxParticles": 1000,
+            "rateOverTime": 0,
+            "burstCount": 34,
+            "shape": "Sphere",
+            "radius": 0.7,
+            "angle": 20,
+            "boxSize": [1, 1, 1],
+            "startLifetime": 0.42,
+            "lifetimeSpread": 0.3,
+            "startSpeed": 6.5,
+            "speedSpread": 0.3,
+            "startSize": 1.5,
+            "sizeSpread": 0.3,
+            "startColor": [1, 0.627451, 0.1882353, 1],
+            "colorSpread": 0.3,
+            "randomRotation": true,
+            "endColor": [1, 0.25, 0.05, 0],
+            "endSize": 0.25,
+            "rotationSpeed": 0,
+            "gravityModifier": 0,
+            "drag": 5,
+            "turbulence": 0,
+            "simulationSpace": "Local",
+            "collision": false,
+            "bounce": 0.4,
+            "stretch": 0,
+            "pieces": 1,
+            "animate": false,
+            "sortingOrder": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "name": "Smoke",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        {
+          "id": "15",
+          "type": "ParticleSystem",
+          "data": {
+            "sharedMaterials": [{ "$asset": "builtin:Default particle material" }],
+            "playOnAwake": true,
+            "looping": false,
+            "duration": 0.1,
+            "stopAction": "None",
+            "maxParticles": 1000,
+            "rateOverTime": 0,
+            "burstCount": 26,
+            "shape": "Sphere",
+            "radius": 0.9,
+            "angle": 20,
+            "boxSize": [1, 1, 1],
+            "startLifetime": 1.8,
+            "lifetimeSpread": 0.3,
+            "startSpeed": 3.2,
+            "speedSpread": 0.3,
+            "startSize": 1.3,
+            "sizeSpread": 0.3,
+            "startColor": [0.2352941, 0.227451, 0.2352941, 0.7529412],
+            "colorSpread": 0.3,
+            "randomRotation": true,
+            "endColor": [1, 1, 1, 0],
+            "endSize": 2,
+            "rotationSpeed": 0,
+            "gravityModifier": -0.05,
+            "drag": 3,
+            "turbulence": 1,
+            "simulationSpace": "Local",
+            "collision": false,
+            "bounce": 0.4,
+            "stretch": 0,
+            "pieces": 1,
+            "animate": false,
+            "sortingOrder": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "name": "Sparks",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "components": [
+        {
+          "id": "17",
+          "type": "ParticleSystem",
+          "data": {
+            "sharedMaterials": [{ "$asset": "Materials/Fire.mat" }],
+            "playOnAwake": true,
+            "looping": false,
+            "duration": 0.1,
+            "stopAction": "None",
+            "maxParticles": 1000,
+            "rateOverTime": 0,
+            "burstCount": 24,
+            "shape": "Point",
+            "radius": 0.3,
+            "angle": 20,
+            "boxSize": [1, 1, 1],
+            "startLifetime": 0.8,
+            "lifetimeSpread": 0.3,
+            "startSpeed": 11,
+            "speedSpread": 0.3,
+            "startSize": 0.09,
+            "sizeSpread": 0.3,
+            "startColor": [1, 0.8156863, 0.4392157, 1],
+            "colorSpread": 0,
+            "randomRotation": false,
+            "endColor": [1, 0.4, 0.2, 0],
+            "endSize": 0.4,
+            "rotationSpeed": 0,
+            "gravityModifier": 0.9,
+            "drag": 0,
+            "turbulence": 0,
+            "simulationSpace": "Local",
+            "collision": false,
+            "bounce": 0.4,
+            "stretch": 0.03,
+            "pieces": 1,
+            "animate": false,
+            "sortingOrder": 0
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "wave": "Saw",
+  "tone": 150,
+  "slide": -13,
+  "noise": 0.15,
+  "voice": 0.9,
+  "vowel": 2,
+  "vowelEnd": 0.3,
+  "vibrato": 0.5,
+  "vibratoSpeed": 6,
+  "attack": 0.02,
+  "hold": 0.22,
+  "decay": 0.75,
+  "volume": 0.8
+}

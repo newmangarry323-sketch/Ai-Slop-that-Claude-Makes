@@ -120,8 +120,7 @@ export class Engine {
   /** Back to editing, with everything as it was before. */
   stop() {
     if (!this.playing) return;
-    for (const g of this.scene.objects()) for (const c of g._components) if ('_awake' in c) send(this, c as MonoBehaviour, 'OnApplicationQuit');
-    this.finish(); this.playing = false; this.project.forget(); const b = this.before; this.before = null; this.clear(); this.build(b?.data ?? null, b?.name, b?.asset);
+    this.tell('OnApplicationQuit'); this.finish(); this.playing = false; this.project.forget(); const b = this.before; this.before = null; this.clear(); this.build(b?.data ?? null, b?.name, b?.asset);
   }
   /** Starts a finished game. */
   start(asset: string) { const r = this.project.record(asset), data = r && this.sceneFile(asset); if (!r || !data) throw new Error('This game has no scene to start with.'); this.clear(); this.restart(); this.playing = true; this.build(data, plainName(r.path), asset); }
@@ -170,6 +169,12 @@ export class Engine {
   /** Calls a message on every script that has it. */
   loop(message: Loop) {
     for (const s of this.scene.loops[message].slice()) { if (!s._on) continue; if (!s._started) this.life.begin(s); if (s._on) send(this, s, message); }
+  }
+  /** Calls a message on every script that is switched on, and keeps what they save. For what happens outside of frames, like leaving the page. */
+  tell(message: string, value?: unknown) {
+    if (!this.playing) return; loopClock.start = performance.now();
+    for (const g of [...this.scene.objects()]) if (g._active) for (const c of g._components.slice()) if (isScript(c) && c._on) send(this, c, message, value);
+    this.prefs.save();
   }
   /** One picture's worth of game. `dt`: seconds since the last one. */
   frame(dt: number) {
