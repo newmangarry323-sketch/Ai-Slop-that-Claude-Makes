@@ -35,4 +35,6 @@ export async function open(path, { width = 640, height = 480, context } = {}) {
   await page.goto(path.startsWith('file:') ? path : `http://127.0.0.1:${server.address().port}${path}`);
   return { page, problems, context: ctx, shot: name => page.screenshot({ path: join(shots, name + '.png') }) };
 }
+/** Moves a captured mouse by so many pixels. The page gets the events directly, because some browsers without a screen put the pointer back into the corner after each simulated move. */
+export const nudge = (page, dx, dy, steps = 4) => page.evaluate(([dx, dy, n]) => { for (let i = 0; i < n; i++) window.dispatchEvent(new MouseEvent('mousemove', { movementX: dx / n, movementY: dy / n })); }, [dx, dy, steps]);
 export async function close() { await browser?.close(); await new Promise(r => server ? server.close(r) : r()); }

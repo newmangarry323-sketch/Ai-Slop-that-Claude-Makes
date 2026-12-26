@@ -94,7 +94,8 @@ export class Editor {
   /** Opens a scene or a prefab. `trail`: what `back` goes back to. */
   open(id: string, trail?: string[]): boolean {
     const r = this.project.record(id), data = this.dataOf(id); if (!r) return false; if (!data) { this.say(`${quoted(r.path)} is damaged, so it can’t be opened. Nothing in it was changed.`, true); return false; }
-    this.stop(); this.commit('Change'); this.trail = trail ?? (isPrefab(r.path) && this.doc !== id ? [...this.trail, this.doc].filter(x => x && x !== id) : []); this.doc = id; this.engine.open(data, plainName(r.path), id); this.text = this.docText(); this.picked = []; this.emit('doc'); this.emit('change'); return true;
+    this.stop(); this.commit('Change'); this.trail = trail ?? (isPrefab(r.path) && this.doc !== id ? [...this.trail, this.doc].filter(x => x && x !== id) : []); this.doc = id; this.engine.open(data, plainName(r.path), id); this.text = this.docText(); this.picked = []; this.emit('doc'); this.emit('change');
+    if (this.inPrefab) { this.picked = [...this.engine.scene.roots]; this.pickedFiles = []; this.emit('pick'); } return true;
   }
   /** Out of a prefab, to where it was opened from. */
   back() { const trail = this.trail.filter(id => this.project.record(id)), id = trail.pop() ?? this.project.scenes()[0]?.id; if (id) this.open(id, trail); }

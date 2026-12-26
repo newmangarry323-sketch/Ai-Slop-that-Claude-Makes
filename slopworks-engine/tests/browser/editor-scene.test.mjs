@@ -38,6 +38,12 @@ person('a text on the screen is pulled to its place and made wider', async me =>
   await me.drag([now[0] + w, now[1] + h / 2], [now[0] + w + 50, now[1] + h / 2]); const wide = await box(); near(wide[2], w + 50, 1.5); near(wide[0], now[0], 1.5); near(wide[3], h, 0.5); await page.keyboard.press('Control+z'); await page.keyboard.press('Control+z'); assert.deepEqual(await box(), [x, y, w, h]);
 });
 
+person('a prefab that is opened is in the middle of the picture and selected, and the scene comes back as it was', async me => {
+  const looks = () => me.ask(() => { const { goal: g } = window.editor.viewport.camera; return [g.at.x, g.at.y, g.at.z, g.yaw, g.pitch, g.distance].map(n => Math.round(n * 100) / 100); }), open = async () => { await me.file('Cube').dblclick(); await me.button('Back to the scene').waitFor(); };
+  await me.newProject('Empty', 'Looks'); await me.make('Shapes', 'Cube'); await me.type('Position X', '40'); await me.rightClick(me.object('Cube'), 'Make prefab'); await me.object('Cube').click(); await me.page.getByRole('application', { name: 'Scene' }).press('f'); const scene = await looks();
+  await open(); assert.deepEqual(await me.picked(), ['Cube']); assert.equal(await me.value('Name'), 'Cube'); const [x, y, z, , , far] = await looks(); assert.deepEqual([x, y, z], [0, 0, 0]); assert.ok(far > 1 && far < 6, String(far)); await me.page.mouse.move(...await middle(me)); await me.page.mouse.wheel(0, 300); const prefab = await looks(); assert.notEqual(prefab[5], far);
+  await me.button('Back to the scene').click(); await me.object('Main Camera').waitFor(); assert.deepEqual(await looks(), scene); await open(); assert.deepEqual(await looks(), prefab, 'every scene and every prefab is remembered');
+});
 person('the menu of the picture, and a prefab that is dropped on something', async me => {
   await me.newProject('Empty', 'Drop'); const { page } = me, [x, y] = await middle(me); await page.mouse.click(x, y, { button: 'right' }); await me.choose('Shapes', 'Cube'); assert.deepEqual(await me.picked(), ['Cube']); await me.type('Scale X', '4'); await me.type('Scale Z', '4'); await me.make('Shapes', 'Sphere'); await me.rightClick(me.object('Sphere'), 'Make prefab'); await me.object('Sphere').click(); await me.press('Delete'); assert.deepEqual(await me.names(), ['Main Camera', 'Sun', 'Cube']);
   await me.drag(me.file('Sphere'), await where(me, 0.5, 0.5, 0.5)); assert.deepEqual(await me.picked(), ['Sphere']); near(Number(await me.value('Position Y')), 1, 0.02); near(Number(await me.value('Position X')), 0.5, 0.1);

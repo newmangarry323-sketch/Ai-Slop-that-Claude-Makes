@@ -1,8 +1,7 @@
 // A game on a page: real keys, a real mouse, sound, and the UI in front of the picture.
 import { after, afterEach, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { close, open } from './harness.mjs';
-import { until } from './person.mjs';
+import { close, nudge, open } from './harness.mjs';
 
 let t; const opened = [];
 const fresh = async (o = {}) => { t = await open('/page/io', { width: 800, height: 450, ...o }); opened.push(t); await run('start'); await frames(); return t; };
@@ -30,7 +29,7 @@ test('sharp on screens with small pixels, and the mouse still fits', async () =>
 
 test('the mouse can be captured, and Escape gives it back', async () => {
   const { page } = t; await page.mouse.move(400, 200); await run('capture'); let s = await state(); assert.equal(s.lock, 1); if (!s.locked) { assert.match(s.hint, /Click/); await page.mouse.click(400, 200); await frames(5); s = await state(); assert.ok(!s.down.includes('Mouse0'), 'that click only captures the mouse'); }
-  assert.deepEqual([s.locked, s.cursor, s.hint, s.refused], [true, 'none', '', false]); const before = s.looked; await page.mouse.move(440, 180, { steps: 4 }); await until('the movement arrives', async () => Math.abs((s = await state()).looked[0] - before[0]) > 1.7, 3000).catch(async e => { throw new Error(`${e.message}\n${(await run('heard')).join('\n')}\n${JSON.stringify(s)}`); }); about(s.looked[0] - before[0], 2, 0.3); about(s.looked[1] - before[1], 1, 0.3); await page.mouse.click(440, 180); s = await state(); assert.deepEqual(s.at, [400, 225], 'it counts as being in the middle');
+  assert.deepEqual([s.locked, s.cursor, s.hint, s.refused], [true, 'none', '', false]); const before = s.looked; await nudge(page, 40, -20); s = await state(); about(s.looked[0] - before[0], 2, 0.3); about(s.looked[1] - before[1], 1, 0.3); await page.mouse.click(400, 200); s = await state(); assert.deepEqual(s.at, [400, 225], 'it counts as being in the middle');
   await run('lose'); await frames(5); s = await state(); assert.deepEqual([s.locked, s.lock, s.cursor], [false, 0, '']); assert.ok(s.down.includes('Escape'));
 });
 test('a slow browser may take its time with the mouse', async () => {

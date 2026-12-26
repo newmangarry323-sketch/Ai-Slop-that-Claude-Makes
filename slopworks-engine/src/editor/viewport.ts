@@ -29,7 +29,7 @@ export class Viewport {
 
   constructor(private readonly d: Desk, private readonly pictures: Pictures, private readonly changed: () => void) {
     const { ed } = d; this.el = h('div', { class: 'viewport', role: 'application', tabindex: 0, 'aria-label': 'Scene' }); this.stage = new Stage(this.el, ed.engine); this.stage.root.tabIndex = -1; this.stage.root.setAttribute('aria-label', 'Game'); this.stage.listening = false; this.el.append(this.glass, this.note, this.tag);
-    for (const n of ['change', 'files', 'doc', 'play', 'scripts'] as const) ed.on(n, () => this.dirty()); ed.on('pick', () => { this.preview(); this.dirty(); }); ed.on('play', () => { this.mind(); this.preview(); }); ed.spot = () => { const { at } = this.camera.goal, r = (n: number) => Math.round(n * 2) / 2; return v(r(at.x), r(at.y), r(at.z)); };
+    for (const n of ['change', 'files', 'doc', 'play', 'scripts'] as const) ed.on(n, () => this.dirty()); ed.on('doc', () => this.arrive()); ed.on('pick', () => { this.preview(); this.dirty(); }); ed.on('play', () => { this.mind(); this.preview(); }); ed.spot = () => { const { at } = this.camera.goal, r = (n: number) => Math.round(n * 2) / 2; return v(r(at.x), r(at.y), r(at.z)); };
     const { el } = this; el.addEventListener('pointerdown', e => this.down(e)); el.addEventListener('pointermove', e => this.over(e)); el.addEventListener('pointerleave', () => { if (!this.pull) this.hot = this.side = null; this.dirty(); }); el.addEventListener('dblclick', e => { if (this.mode === 'scene' && ed.picked.length && !this.part(this.at(e))) this.look(); }); el.addEventListener('contextmenu', e => e.preventDefault());
     el.addEventListener('wheel', e => { if (this.mode !== 'scene') return; e.preventDefault(); const n = -e.deltaY * (e.deltaMode ? 33 : 1) / 100; if (this.flying) { this.camera.speed = Math.max(0.2, Math.min(300, this.camera.speed * 1.2 ** n)); this.tell(`Flying at ${this.camera.speed < 10 ? this.camera.speed.toFixed(1) : Math.round(this.camera.speed)} m/s`); this.changed(); } else { this.camera.zoom(n); this.changed(); } this.dirty(); }, { passive: false });
     el.addEventListener('keydown', e => this.key(e)); el.addEventListener('keyup', e => this.held.delete(e.code)); el.addEventListener('blur', () => { if (!this.flying) this.held.clear(); }); this.stage.canvas.addEventListener('webglcontextrestored', () => this.dirty());
@@ -171,6 +171,11 @@ export class Viewport {
     if (this.mode !== 'scene') return; if (e.key === 'Escape' && this.pull) { this.pull.cancel(); e.stopPropagation(); return; } if (ctrl(e) || e.altKey) return; if (e.code === 'ShiftLeft' || FLY[e.code] && (this.flying || e.code.startsWith('Arrow'))) { this.held.add(e.code); e.preventDefault(); e.stopPropagation(); return; }
     const tool = ({ KeyQ: 'view', KeyW: 'move', KeyE: 'turn', KeyR: 'size' } as Record<string, Tool>)[e.code]; if (tool) { this.set('tool', tool); e.preventDefault(); e.stopPropagation(); } else if (e.code === 'KeyF') { this.look(); e.preventDefault(); e.stopPropagation(); }
   }
+  /** Every scene and every prefab has its own place to look from. What is opened for the first time is shown as a whole. */
+  private arrive() {
+    const { ed } = this.d, { camera, places } = this; if (ed.doc === this.here) return; if (this.here) places.set(this.here, camera.save()); const first = !this.here, was = places.get(ed.doc); this.here = ed.doc; if (was) camera.restore(was); else if (!first) { this.look(); camera.restore(camera.save()); }
+  }
+  private here = ''; private readonly places = new Map<string, unknown>();
   /** Goes to what is selected, or shows everything. */
   look() { const { ed } = this.d, [w, height] = this.size, all = ed.picked.filter(g => !g._dead && !this.graphic(g)), list = all.length ? all : ed.engine.scene.roots.filter(g => !iconOf(g) && !this.graphic(g)), b = boundsOf(list) ?? new Bounds(Vector3.zero, v(9, 9, 9)); this.camera.frame(b, w / height); this.changed(); this.dirty(); }
 

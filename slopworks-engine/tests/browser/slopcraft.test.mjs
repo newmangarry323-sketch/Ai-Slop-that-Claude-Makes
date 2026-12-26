@@ -4,7 +4,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { close, open, patience } from './harness.mjs';
+import { close, nudge, open, patience } from './harness.mjs';
 
 let t, page; before(async () => { t = await open('/SlopcraftZ.html', { width: 640, height: 360 }); page = t.page; page.setDefaultTimeout(30000 * patience); }); after(close);
 
@@ -43,7 +43,7 @@ test('walking, looking around, and jumping onto a block', async () => {
   // A flat place, high up, that goes on one block higher.
   await ask(({ m }) => { const w = m.world; for (let x = -6; x < 7; x++) for (let z = -6; z < 30; z++) { for (let y = 60; y < 66; y++) w.SetBlock(x, y, z, 0); w.SetBlock(x, z < 8 ? 59 : 60, z, w.blocks.Find('Stone')); } });
   await stand(0.5, 60, 0.5, 0, 0); await page.waitForTimeout(300); const a = await place(); await hold('w', 700); const b = await place(); assert.ok(b[2] - a[2] > 1.5, `walked ${b[2] - a[2]} m`);
-  const yaw = await ask(({ m }) => m.player.yaw); await page.mouse.move(400, 180, { steps: 4 }); await page.waitForTimeout(150); const turned = await ask(({ m }) => m.player.yaw) - yaw; assert.ok(turned > 8 && turned < 12, `turned by ${turned}`); await page.mouse.move(320, 180, { steps: 4 });
+  const yaw = await ask(({ m }) => m.player.yaw); await nudge(page, 80, 0); await until('it turns', ({ m }, yaw) => m.player.yaw !== yaw, 10, yaw); const turned = await ask(({ m }) => m.player.yaw) - yaw; assert.ok(turned > 8 && turned < 12, `turned by ${turned}`); await nudge(page, -80, 0);
   // The step stops whoever only walks. With the space bar one gets onto it.
   await stand(0.5, 60, 5.5, 0, 0); await hold('w', 1500); assert.ok((await place())[2] < 7.9, 'stopped by the step'); await page.keyboard.down('w'); await hold(' ', 250); await until('stands on the step', ({ m }) => m.player.transform.position.y > 60.9 && m.player.transform.position.z > 8.4, 10); await page.keyboard.up('w');
 });
