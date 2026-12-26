@@ -27,8 +27,10 @@ const DARK: (u8, u8, u8, u8) = (32, 35, 39, 255);
 /// A script in the game may be busy for 5 seconds before the engine stops it. After that the page should answer.
 const PATIENCE: Duration = Duration::from_secs(7);
 
-/// Runs inside the page before anything else. `ipc` is the way back to this program.
-const LISTEN: &str = "document.addEventListener('fullscreenchange', () => ipc.postMessage(document.fullscreenElement ? 'full' : 'window'));";
+/// Runs inside the page before anything else. `ipc` is the way back to this program. The menu of the browser, with
+/// "Back" and "Print", only makes sense where there is text to copy or a place to paste it.
+const LISTEN: &str = "document.addEventListener('fullscreenchange', () => ipc.postMessage(document.fullscreenElement ? 'full' : 'window'));
+    addEventListener('contextmenu', e => { if (!e.target.closest?.('input, textarea') && !String(getSelection())) e.preventDefault(); });";
 /// Asks the page whether the window may be closed. It saves what is left, and asks the person if that isn't possible.
 const MAY_CLOSE: &str = "ipc.postMessage('heard'); window.editor ? editor.quit().then(ok => ipc.postMessage(ok ? 'close' : 'stay')) : ipc.postMessage('close');";
 /// Only for the build machine: tries the editor and reports what happened. See test.js.

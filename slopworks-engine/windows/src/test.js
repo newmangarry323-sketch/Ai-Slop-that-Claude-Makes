@@ -14,6 +14,8 @@ if (location.pathname === '/' && window === top) addEventListener('load', async 
       ed.play(); const clock = ed.engine.clock, from = clock.frame ?? clock.frameCount, now = () => clock.frame ?? clock.frameCount; await until('the game runs', () => now() - from > 20); report.frames = now() - from; ed.stop(); report.said = ed.log.filter(l => l.level !== 'log').map(l => l.text);
       // A finished game opens in its own window. This one only says hello.
       const hello = new Promise(ok => addEventListener('message', e => ok(e.data))), other = open('', '_blank'); if (other) other.location.href = URL.createObjectURL(new Blob(['<script>opener.postMessage("hello", "*")</script>'], { type: 'text/html' })); report.window = await Promise.race([hello, wait(15000).then(() => (other ? 'it stays silent' : 'it was blocked'))]); other?.close();
+      // Saved files go to the folder for downloads. The build machine looks for this one: Kept.slopworks.json.
+      await app.export(app.workspace.saver.info.id);
       // Goes on working until the last moment. The name noted here must be there at the next start.
       const cube = ed.engine.scene.objects().find?.(g => g._name === 'Cube') ?? [...ed.engine.scene.objects()].find(g => g._name === 'Cube'); let n = 0; const timer = setInterval(() => { cube._name = `Cube ${++n}`; ed.commit('Rename'); localStorage.setItem('test:last', cube._name); }, 40), quit = app.quit.bind(app); app.quit = () => { clearInterval(timer); return quit(); };
       await wait(1000);
