@@ -28,7 +28,12 @@ const element = <T extends Image | Text | Button>(cls: new () => T, anchor: numb
 /** The colour of one pixel of the UI, or of everything together. */
 const pixel = (x: number, y: number) => [...stage.overlay.getContext('2d')!.getImageData(Math.round(x * devicePixelRatio), Math.round(y * devicePixelRatio), 1, 1).data];
 
+/** What the browser said about the mouse, for when a test fails on a computer that isn't at hand. */
+const heard: string[] = [];
+for (const n of ['mousemove', 'mousedown', 'pointerlockchange', 'pointerlockerror', 'blur']) window.addEventListener(n, e => { const m = e as MouseEvent; heard.push(`${Math.round(performance.now())} ${n}${'clientX' in e ? ` ${m.clientX},${m.clientY} by ${m.movementX},${m.movementY}` : ''}${document.pointerLockElement ? ' captured' : ''}`); }, true);
+
 const tests: Record<string, (...a: never[]) => unknown> = {
+  heard: () => heard.slice(-14),
   start(whole = true) {
     stage?.remove(); errors = []; const engine = new Engine(new Project()); engine.on('log', l => { if (l.level !== 'log') errors.push(l.text); }); engine.play(); const cam = new GameObject('Main Camera').AddComponent(Camera)!; cam.tag = 'MainCamera'; cam.clearFlags = 2; cam.backgroundColor = Color.black;
     probe = new GameObject('probe').AddComponent(Probe)!; stage = new Stage(document.body, engine, { whole }); stage.run();

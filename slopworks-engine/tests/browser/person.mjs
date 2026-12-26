@@ -12,7 +12,7 @@ export async function editor({ width = 1280, height = 720, context, path = '/Slo
     object: name => me.hierarchy.getByRole('treeitem', { name, exact: true }),
     names: async () => (await me.hierarchy.getByRole('treeitem').allInnerTexts()).map(t => t.trim()),
     file: name => me.files.getByRole('option', { name, exact: true }),
-    field: name => me.inspector.getByLabel(name, { exact: true }),
+    field: name => me.inspector.getByLabel(name, { exact: true }).and(page.locator('input, textarea, select, button')),
     value: name => me.field(name).inputValue(),
     tab: name => page.getByRole('tab', { name, exact: true }),
     button: name => page.getByRole('button', { name, exact: true }),

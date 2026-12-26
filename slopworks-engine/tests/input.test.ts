@@ -36,6 +36,10 @@ test('keys can be named', () => {
   for (const n of ['w', 'W', 'left shift', '1', 'up', '[5]', 'f2']) assert.equal(state(n), '110', n);
   assert.throws(() => Input.GetKey('wasd'), /There's no key called 'wasd'/);
 });
+test('fast typing on a slow computer: several keys in one picture keep their order', () => {
+  for (const c of 'there!') { const k = c === '!' ? KeyCode.Alpha1 : KeyCode[c.toUpperCase() as 'T']; input.key(k, true, c); input.key(k, false); }
+  let typed = ''; for (let i = 0; i < 6; i++) { frame(); typed += Input.inputString; } assert.equal(typed, 'there!'); assert.equal(Input.anyKey, false, 'and none of them is still held');
+});
 test('any key, and what was typed', () => {
   assert.equal(Input.anyKey, false); input.key(A, true, 'a'); input.key(A, false); input.key(KeyCode.B, true, 'B'); frame(); assert.equal(Input.anyKeyDown, true); assert.equal(Input.inputString, 'aB');
   frame(); assert.equal(Input.anyKeyDown, false); assert.equal(Input.anyKey, true); assert.equal(Input.inputString, '');

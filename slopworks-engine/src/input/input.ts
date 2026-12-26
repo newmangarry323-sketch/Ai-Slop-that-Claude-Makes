@@ -22,6 +22,8 @@ const PIXEL = 0.05;
 const EDGE_SPEED = 900;
 const { Escape, Mouse0 } = KeyCode;
 
+const writes = (e: InputEvent) => e.kind === 'down' && (e.text !== '' || e.key === KeyCode.Return || e.key === KeyCode.Backspace);
+
 export class InputSystem implements System {
   static get now(): InputSystem { return state.engine.part(InputSystem); }
   /** Whether the pointer is over the game. */
@@ -72,8 +74,8 @@ export class InputSystem implements System {
     const later: InputEvent[] = [], done = new Set<number>(); this.went.clear(); this.came.clear(); this.typed = ''; this.events = [];
     for (const e of this.queue) {
       if (e.kind === 'wheel') { this.events.push(e); continue; }
-      // Each key changes once per frame. A quick tap is down in this frame and up in the next, so no script misses it.
-      const change = e.kind === 'down' ? !this.held.has(e.key) || !e.key : this.held.has(e.key); if (done.has(e.key) && (change || later.some(l => l.key === e.key))) { later.push(e); continue; }
+      // Each key changes once per frame. A quick tap is down in this frame and up in the next, so no script misses it. What waits keeps its order.
+      const change = e.kind === 'down' ? !this.held.has(e.key) || !e.key : this.held.has(e.key); if (done.has(e.key) && change || later.some(l => l.key === e.key || writes(l) && writes(e))) { later.push(e); continue; }
       if (e.kind === 'down') { e.again = !change; this.typed += e.text || (e.key === KeyCode.Return ? '\n' : e.key === KeyCode.Backspace ? '\b' : ''); }
       if (change && e.key) { done.add(e.key); if (e.kind === 'down') { this.held.add(e.key); this.went.add(e.key); if (e.key === Escape && this.lock === 1) this.free(false); } else { this.held.delete(e.key); this.came.add(e.key); } }
       if (change || e.again) this.events.push(e);
