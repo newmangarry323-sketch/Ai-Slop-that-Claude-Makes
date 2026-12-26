@@ -3,10 +3,8 @@
 import type { FieldInfo, FieldType } from '../csharp/compiler';
 import type { Cls } from './object';
 
-export interface TypeInfo { name: string; /** For scripts: namespace and name. */ id: string; cls: Cls; fields: FieldInfo[]; doc?: string; /** For scripts: the C# file. */ script?: string }
+export interface TypeInfo { name: string; /** For scripts: namespace and name. */ id: string; cls: Cls; fields: FieldInfo[]; doc?: string; /** For scripts: the C# file. */ script?: string; /** Where it is in the menu for adding one, such as 'Physics/Box Collider'. */ menu?: string }
 export interface ComponentInfo extends TypeInfo {
-  /** Where it is in the Add Component menu, such as 'Physics/Box Collider'. */
-  menu?: string;
   /** An object can only have one. */
   single?: boolean;
   /** Components that have to be there as well. They are added by themselves. */

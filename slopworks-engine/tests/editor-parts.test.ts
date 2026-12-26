@@ -14,18 +14,17 @@ const near = (a: Vector3, b: Vector3, eps = 1e-3) => assert.ok(Vector3.Distance(
 
 // --- undo -----------------------------------------------------------------------------------
 
-const step = (name: string, a: number, b: number, key?: string): Step => ({ name, key, scene: [{ settings: { a }, objects: [] }, { settings: { a: b }, objects: [] }] });
+const rec = (text: string, id = 'a') => ({ id, path: id + '.mat', text }), step = (name: string, a: number, b: number, key?: string): Step => ({ name, key, doc: ['main', 'main'], files: [{ id: 'a', before: rec(String(a)), after: rec(String(b)) }], picked: [[String(a)], [String(b)]] });
 test('undo and redo go through the steps', () => {
   const h = new History(); assert.equal(h.undo(), null); h.push(step('Move', 1, 2)); h.push(step('Turn', 2, 3)); assert.deepEqual([h.next?.name, h.again?.name], ['Turn', undefined]);
   assert.equal(h.undo()!.name, 'Turn'); assert.equal(h.undo()!.name, 'Move'); assert.equal(h.undo(), null); assert.equal(h.redo()!.name, 'Move'); h.push(step('Size', 2, 5)); assert.equal(h.redo(), null, 'something new was done instead'); assert.deepEqual(h.done.map(s => s.name), ['Move', 'Size']);
 });
 test('typing into one field is one step', () => {
-  const h = new History(); h.push(step('Mass', 1, 2, 'mass')); h.push(step('Mass', 2, 25, 'mass')); assert.equal(h.done.length, 1); assert.deepEqual(h.done[0].scene!.map(s => s.settings.a), [1, 25]); h.seal(); h.push(step('Mass', 25, 3, 'mass')); assert.equal(h.done.length, 2); h.push(step('Drag', 3, 4, 'drag')); assert.equal(h.done.length, 3);
-  h.undo(); h.push(step('Drag', 3, 9, 'drag')); assert.equal(h.done.length, 3); h.push(step('Other', 9, 1)); h.push(step('Other', 1, 2)); assert.equal(h.done.length, 5);
+  const h = new History(); h.push(step('Mass', 1, 2, 'mass')); h.push(step('Mass', 2, 25, 'mass')); assert.equal(h.done.length, 1); assert.deepEqual([h.done[0].files[0].before!.text, h.done[0].files[0].after!.text, h.done[0].picked], ['1', '25', [['1'], ['25']]]);
+  h.seal(); h.push(step('Mass', 25, 3, 'mass')); assert.equal(h.done.length, 2); h.push(step('Drag', 3, 4, 'drag')); assert.equal(h.done.length, 3); h.undo(); h.push(step('Drag', 3, 9, 'drag')); assert.equal(h.done.length, 3); h.push(step('Other', 9, 1)); h.push(step('Other', 1, 2)); assert.equal(h.done.length, 5);
 });
-test('changes of the same file become one', () => {
-  const h = new History(), r = (text: string) => ({ id: 'a', path: 'A.mat', text }), s = (a: string, b: string): Step => ({ name: 'Colour', key: 'c', files: [{ id: 'a', before: r(a), after: r(b) }] }); h.push(s('1', '2')); h.push(s('2', '3')); h.push({ ...s('3', '4'), files: [{ id: 'b', before: null, after: r('x') }] });
-  assert.deepEqual(h.done[0].files!.map(f => [f.id, f.before?.text, f.after?.text]), [['a', '1', '3'], ['b', undefined, 'x']]);
+test('one step can change several files', () => {
+  const h = new History(), s = step('Colour', 1, 2, 'c'); h.push(s); h.push({ ...step('Colour', 2, 3, 'c'), files: [{ id: 'a', before: rec('2'), after: rec('3') }, { id: 'b', before: null, after: rec('x', 'b') }] }); assert.deepEqual(h.done[0].files.map(f => [f.id, f.before?.text, f.after?.text]), [['a', '1', '3'], ['b', undefined, 'x']]);
 });
 test('very old steps are forgotten', () => { const h = new History(50); for (let i = 0; i < 80; i++) h.push(step('S' + i, i, i + 1)); assert.equal(h.done.length, 50); assert.equal(h.done[0].name, 'S30'); });
 

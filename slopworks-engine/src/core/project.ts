@@ -10,6 +10,8 @@ export interface ProjectSettings {
   scenes: string[];
   tags: string[]; layers: string[];
   gravity: [number, number, number];
+  /** Folders, also those without a file in them. */
+  folders?: string[];
 }
 /** A whole project in one piece, the way it is saved and put into a finished game. */
 export interface ProjectFile { format: 1; name: string; settings: ProjectSettings; assets: { id: string; path: string; text?: string; base64?: string; meta?: Record<string, Json> }[] }
@@ -82,6 +84,10 @@ export class Project {
   }
   move(id: string, path: string) { const r = this.files.get(id); if (!r || r.path === path) return; r.path = this.free(path); const o = this.loaded.get(id); if (o) o._name = plainName(r.path); this.changed(r, 'moved'); }
   remove(id: string) { const r = this.files.get(id); if (!r) return; this.files.delete(id); this.drop(id); this.changed(r, 'removed'); }
+  /** Puts a file in as it is here, whether it was there before or not. */
+  put(r: AssetRecord) { const had = this.files.has(r.id); this.drop(r.id); this.files.set(r.id, { ...r }); this.changed(this.files.get(r.id)!, had ? 'written' : 'added'); }
+  /** What was made from these files is made again when it is needed next. */
+  renew(ids: Iterable<string>) { for (const id of ids) this.drop(id); }
   scenes(): AssetRecord[] { const listed = this.settings.scenes.map(id => this.files.get(id)).filter((r): r is AssetRecord => !!r); return [...listed, ...this.all().filter(r => r.path.endsWith('.scene') && !listed.includes(r))]; }
   scripts(): AssetRecord[] { return this.all().filter(r => r.path.endsWith('.cs')); }
 

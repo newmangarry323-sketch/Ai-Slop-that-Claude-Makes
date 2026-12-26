@@ -15,7 +15,7 @@ const put = (path: string, content: string | Uint8Array) => { mkdirSync(join(dir
 test('files that people may read are written with one line for each small thing', () => {
   const data = { name: 'Lamp', position: [1, 2.5, -3], parts: [{ id: '1', type: 'Light', data: { color: '#ffffff', range: 10 } }, { id: '2', type: 'Something with a long name', data: { text: 'x'.repeat(90), list: [1, 2, 3] } }], empty: {}, none: null };
   const text = jsonText(data); assert.deepEqual(JSON.parse(text), data); assert.ok(text.endsWith('}\n')); const lines = text.split('\n'); assert.ok(lines.includes('  "position": [1, 2.5, -3],'), text); assert.ok(lines.includes('    { "id": "1", "type": "Light", "data": { "color": "#ffffff", "range": 10 } },'), text); assert.ok(lines.includes('  "empty": {},')); assert.ok(lines.every(l => l.length < 130));
-  assert.equal(jsonText({ a: undefined, b: 1 }), '{ "b": 1 }\n'); assert.equal(jsonText([]), '[]\n');
+  assert.equal(jsonText({ a: undefined, b: 1 }), '{ "b": 1 }\n'); assert.equal(jsonText([]), '[]\n'); assert.equal(jsonText(Object.assign([], { 2: 'a' })), '[null, null, "a"]\n');
 });
 test('a folder is a project: files are known by their paths', () => {
   put('project.json', JSON.stringify({ format: 1, name: 'Tiny', settings: { title: 'Tiny game', scenes: ['Scenes/Main.scene'] } })); put('Scenes/Main.scene', '{"settings":{},"objects":[]}'); put('Scripts/A.cs', 'class A { }'); put('Textures/Dot.png', new Uint8Array([137, 80, 78, 71])); put('.DS_Store', 'x'); put('Textures/.hidden', 'x');

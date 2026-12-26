@@ -31,7 +31,7 @@ export const vec = (v: Vector3) => [short(v.x), short(v.y), short(v.z)] as numbe
 export function jsonText(j: unknown, wide = 120): string {
   const put = (v: unknown, pad: string, room: number): string => {
     if (v === null || typeof v !== 'object') return JSON.stringify(v) ?? 'null';
-    const list = Array.isArray(v), all = list ? v.map(x => ['', x] as const) : Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [JSON.stringify(k) + ': ', x] as const), [a, b] = list ? '[]' : '{}'; if (!all.length) return a + b;
+    const list = Array.isArray(v), all = list ? Array.from(v, x => ['', x] as const) : Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [JSON.stringify(k) + ': ', x] as const), [a, b] = list ? '[]' : '{}'; if (!all.length) return a + b;
     const parts = all.map(([k, x]) => k + put(x, pad + '  ', wide - pad.length - 2 - k.length)), line = list ? `[${parts.join(', ')}]` : `{ ${parts.join(', ')} }`;
     return line.length <= room && !line.includes('\n') ? line : `${a}\n${parts.map(p => pad + '  ' + p).join(',\n')}\n${pad}${b}`;
   };

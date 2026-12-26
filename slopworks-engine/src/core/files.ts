@@ -178,8 +178,10 @@ export class Reader implements Links {
   /** Gives an object its own values again, but not those of its children. */
   renew(g: GameObject, d: ObjectData, was: ObjectData) {
     this.basics(g, { ...USUAL, ...d }, null);
-    (d.components ?? []).forEach((p, i) => { const c = g._components.find(c => c._id === p.id)!; if (plain(p) === plain(was.components![i])) return; this.later.push(() => { this.fill(c, p.data); if (c instanceof Behaviour) c.enabled = p.enabled !== false; }); });
+    (d.components ?? []).forEach((p, i) => { const c = g._components.find(c => c._id === p.id)!; if (plain(p) !== plain(was.components![i])) this.later.push(() => { this.reset(c, p.data); if (c instanceof Behaviour) c.enabled = p.enabled !== false; }); });
   }
+  /** Values that aren't given are what they are on a new component. */
+  reset(c: Component, data: Record<string, Json>) { if (c instanceof MissingScript) return; this.fill(c, infoOf(c)!.fields.every(f => f.name in data) ? data : { ...new Writer(this.engine, () => '').values(GameObject._loose('')._attachNew(c.constructor as new () => Component)), ...data }); }
   /** Lets the values that point at something point at it again, because it isn't the same object any more. */
   relink(g: GameObject, d: ObjectData, gone: (j: string) => boolean) {
     if (d.prefab) { if (gone(plain(d.changes) ?? '')) this.later.push(() => this.changes(d, n => this.found.get(`${d.id}/${n}`))); return; }
@@ -222,6 +224,18 @@ export function changesOf(o: Thing, top: GameObject | null = null): Record<strin
   const as = inPrefab(top!, base.id, ' outside'); return changesFrom(expected(state.engine, top!._prefab).parts.get(as(o)), o, state.engine, as);
 }
 
+/** Objects of a scene, written down one by one. */
+export const writeObjects = (scene: Scene, all: GameObject[]): ObjectData[] => { const w = new Writer(scene.engine, inFile(scene, g => g._scene === scene)); return all.map(g => w.object(g)); };
+/** Puts what was written down into a scene, with new numbers. `home`: it comes from this scene, so whatever it points at outside of itself is meant. */
+export function pasteObjects(scene: Scene, written: ObjectData[], home: boolean): GameObject[] {
+  const ids = new Map<string, string>(), r = new Reader(scene.engine), give = (id: string) => ids.set(id, String(++scene.lastId)), number = (d: ObjectData) => { give(d.id); if (!d.prefab) { d.components?.forEach(p => give(p.id)); d.children?.forEach(number); } };
+  const to = (id: string) => { const [a, ...rest] = id.split('/'), n = ids.get(a) ?? (home ? a : ''); return n && [n, ...rest].join('/'); }, each = <T>(o: Record<string, T>, f: (x: T) => T) => Object.fromEntries(Object.entries(o).map(([k, x]) => [k, f(x)]));
+  const again = (d: ObjectData): ObjectData => ({ ...d, id: to(d.id), components: d.components?.map(p => ({ ...p, id: to(p.id), data: renumber(p.data, to) })), changes: d.changes && each(d.changes, c => renumber(c, to)), children: d.prefab ? undefined : d.children?.map(again) });
+  if (home) for (const g of scene.roots) r.adopt(g); written.forEach(number); const tops = written.map(d => r.object(again(d), null)); r.finish(); for (const g of tops) scene._root(g); scene.engine.life.update(...tops); return tops;
+}
+/** Gives a component the values that a new one has. */
+export function resetComponent(c: Component) { const r = new Reader(state.engine); r.reset(c, {}); r.finish(); }
+
 /** Where a thing is in its file: its number, after those of the prefabs it is in. `12/3` is number 3 in the prefab that is placed as number 12. */
 export const pathOf = (o: Thing): string => { if (o instanceof Component && o === (o._go._t as Component)) return pathOf(o._go); const up = o._instance; return up ? `${pathOf(up)}/${o._id}` : o._id; };
 export function findPath(scene: Scene, path: string): Thing | null {
@@ -230,7 +244,7 @@ export function findPath(scene: Scene, path: string): Thing | null {
 }
 
 /** Makes an open scene what `to` says, for undo and redo. Whatever is the same already stays as it is: the same objects, and a block world that doesn't have to be made again.
- *  `changed`: assets with new contents. Everything that uses them gets them. */
+ *  `changed`: assets with new contents, and scripts, by their path. Everything that uses them gets them. */
 export function patchScene(scene: Scene, to: SceneData, changed: ReadonlySet<string> = new Set()) {
   const { engine } = scene, { life } = engine, now = serializeScene(scene), r = new Reader(engine), touched: GameObject[] = [], kept: [GameObject, ObjectData][] = []; let rebuilt = false;
   const uses = (j: string) => { if (changed.size) for (const id of changed) if (j.includes(`"$asset":${JSON.stringify(id)}`) || j.includes(`"$asset":${JSON.stringify(id + '#').slice(0, -1)}`)) return true; return false; };
@@ -239,7 +253,7 @@ export function patchScene(scene: Scene, to: SceneData, changed: ReadonlySet<str
     const old = new Map(was.map((d, i) => [d.id, { d, g: have[i] }])), ids = new Set(want.map(d => d.id)); for (const [id, o] of old) if (!ids.has(id)) { life.destroy(o.g); rebuilt = true; }
     const all = want.map(d => {
       const o = old.get(d.id), same = !!o && plain(o.d) === plain(d);
-      if (o && (d.prefab ? same && !stale(d) : o.d.prefab === undefined && parts(o.d) === parts(d))) { if (!same && !d.prefab) { r.renew(o.g, d, o.d); touched.push(o.g); } r.adopt(o.g, !!d.prefab); if (!d.prefab) level(o.g._t._kids.map(k => k._go), o.d.children ?? [], d.children ?? [], o.g._t); if (!parent) kept.push([o.g, d]); return o.g; }
+      if (o && (d.prefab ? same && !stale(d) : o.d.prefab === undefined && parts(o.d) === parts(d) && !o.d.components?.some(p => p.script && changed.has(p.script)))) { if (!same && !d.prefab) { r.renew(o.g, d, o.d); touched.push(o.g); } r.adopt(o.g, !!d.prefab); if (!d.prefab) level(o.g._t._kids.map(k => k._go), o.d.children ?? [], d.children ?? [], o.g._t); if (!parent) kept.push([o.g, d]); return o.g; }
       if (o) life.destroy(o.g); rebuilt = true; const g = r.object(d, parent); if (parent) g._enter(scene); else scene._root(g); touched.push(g); return g;
     });
     if (parent) parent._kids.splice(0, Infinity, ...all.map(g => g._t)); else scene.roots.splice(0, Infinity, ...all);
