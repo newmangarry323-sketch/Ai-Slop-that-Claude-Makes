@@ -76,8 +76,9 @@ export class Editor {
     this.engine = new Engine(project, { editing: true, store: o.prefs ?? null }); this.engine.on('scene', () => this.emit('change')); this.engine.on('quit', () => { this.leaving = true; }); this.engine.on('break', () => { this.paused = true; this.emit('play'); });
     this.engine.on('log', l => { this.log.push(l); if (this.log.length > 5000) this.log.splice(0, 1000); this.emit('log', l); }); this.compile();
   }
-  on<K extends keyof Events>(what: K, f: Events[K]) { (this.listeners[what] ??= [] as never).push(f); }
-  private emit<K extends keyof Events>(what: K, ...a: Parameters<Events[K]>) { for (const f of this.listeners[what] ?? []) (f as (...a: unknown[]) => void)(...a); }
+  /** Listens for something, until the function that it gives back is called. */
+  on<K extends keyof Events>(what: K, f: Events[K]): () => void { const all = (this.listeners[what] ??= [] as never) as Events[K][]; all.push(f); return () => { const i = all.indexOf(f); if (i >= 0) all.splice(i, 1); }; }
+  private emit<K extends keyof Events>(what: K, ...a: Parameters<Events[K]>) { for (const f of [...this.listeners[what] ?? []]) (f as (...a: unknown[]) => void)(...a); }
   say(text: string, bad = false, undo = false) { this.emit('say', { text, bad, undo }); }
   clearLog() { this.log = []; this.emit('log', null); }
 
@@ -229,7 +230,7 @@ export class Editor {
   place(id: string, at: Vector3 | null = null, parent: GameObject | null = null): GameObject | null {
     const r = this.project.record(id), up = this.home(parent); if (!r || this.refuse(up)) return null; if (this.inPrefab && usersOf(this.project, [this.doc]).has(id)) { this.say(`${quoted(plainName(r.path))} can’t be put into itself.`); return null; }
     return this.change(`Place ${plainName(r.path)}`, () => {
-      let g: GameObject; if (isPrefab(r.path)) g = this.engine.place(id, this.engine.scene, up); else { const model = this.project.get(id); if (!(model instanceof GameObject)) return null; g = copyObject(model).top; g._name = this.unique(plainName(r.path), up?._t ?? null, g); this.engine.scene._root(g); this.engine.life.update(g); if (up) g._t._place(up._t); }
+      let g: GameObject; if (isPrefab(r.path)) { g = this.engine.place(id, this.engine.scene, up); g._name = this.unique(g._name, g._t._parent, g); } else { const model = this.project.get(id); if (!(model instanceof GameObject)) return null; g = copyObject(model).top; g._name = this.unique(plainName(r.path), up?._t ?? null, g); this.engine.scene._root(g); this.engine.life.update(g); if (up) g._t._place(up._t); }
       if (at) g.transform.position = at; else if (!up) g.transform.localPosition = this.spot(); this.pick([g]); return g;
     });
   }

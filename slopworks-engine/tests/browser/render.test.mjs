@@ -24,6 +24,7 @@ test('two cameras side by side', async () => { const r = await run('viewports');
 test('a picture inside the picture can be without what only the editor shows', async () => {
   const { all, plain } = await run('plain'), text = JSON.stringify({ all, plain }); assert.ok(all[0].yellow > 3 && all[1].yellow > 3 && all[1].orange > 3, text); assert.ok(plain[0].orange > 5 && plain[0].yellow > 3, text); assert.deepEqual(plain[1], { orange: 0, yellow: 0 }, text);
 });
+test('the grid on the floor, with a red line along X and a blue one along Z', async () => { const r = await run('grid'), text = JSON.stringify(r); assert.ok(r.along[0] > r.along[2] + 60, text); assert.ok(r.up[2] > r.up[0] + 60, text); assert.ok(light(r.one) > light(r.between) + 8, text); });
 test('lines for debugging', async () => { assert.ok(await run('lines') > 150); });
 test('the sky is bright by day and dark by night', async () => { const r = await run('sky'); assert.ok(light(r.day) > 120 && r.day[2] > r.day[0], JSON.stringify(r)); assert.ok(light(r.night) < 40); close3(r.off, r.night, 4); });
 test('a picture to look at', async () => { const s = await run('show'); assert.ok(s.objects > 10); await t.shot('render'); });

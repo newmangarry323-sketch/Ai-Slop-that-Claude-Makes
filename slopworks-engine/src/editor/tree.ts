@@ -27,7 +27,7 @@ export const ROW = 22;
 let count = 0;
 
 export class Tree<T> {
-  readonly el: HTMLElement; private readonly body = h('div', { class: 'rows' }); private readonly line = h('div', { class: 'dropline' }); private readonly id = `tree${++count}`;
+  readonly el: HTMLElement; private readonly body = h('div', { class: 'rows' }); private readonly line = h('div', { class: 'dropline', hidden: true }); private readonly id = `tree${++count}`;
   private rows: Row<T>[] = []; private readonly pool: HTMLElement[] = []; private first = -1; private last: T | null = null; private from: T | null = null; private editing: HTMLInputElement | null = null; private word = ''; private typed = 0; private late: (() => void) | null = null;
 
   constructor(private readonly o: TreeOptions<T>) {

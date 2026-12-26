@@ -202,7 +202,7 @@ export class Painter {
     const { gl } = this.gpu, d = new Float32Array(lines.length * 14); lines.forEach((l, i) => { [l.a, l.b].forEach((p, j) => { d.set([p.x - eye.x, p.y - eye.y, p.z - eye.z, toLinear(l.color.r), toLinear(l.color.g), toLinear(l.color.b), l.color.a], (i * 2 + j) * 7); }); });
     gl.bindVertexArray(this.lineArray); gl.bindBuffer(gl.ARRAY_BUFFER, this.lineBuffer); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STREAM_DRAW); this.gpu.program('line').use(); gl.drawArrays(gl.LINES, 0, lines.length * 2); this.stats.calls++;
   }
-  private drawGrid(v: View) { const { gl } = this.gpu, p = this.gpu.program('grid').use(), size = Math.min(v.far * 0.9, Math.max(60, Math.abs(v.eye.y) * 12)), ten = (x: number) => x - Math.floor(x / 10) * 10; gl.disable(gl.CULL_FACE); gl.uniform1f(p.at('uSize'), size); gl.uniform2f(p.at('uFrom'), ten(v.eye.x), ten(v.eye.z)); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); this.stats.calls++; }
+  private drawGrid(v: View) { const { gl } = this.gpu, p = this.gpu.program('grid').use(), size = Math.min(v.far * 0.9, Math.max(60, Math.abs(v.eye.y) * 12)), ten = (x: number) => x - Math.floor(x / 10) * 10; gl.disable(gl.CULL_FACE); gl.uniform1f(p.at('uSize'), size); gl.uniform2f(p.at('uShift'), ten(v.eye.x), ten(v.eye.z)); gl.uniform2f(p.at('uMiddle'), -v.eye.x, -v.eye.z); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); this.stats.calls++; }
   /** Runs a program for every pixel. */
   private screen(p: Program) { const { gl } = this.gpu; p.use(); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); this.stats.calls++; }
 

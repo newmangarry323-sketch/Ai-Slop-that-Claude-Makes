@@ -39,6 +39,8 @@ export class Hierarchy {
   }
   /** Makes sure that what was selected can be seen. */
   private picked() { const g = this.d.ed.picked.at(-1) ?? null; if (g && g !== this.last && !this.search.value) for (let t = g._t._parent; t; t = t._parent) this.set(t._go, true); this.tree.update(); if (g && g !== this.last) this.tree.reveal(g); this.last = g; }
+  /** Puts the cursor into the search field. */
+  find() { this.search.focus(); this.search.select(); }
   rename(g: GameObject) { this.search.value = ''; this.last = null; this.picked(); this.tree.edit(g); }
 
   // --- dropping: objects, and files from the Project window --------------------------------------------

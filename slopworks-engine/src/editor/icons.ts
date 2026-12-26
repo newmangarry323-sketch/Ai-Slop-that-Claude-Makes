@@ -21,6 +21,10 @@ export function icon(name: Icon, more = ''): SVGSVGElement {
   const [lines, solid] = (LINES[name] ?? LINES.object).split('|'), s = document.createElementNS(SVG, 'svg'); s.setAttribute('viewBox', '0 0 16 16'); s.setAttribute('class', `icon ${more}`); s.setAttribute('aria-hidden', 'true');
   for (const [d, cls] of [[lines, 'line'], [solid, 'solid']]) if (d) { const p = document.createElementNS(SVG, 'path'); p.setAttribute('d', d); p.setAttribute('class', cls); s.append(p); } return s;
 }
+/** The same on a canvas, with its middle at x and y. */
+export function drawIcon(c: CanvasRenderingContext2D, name: Icon, x: number, y: number, size: number, color: string) {
+  const [lines, solid] = (LINES[name] ?? LINES.object).split('|'); c.save(); c.translate(x - size / 2, y - size / 2); c.scale(size / 16, size / 16); c.strokeStyle = c.fillStyle = color; c.lineWidth = 1.3; c.lineCap = c.lineJoin = 'round'; if (lines) c.stroke(new Path2D(lines)); if (solid) c.fill(new Path2D(solid)); c.restore();
+}
 /** For the Hierarchy and the Inspector: what a component looks like. */
 export const PART_ICONS: Record<string, Icon> = {
   Transform: 'transform', Camera: 'camera', Light: 'light', MeshFilter: 'mesh', MeshRenderer: 'mesh', ParticleSystem: 'particles', Rigidbody: 'weight', BoxCollider: 'shape', SphereCollider: 'shape', CapsuleCollider: 'shape', MeshCollider: 'shape', CharacterController: 'person',

@@ -86,6 +86,11 @@ export class Files {
   }
   export(id: string) { const r = this.d.ed.project.record(id); if (r) save(fileName(r.path), r.bytes ?? r.text ?? ''); }
 
+  /** Lets the person choose files from their computer. */
+  choose() { this.picker.click(); }
+  /** Selects everything in the folder. */
+  all() { if (this.entries.length) this.pick(this.entries, this.entries[0]); }
+
   // --- from outside, and from one folder to another ------------------------------------------------------------------
 
   async import(files: File[]) { if (!files.length) return; const all = await Promise.all(files.map(async f => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }))), made = this.d.ed.importFiles(all, this.folder); if (made.length) this.show(made[0].id); if (made.length) this.d.ed.pickFiles(made.map(r => r.id)); }

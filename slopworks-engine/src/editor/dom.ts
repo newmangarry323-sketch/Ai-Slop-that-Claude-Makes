@@ -1,7 +1,7 @@
 // Small helpers for the page: building it, menus, windows in front of everything, messages, and dragging things from one place to another.
 import { icon, type Icon } from './icons';
 
-type Child = Node | string | number | null | undefined | false | Child[];
+export type Child = Node | string | number | null | undefined | false | Child[];
 type Props = Record<string, unknown>;
 export function put(e: Element, ...children: Child[]) { for (const c of children) if (Array.isArray(c)) put(e, ...c); else if (c !== null && c !== undefined && c !== false) e.append(c instanceof Node ? c : String(c)); }
 /** `h('button', { class: 'plain', onclick: f }, 'Text')`: names that begin with `on` are events. */

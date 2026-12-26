@@ -20,8 +20,13 @@ export class CodeView {
     this.pane.append(this.marks, this.back, this.text); this.el = h('div', { class: 'codeview' }, this.gutter, this.pane, this.finder, this.tip); const { text } = this;
     text.addEventListener('input', e => this.typed(e as InputEvent)); text.addEventListener('scroll', () => this.scrolled(), { passive: true }); text.addEventListener('keydown', e => this.key(e)); text.addEventListener('blur', () => { this.hide(); this.compile(); }); text.addEventListener('click', () => { this.hide(); this.caret(); }); text.addEventListener('keyup', e => { if (/^(Arrow|Home|End|Page)/.test(e.key)) this.caret(); });
     this.finder.addEventListener('keydown', e => { if (e.key === 'Escape') this.closeFind(); else if (e.key === 'Enter') { if (e.target === this.instead) this.replace(false); else this.next(e.shiftKey ? -1 : 1); } else return; e.preventDefault(); e.stopPropagation(); }); this.what.addEventListener('input', () => { this.next(0); this.draw(); });
-    text.addEventListener('mousemove', e => this.hover(e)); text.addEventListener('mouseleave', () => { if (!this.fixed) this.tip.hidden = true; }); ed.on('scripts', () => this.draw()); ed.on('files', () => this.refresh()); this.draw();
+    text.addEventListener('mousemove', e => this.hover(e)); text.addEventListener('mouseleave', () => { if (!this.fixed) this.tip.hidden = true; }); this.off = [ed.on('scripts', () => this.draw()), ed.on('files', () => this.refresh())]; this.draw();
   }
+  private readonly off: (() => void)[];
+  /** The tab is gone. */
+  close() { clearTimeout(this.timer); for (const f of this.off) f(); }
+  /** The file is called something else now. */
+  rename(name: string) { set(this.text, 'aria-label', `Code of ${name}`); }
   /** Something else changed the file: undo, or another tab. */
   private refresh() { const t = this.d.ed.project.record(this.file.id)?.text; if (t !== undefined && t !== this.text.value) { const { selectionStart: a } = this.text; this.text.value = t; this.text.setSelectionRange(Math.min(a, t.length), Math.min(a, t.length)); this.draw(); } }
   /** The tab is in front now. */

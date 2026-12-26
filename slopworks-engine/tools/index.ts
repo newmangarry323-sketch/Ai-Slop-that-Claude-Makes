@@ -9,6 +9,7 @@ import { BLOCKS, cracks, effects, grid } from './textures';
 export { Project } from '../src/engine';
 export { compileProject } from '../src/csharp/host';
 export { gamePage } from '../src/player/export';
+export { editorPage } from '../src/editor/page';
 export { readFolder, writeFolder } from './folder';
 
 type Art = Record<string, Picture | Uint8Array>;

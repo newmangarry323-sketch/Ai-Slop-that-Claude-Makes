@@ -9,7 +9,7 @@ export interface GameData { project: ProjectFile; program: Program; /** The firs
 const SPECIAL: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 const plain = (s: string) => s.replace(/[&<>"]/g, c => SPECIAL[c]);
 /** A script in a web page ends at the first `</script`, even inside a text. */
-const inside = (js: string) => js.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
+export const inside = (js: string) => js.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
 /** The little cube on the tab. */
 export const ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="#7cc44f" d="M8 1l6 3-6 3-6-3z"/><path fill="#8a5a3a" d="M2 4l6 3v8l-6-3z"/><path fill="#6b4329" d="M14 4L8 7v8l6-3z"/></svg>')}`;
 

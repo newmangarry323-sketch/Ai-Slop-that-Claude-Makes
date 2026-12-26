@@ -1,7 +1,7 @@
 // Small scenes for the renderer test. Each function draws one and gives back what it needs to be checked.
 import { Color, Quaternion, Rect, Vector3 } from '../../src/math/index';
 import { Engine, GameObject, Project } from '../../src/core/index';
-import { Camera, Light, Material, MeshRenderer, Painter, setScreenSize, Texture2D } from '../../src/render/index';
+import { Camera, Light, makeView, Material, MeshRenderer, Painter, setScreenSize, Texture2D } from '../../src/render/index';
 
 const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 240; document.body.append(canvas);
 const painter = new Painter(canvas);
@@ -46,6 +46,10 @@ const tests = {
       reset(); const g = thing(CUBE, v(0, 0, 0), Color.black, 2), lines = [{ a: v(-3, 1.5, -1.2), b: v(3, 1.5, -1.2), color: Color.yellow }], w = canvas.width / 2, h = canvas.height; painter.draw(engine.scene, { views: [cam._view(), { ...cam._view(0.5), rect: new Rect(0.5, 0, 0.5, 1), plain }], outline: [g], lines });
       const count = (from: number) => { let orange = 0, yellow = 0; for (let y = 4; y < h - 4; y++) for (let x = 6; x < w - 6; x += 3) { const [r, gr, b] = read(from + x, y, 0); if (r > 200 && gr > 90 && gr < 190 && b < 110) orange++; if (r > 150 && gr > 150 && b < 90) yellow++; } return { orange, yellow }; }; return [count(0), count(w)];
     }; return { all: both(false), plain: both(true) };
+  },
+  grid() {
+    reset(); const eye = v(7, 6, -9), view = makeView(eye, Quaternion.LookRotation(v(-7, -6, 9)), canvas.width / canvas.height), look = (x: number, z: number) => { const p = cam.WorldToScreenPoint(v(x, 0, z)); let best = [0, 0, 0, 0]; for (let y = -2; y <= 2; y++) for (let i = -2; i <= 2; i++) { const c = read(p.x + i, p.y + y, 0); if (Math.max(c[0], c[1], c[2]) > Math.max(best[0], best[1], best[2])) best = c; } return best; };
+    cam.transform.position = eye; cam.transform.rotation = Quaternion.LookRotation(v(-7, -6, 9)); painter.draw(engine.scene, { views: [view], grid: true }); return { along: look(3.5, 0), up: look(0, 3.5), one: look(2, -1.5), between: look(2.5, -1.5) };
   },
   lines() { reset(); painter.draw(engine.scene, { lines: [{ a: v(-3, 0, 0), b: v(3, 0, 0), color: Color.yellow }] }); const s = cam.WorldToScreenPoint(v(0, 0, 0)); let best = 0; for (let y = -3; y <= 3; y++) best = Math.max(best, read(s.x, s.y + y, 0)[0]); return best; },
   sky() { reset(true); sun.transform.rotation = Quaternion.Euler(60, 0, 0); cam.transform.position = v(0, 1, 0); cam.transform.rotation = Quaternion.Euler(-20, 0, 0); draw(); const day = read(160, 200); sun.transform.rotation = Quaternion.Euler(-60, 0, 0); draw(); const night = read(160, 200); sun.intensity = 0; draw(); return { day, night, off: read(160, 200) }; },
