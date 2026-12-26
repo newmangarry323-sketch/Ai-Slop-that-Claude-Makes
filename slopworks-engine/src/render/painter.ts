@@ -11,12 +11,13 @@ import { quality } from './quality';
 import { CustomRenderer, MeshRenderer, Renderer } from './renderers';
 import { skyColors } from './sky';
 
+type Line = Pick<DebugLine, 'a' | 'b' | 'color'>;
 export interface DrawOptions {
   /** Where to draw from. Otherwise: every camera of the scene. */
   views?: View[];
   /** Objects with a line around them. */
   outline?: GameObject[];
-  lines?: DebugLine[];
+  lines?: Line[];
   /** Lines on the floor, for the editor. */
   grid?: boolean;
   /** Seconds, for things that move by themselves. */
@@ -197,7 +198,7 @@ export class Painter {
 
   // --- lines, grid, screen -----------------------------------------------------------------------------
 
-  private drawLines(lines: DebugLine[], eye: Vector3) {
+  private drawLines(lines: Line[], eye: Vector3) {
     const { gl } = this.gpu, d = new Float32Array(lines.length * 14); lines.forEach((l, i) => { [l.a, l.b].forEach((p, j) => { d.set([p.x - eye.x, p.y - eye.y, p.z - eye.z, toLinear(l.color.r), toLinear(l.color.g), toLinear(l.color.b), l.color.a], (i * 2 + j) * 7); }); });
     gl.bindVertexArray(this.lineArray); gl.bindBuffer(gl.ARRAY_BUFFER, this.lineBuffer); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STREAM_DRAW); this.gpu.program('line').use(); gl.drawArrays(gl.LINES, 0, lines.length * 2); this.stats.calls++;
   }
