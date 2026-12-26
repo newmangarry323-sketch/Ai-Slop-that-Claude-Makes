@@ -3,7 +3,7 @@ import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { Vector3 } from '../src/math/index';
-import { GameObject, InputSystem, KeyCode, Project, ready, Rigidbody, setScreenSize, UiSystem, VoxelWorld } from '../src/engine';
+import { GameObject, InputSystem, KeyCode, Project, ready, Rigidbody, Screen, setScreenSize, UiSystem, VoxelWorld } from '../src/engine';
 import { Editor } from '../src/editor/editor';
 import { emptyProject } from '../src/editor/start';
 import { art } from '../tools/index';
@@ -25,6 +25,7 @@ for (const name of names) {
     open(name); assert.deepEqual(ed.problems.map(d => d.message), []); const before = ed.project.record(ed.doc)!.text; ed.commit('Nothing'); assert.equal(ed.history.done.length, 0, 'saved the way the editor writes it'); ed.play(); play(3); quiet(); ed.stop(); assert.equal(ed.project.record(ed.doc)!.text, before);
     const all = ed.project.all().filter(r => !r.path.endsWith('.cs')).map(r => r.text ?? '').join('\n'); for (const r of ed.project.all()) if (!r.path.endsWith('.scene')) assert.ok(all.includes(JSON.stringify(r.id).slice(0, -1)), `${r.path} isn’t used`);
   });
+  test(`${name}: everything on the screen can be seen`, () => { open(name); for (const g of ed.engine.part(UiSystem).elements()) { const r = g._rect(); assert.ok(r.xMin >= 0 && r.yMin >= 0 && r.xMax <= Screen.width && r.yMax <= Screen.height, `${g.name}: ${r}`); } });
   test(`${name}: scripts are short and explain themselves`, () => { for (const a of load(name).assets) if (a.path.endsWith('.cs')) { const lines = a.text!.split('\n'); assert.ok(lines.length < 110, `${a.path} has ${lines.length} lines`); assert.ok(lines.filter(l => l.includes('//')).length > lines.length / 12, a.path); assert.ok(lines.every(l => l.length <= 120), a.path); } });
   test(`${name}: the pictures are what the tools draw`, () => { const drawn = art(`templates/${name}`); for (const a of load(name).assets) if (a.base64) { const p = drawn[a.path]; assert.ok(p, a.path); assert.deepEqual(readFileSync(`templates/${name}/${a.path}`), Buffer.from(p instanceof Uint8Array ? p : toPng(p)), a.path); } });
 }

@@ -218,7 +218,7 @@
             "wrap": true,
             "shadow": true,
             "anchor": "UpperLeft",
-            "position": [20, 20],
+            "position": [20, -16],
             "size": [500, 90],
             "order": 0
           }

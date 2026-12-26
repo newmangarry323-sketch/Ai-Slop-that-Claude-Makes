@@ -30,7 +30,7 @@ test('very old steps are forgotten', () => { const h = new History(50); for (let
 
 // --- names and numbers -------------------------------------------------------------------------
 
-test('names from code become words', () => { for (const [a, b] of [['speed', 'Speed'], ['moveSpeed', 'Move speed'], ['_health', 'Health'], ['m_MaxHP', 'Max HP'], ['maxHPBonus', 'Max HP bonus'], ['point2', 'Point 2'], ['isTrigger', 'Is trigger'], ['sharedMesh', 'Mesh'], ['sharedMaterials', 'Materials'], ['URL', 'URL'], ['x', 'X']]) assert.equal(labelOf(a), b); });
+test('names from code become words', () => { for (const [a, b] of [['speed', 'Speed'], ['moveSpeed', 'Move speed'], ['_health', 'Health'], ['m_MaxHP', 'Max HP'], ['maxHPBonus', 'Max HP bonus'], ['point2', 'Point 2'], ['Texture2D', 'Texture 2D'], ['isTrigger', 'Is trigger'], ['sharedMesh', 'Mesh'], ['sharedMaterials', 'Materials'], ['URL', 'URL'], ['x', 'X']]) assert.equal(labelOf(a), b); });
 test('number fields can calculate', () => {
   for (const [t, n] of [['2', 2], ['1.5', 1.5], ['1,5', 1.5], ['-3', -3], ['2*(3+1)', 8], ['10/4', 2.5], ['2^3', 8], ['-2^2', -4], ['7%4', 3], [' 1 + 2 * 3 ', 7], ['.5', 0.5], ['1e3', 1000], ['+=2', 12], ['-=2', 8], ['*=3', 30], ['/=4', 2.5], ['-(2+3)', -5], ['sqrt(16)', 4], ['pi', Math.PI]] as const) assert.equal(calc(t, 10), n, t);
   for (const t of ['', 'abc', '2+', '(2', '1/0', '2 3', '1..2']) assert.equal(calc(t, 10), null, t);

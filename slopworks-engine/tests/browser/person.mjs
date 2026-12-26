@@ -1,9 +1,11 @@
 // What a person does in the editor, with the mouse and the keyboard only. For tests/browser/editor*.test.mjs.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
 import { open } from './harness.mjs';
 
 /** Opens the editor. Give it the context of another page to come back to the same browser later. */
 export async function editor({ width = 1280, height = 720, context, path = '/SlopworksEditor.html' } = {}) {
-  const o = await open(path, { width, height, context }), { page } = o, inside = name => page.getByRole('region', { name, exact: true });
+  const o = await open(path, { width, height, context }), { page } = o; page.setDefaultTimeout(6000); const inside = name => page.getByRole('region', { name, exact: true });
   const me = {
     ...o, inside, hierarchy: page.getByRole('tree', { name: 'Hierarchy' }), inspector: inside('Inspector'), files: inside('Project'), console: inside('Console'), toasts: page.getByRole('log', { name: 'Messages' }),
     /** Something in the scene, by its name. */
@@ -14,6 +16,21 @@ export async function editor({ width = 1280, height = 720, context, path = '/Slo
     value: name => me.field(name).inputValue(),
     tab: name => page.getByRole('tab', { name, exact: true }),
     button: name => page.getByRole('button', { name, exact: true }),
+    /** How deep something is inside of others, beginning with 1. */
+    level: async name => Number(await me.object(name).getAttribute('aria-level')),
+    picked: async () => (await me.hierarchy.locator('[aria-selected=true]').allInnerTexts()).map(t => t.trim()),
+    /** A button in the Inspector whose name goes on with what is chosen: “Mesh: Cube”. */
+    chosen: async name => (await me.inspector.locator(`button[aria-label^="${name}: "]`).getAttribute('aria-label')).slice(name.length + 2),
+    /** Makes something from the menu “Object”. */
+    make: (...path) => me.menu('Object', ...path),
+    /** Makes a file in the Project window. */
+    async makeFile(kind, name) { await me.files.getByRole('button', { name: 'New', exact: true }).click(); await me.choose(kind); await page.keyboard.type(name); await page.keyboard.press('Enter'); },
+    /** Writes a script and waits until it is compiled. */
+    async script(name, text) { await me.makeFile('Script', name); const code = page.getByRole('textbox', { name: `Code of ${name}.cs` }); await code.fill(text); await until('the script is compiled', () => page.evaluate(([n, t]) => { const { ed } = window.editor; return ed.project.scripts().some(r => r.path.endsWith(`/${n}.cs`) && r.text === t) && !ed.unread && !ed.problems.length; }, [name, text])); return code; },
+    /** Puts a component on what is selected. */
+    async add(name) { await me.button('Add component').click(); await page.keyboard.type(name); await page.keyboard.press('Enter'); },
+    /** Presses a key together with others: 'Control+z'. */
+    press: key => page.keyboard.press(key),
     /** Goes through the menus at the top. */
     async menu(...names) { await page.getByRole('menubar').getByRole('menuitem', { name: names[0], exact: true }).click(); await me.choose(...names.slice(1)); },
     /** Chooses from a menu that is open. */
@@ -34,3 +51,7 @@ export async function editor({ width = 1280, height = 720, context, path = '/Slo
 }
 /** Tries again until it is right. */
 export async function until(what, f, ms = 8000) { const end = Date.now() + ms; let last; for (; ;) { try { if (await f()) return; last = 'it isn’t'; } catch (e) { last = e.message; } if (Date.now() > end) throw new Error(`${what}: ${last}`); await new Promise(r => setTimeout(r, 40)); } }
+/** A test in which a person does something with the editor. It ends with a look at everything the page complained about. */
+export function person(name, f, o) {
+  test(name, async () => { const me = await editor(o); try { await f(me); assert.deepEqual(me.problems, []); } catch (e) { await me.shot(`failed-${name.replace(/[^a-z0-9]+/gi, '-').slice(0, 40)}`).catch(() => { }); throw e; } finally { await me.page.close(); } });
+}

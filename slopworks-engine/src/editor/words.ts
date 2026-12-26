@@ -2,8 +2,8 @@
 
 /** `moveSpeed` in a script is "Move speed" in the Inspector. */
 export function labelOf(name: string): string {
-  const words = name.replace(/^(m_|_+|shared(?=[A-Z]))/, '').match(/[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+/g) ?? [name];
-  return words.map((w, i) => /^[A-Z]+$/.test(w) ? w : i ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1)).join(' ');
+  const words = name.replace(/^(m_|_+|shared(?=[A-Z]))/, '').match(/\d+D(?![a-z])|[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+/g) ?? [name];
+  return words.map((w, i) => /^\d*[A-Z]+$/.test(w) ? w : i ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1)).join(' ');
 }
 /** A number without the dust of its calculation: 0.3 and not 0.30000000000000004. */
 export function tidy(n: number): string { return !Number.isFinite(n) ? String(n) : Number.isInteger(n) && Math.abs(n) < 1e15 ? String(n || 0) : Math.abs(n) < 1e-6 ? '0' : String(Number(n.toPrecision(7))); }

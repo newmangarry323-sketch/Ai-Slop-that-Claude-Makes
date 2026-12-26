@@ -84,7 +84,7 @@ export class Inspector {
 
   private add(at: HTMLElement) {
     const { ed } = this.d, to = ed.picked, all: Choice[] = []; for (const t of ed.engine.scriptTypes()) if (t.cls.prototype instanceof Component) all.push({ text: labelOf(t.name), more: t.doc?.split('\n')[0], group: 'Your scripts', icon: 'script', do: () => ed.addComponent(to, t.id, t.script) });
-    const own = engineComponents().filter(t => t.menu).sort((a, b) => a.menu! < b.menu! ? -1 : 1); for (const t of own) { const [group, text] = t.menu!.split('/'); all.push({ text, group, icon: PART_ICONS[t.name] ?? 'part', do: () => ed.addComponent(to, t.name) }); }
+    const own = engineComponents().filter(t => t.menu).sort((a, b) => a.menu! < b.menu! ? -1 : 1); for (const t of own) { all.push({ text: labelOf(t.name), group: t.menu!.split('/')[0], icon: PART_ICONS[t.name] ?? 'part', do: () => ed.addComponent(to, t.name) }); }
     const make = (name: string) => { const r = ed.newScript(name || 'NewScript', to); if (r) this.d.openFile(r.id); }; all.push({ text: 'New script…', group: 'New', icon: 'plus', do: () => ask('New script', 'NewScript', 'Create', make) }); chooser(at, 'Add component', all, { other: text => text && !all.some(c => c.text.toLowerCase() === text.toLowerCase()) ? { text: `New script “${className(text)}”`, icon: 'plus', do: () => make(className(text)) } : null });
   }
 

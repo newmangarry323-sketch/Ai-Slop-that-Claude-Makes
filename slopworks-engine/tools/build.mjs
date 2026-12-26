@@ -1,7 +1,8 @@
-// Build and test tool. Usage: node tools/build.mjs <command> [filter]
+// Build and test tool. Usage: node tools/build.mjs <command> [words]
 //   all                     everything there is, into dist/
-//   test [filter]           bundle tests/*.test.ts and run them with Node's test runner
-//   browser-tests [filter]  the same for tests/browser, in a real browser (needs Playwright)
+//   test [file] [name]      bundle tests/*.test.ts and run them with Node's test runner. With a word for the file, and
+//                           one for the name of the test, only those with it in their name
+//   browser-tests [file] [name]  the same for tests/browser, in a real browser (needs Playwright)
 //   game <name>             make a finished game out of games/<name>, or another folder: dist/<Title>.html
 //   editor                  make the editor: dist/SlopworksEditor.html
 //   unpack <file> <name>    turn a project file that was saved in the editor into the folder games/<name>
@@ -28,17 +29,18 @@ export const common = {
   absWorkingDir: root,
 };
 
-/** Runs test files, `together` of them at the same time. */
-const report = (files, together) => {
+/** Runs test files, `together` of them at the same time. `only`: just the tests with this in their name. */
+const report = (files, together, only) => {
   const run = spawnSync(process.execPath,
     // Without helper threads for clearing memory: the other test files need those processor cores.
     ['--enable-source-maps', '--single-threaded-gc', '--test', `--test-concurrency=${together}`, '--test-reporter=dot', '--test-reporter-destination=stdout',
-      '--test-reporter=' + join(root, 'tools/summary-reporter.mjs'), '--test-reporter-destination=stdout', ...files],
+      '--test-reporter=' + join(root, 'tools/summary-reporter.mjs'), '--test-reporter-destination=stdout',
+      ...only ? ['--test-name-pattern=' + only.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')] : [], ...files],
     { stdio: 'inherit', cwd: root });
   process.exitCode = run.status ?? 1;
 };
 
-async function runTests(filter) {
+async function runTests(filter, only) {
   const dir = join(root, 'tests');
   const files = readdirSync(dir).filter(f => f.endsWith('.test.ts') && (!filter || f.includes(filter)));
   if (!files.length) throw new Error(`no tests match "${filter}"`);
@@ -54,16 +56,16 @@ async function runTests(filter) {
     platform: 'node',
     sourcemap: 'inline',
   });
-  report(files.map(f => join(out, f.replace(/\.ts$/, '.mjs'))), availableParallelism());
+  report(files.map(f => join(out, f.replace(/\.ts$/, '.mjs'))), availableParallelism(), only);
 }
 
 /** Pages for the browser tests: tests/browser/<name>.page.ts. */
-async function browserTests(filter) {
+async function browserTests(filter, only) {
   const dir = join(root, 'tests/browser'), all = readdirSync(dir);
   const files = all.filter(f => f.endsWith('.test.mjs') && (!filter || f.includes(filter)));
   if (!files.length) throw new Error(`no browser tests match "${filter}"`);
   await build({ ...common, entryPoints: all.filter(f => f.endsWith('.page.ts')).map(f => join(dir, f)), outdir: join(dist, 'browser'), format: 'iife', platform: 'browser', sourcemap: 'inline' });
-  report(files.map(f => join(dir, f)), Math.max(1, availableParallelism() - 1));
+  report(files.map(f => join(dir, f)), Math.max(1, availableParallelism() - 1), only);
 }
 
 // --- games -------------------------------------------------------------------------------------

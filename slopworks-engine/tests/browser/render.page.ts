@@ -51,6 +51,11 @@ const tests = {
     reset(); const eye = v(7, 6, -9), view = makeView(eye, Quaternion.LookRotation(v(-7, -6, 9)), canvas.width / canvas.height), look = (x: number, z: number) => { const p = cam.WorldToScreenPoint(v(x, 0, z)); let best = [0, 0, 0, 0]; for (let y = -2; y <= 2; y++) for (let i = -2; i <= 2; i++) { const c = read(p.x + i, p.y + y, 0); if (Math.max(c[0], c[1], c[2]) > Math.max(best[0], best[1], best[2])) best = c; } return best; };
     cam.transform.position = eye; cam.transform.rotation = Quaternion.LookRotation(v(-7, -6, 9)); painter.draw(engine.scene, { views: [view], grid: true }); return { along: look(3.5, 0), up: look(0, 3.5), one: look(2, -1.5), between: look(2.5, -1.5) };
   },
+  /** The same shape and the same picture, drawn onto two canvases in turn. The editor does that when another project is opened. */
+  windows() {
+    reset(); const pic = new Texture2D(1, 1); pic.SetPixel(0, 0, Color.red); pic.Apply(); const g = thing(CUBE, v(0, 0, 0), Color.white, 2), m = g.GetComponent(MeshRenderer)!.material!; m.unlit = true; m.mainTexture = pic; draw(); const c = document.createElement('canvas'); c.width = 64; c.height = 64; const other = new Painter(c), middle = () => { const p = new Uint8Array(4), { gl } = other.gpu; gl.readPixels(32, 32, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); return [...p]; };
+    other.draw(engine.scene); const second = middle(), error = other.gpu.gl.getError(); draw(); return { first: at(v(0, 0, -1)), second, error };
+  },
   lines() { reset(); painter.draw(engine.scene, { lines: [{ a: v(-3, 0, 0), b: v(3, 0, 0), color: Color.yellow }] }); const s = cam.WorldToScreenPoint(v(0, 0, 0)); let best = 0; for (let y = -3; y <= 3; y++) best = Math.max(best, read(s.x, s.y + y, 0)[0]); return best; },
   sky() { reset(true); sun.transform.rotation = Quaternion.Euler(60, 0, 0); cam.transform.position = v(0, 1, 0); cam.transform.rotation = Quaternion.Euler(-20, 0, 0); draw(); const day = read(160, 200); sun.transform.rotation = Quaternion.Euler(-60, 0, 0); draw(); const night = read(160, 200); sun.intensity = 0; draw(); return { day, night, off: read(160, 200) }; },
   /** Skies to look at: morning, noon, dusk, night; soft and blocky. */

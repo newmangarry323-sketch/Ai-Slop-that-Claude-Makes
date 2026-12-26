@@ -11,7 +11,7 @@ import { calc, labelOf, tidy } from './words';
 type Any = any;
 /** One value on one or more things. */
 export interface Slot {
-  name: string; type: FieldType; info: Partial<FieldInfo>;
+  name: string; /** What stands in front of it, if that is shorter. */ short?: string; type: FieldType; info: Partial<FieldInfo>;
   get(): Any[];
   /** `f` makes the new value out of the old one. `more`: there is more to come, and all of it is one step. */
   set(f: (old: Any, i: number) => Any, more?: boolean): void;
@@ -58,7 +58,7 @@ export function select(name: string, all: [value: string, text: string][], get: 
 /** A button that shows a choice of several and opens a menu with check marks. */
 function choices(name: string, text: () => string, items: () => Items) { const words = h('span', {}), el = h('button', { type: 'button', class: 'pick', 'aria-label': name, 'aria-haspopup': 'menu', onclick: () => menu(el, items(), { label: name }) }, words, icon('open')); return { el, update() { say(words, text()); el.title = text(); } }; }
 
-const label = (s: Slot) => h('span', { class: 'label', title: s.info.tooltip ?? s.info.doc ?? '' }, s.name);
+const label = (s: Slot) => h('span', { class: 'label', title: s.info.tooltip ?? s.info.doc ?? '' }, s.short ?? s.name);
 /** A name on the left, and what belongs to it on the right. */
 function row(s: Slot, control: HTMLElement | HTMLElement[], parts: { update(): void }[], name = label(s)): Field {
   const el = h('div', { class: 'field' }, name, h('div', { class: 'value' }, control)); if (s.info.space) el.style.marginTop = `${s.info.space}px`;
@@ -188,7 +188,7 @@ function listField(s: Slot, t: Extract<FieldType, { k: 'list' }>, d: Desk): Fiel
       const n = Math.min(...lists().map(l => l.length)); if (n !== shape || el.childElementCount !== Math.max(1, n)) { shape = n; clear(el); all = []; for (let i = 0; i < n; i++) { const x = item(i); all.push(x); el.append(x.el); } if (!n) el.append(h('p', { class: 'empty' }, 'Empty')); } for (const x of all) x.update();
     };
     const item = (i: number): Field => {
-      const at = () => lists().map(l => l[i]), slot: Slot = { name: `${s.name} ${i}`, type: t.of, info: { ...s.info, widget: undefined, header: undefined, tooltip: undefined, space: undefined }, get: at, set: (f, more) => s.set((l, n) => { const a = itemsOf(l); a[i] = f(a[i], n); return build(t, a, l); }, more), menu: () => [{ text: 'Copy this one', do: () => change(a => [...a.slice(0, i + 1), copy(a[i], t.of, x => x), ...a.slice(i + 1)]) }, { text: 'Remove', bad: true, do: remove }] }; Object.assign(slot, { key: `${key}[${i}]` });
+      const at = () => lists().map(l => l[i]), slot: Slot = { name: `${s.name} ${i}`, short: String(i), type: t.of, info: { ...s.info, widget: undefined, header: undefined, tooltip: undefined, space: undefined }, get: at, set: (f, more) => s.set((l, n) => { const a = itemsOf(l); a[i] = f(a[i], n); return build(t, a, l); }, more), menu: () => [{ text: 'Copy this one', do: () => change(a => [...a.slice(0, i + 1), copy(a[i], t.of, x => x), ...a.slice(i + 1)]) }, { text: 'Remove', bad: true, do: remove }] }; Object.assign(slot, { key: `${key}[${i}]` });
       const remove = () => change(a => a.filter((_, n) => n !== i)), grip = h('span', { class: 'grip', title: 'Drag it to another place' }, icon('list')), gone = iconButton('close', `Remove ${s.name} ${i}`, remove), inner = t.of.k === 'object' ? fold(`${key}[${i}]`, titleOf(at()[0], t.of, i), false, [], () => group(at, (t.of as Extract<FieldType, { k: 'object' }>).fields, d, `${key}[${i}]`, (_, more) => s.set(l => l, !!more))) : field(slot, d), line = h('div', { class: `item ${t.of.k === 'object' ? 'big' : ''}`, role: 'listitem' }, grip, inner.el, gone);
       if (t.of.k === 'object') line.addEventListener('contextmenu', e => { if ((e.target as Element).closest('.inside')) return; e.preventDefault(); menu({ x: e.clientX, y: e.clientY }, slot.menu!()); });
       draggable(grip, () => ({ kind: 'item', text: titleOf(at()[0], t.of, i), icon: 'list', list: [self, i] })); zone(line, { over: (l, e) => { const ok = l.kind === 'item' && l.list[0] === self, low = low2(e); line.classList.toggle('above', ok && !low); line.classList.toggle('below', ok && low); return ok; }, leave: () => line.classList.remove('above', 'below'), drop: (l, e) => { line.classList.remove('above', 'below'); const from = l.list[1] as number, to = i + (low2(e) ? 1 : 0); shape = -1; change(a => { const b = [...a], [x] = b.splice(from, 1); b.splice(to > from ? to - 1 : to, 0, x); return b; }); update(); } }); const low2 = (e: PointerEvent) => { const r = line.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };

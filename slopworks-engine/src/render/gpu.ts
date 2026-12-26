@@ -50,10 +50,11 @@ export interface Target { texture: WebGLTexture; buffer: WebGLFramebuffer; width
 
 export class NoWebGL extends Error { constructor() { super('This needs WebGL 2, which this browser or graphics driver doesn’t offer. Try an up-to-date Chrome, Edge or Firefox, and check that hardware acceleration is switched on in its settings.'); } }
 
+let generations = 0;
 export class Gpu {
   readonly gl: GL;
-  /** Everything on the graphics card is gone when the driver restarts. Things made for an older generation have to be made again. */
-  generation = 1;
+  /** Everything on the graphics card is gone when the driver restarts, and nothing of it can be used by another canvas. Things made for another generation have to be made again. */
+  generation = ++generations;
   /** Kind of number for bright colours, and how many samples smooth edges can have with it. */
   hdr = 0; samples = 0;
   private aniso = 0; private anisoName = 0;
@@ -62,7 +63,7 @@ export class Gpu {
 
   constructor(readonly canvas: HTMLCanvasElement | OffscreenCanvas) {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' }) as GL | null; if (!gl) throw new NoWebGL(); this.gl = gl;
-    canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', () => { this.generation++; this.programs.clear(); this.white = null; this.setup(); });
+    canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', () => { this.generation = ++generations; this.programs.clear(); this.white = null; this.setup(); });
     this.setup();
   }
   private setup() {
@@ -83,7 +84,7 @@ export class Gpu {
   bind(unit: number, texture: WebGLTexture, kind: number = this.gl.TEXTURE_2D) { this.gl.activeTexture(this.gl.TEXTURE0 + unit); this.gl.bindTexture(kind, texture); }
   /** Puts a texture of the project on a unit, and copies it to the graphics card first if need be. White if there is none. */
   texture(unit: number, t: Texture2D | null) {
-    const { gl } = this; if (!t || t._dead) { this.bind(unit, this.white ??= this.plain()); return; }
+    const { gl } = this; if (!t || t._dead) { gl.activeTexture(gl.TEXTURE0 + unit); this.bind(unit, this.white ??= this.plain()); return; }
     let g = t._gpu as OnGpu | null; if (g && g.version === t._version && g.generation === this.generation && g.how === t.filterMode * 4 + t.wrapMode) { this.bind(unit, g.texture); return; }
     if (g?.generation !== this.generation) { const h = gl.createTexture()!; g = { texture: h, version: -1, generation: this.generation, how: -1, free: () => gl.deleteTexture(h) }; t._gpu = g; }
     this.bind(unit, g.texture); const inside = t._data ? gl.RGBA8 : gl.SRGB8_ALPHA8, size = Math.max(gl.getParameter(gl.MAX_TEXTURE_SIZE), 1);
@@ -98,6 +99,7 @@ export class Gpu {
     gl.texParameteri(kind, gl.TEXTURE_MAG_FILTER, filter ? gl.LINEAR : gl.NEAREST); gl.texParameteri(kind, gl.TEXTURE_MIN_FILTER, !mips ? filter ? gl.LINEAR : gl.NEAREST : filter === 1 ? gl.LINEAR_MIPMAP_NEAREST : filter ? gl.LINEAR_MIPMAP_LINEAR : gl.NEAREST_MIPMAP_LINEAR);
     gl.texParameteri(kind, gl.TEXTURE_WRAP_S, way); gl.texParameteri(kind, gl.TEXTURE_WRAP_T, way); if (this.aniso) gl.texParameterf(kind, this.anisoName, mips && filter ? Math.max(1, Math.min(aniso, this.aniso)) : 1); // with hard pixels, some drivers would blur them
   }
+  /** One white pixel. It is made on the unit that is active, so that nothing else gets replaced. */
   private plain() { const { gl } = this, t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255])); return t; }
 
   target(width: number, height: number, inside: number): Target {
