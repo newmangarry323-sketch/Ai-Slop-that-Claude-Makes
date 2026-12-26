@@ -19,7 +19,7 @@ export type FieldType =
   | { k: 'value'; name: string }
   | { k: 'list'; of: FieldType; array: boolean }
   | { k: 'object'; name: string; id: string; fields: FieldInfo[]; /** Makes a new one. Scripts don't need it: their classes are found by id. */ make?(): object };
-export interface FieldInfo { name: string; /** Its name in the JavaScript object. */ js: string; type: FieldType; doc?: string; range?: [number, number]; min?: number; header?: string; tooltip?: string; space?: number; textArea?: boolean; hidden?: boolean }
+export interface FieldInfo { name: string; /** Its name in the JavaScript object. */ js: string; type: FieldType; doc?: string; range?: [number, number]; min?: number; header?: string; tooltip?: string; space?: number; textArea?: boolean; hidden?: boolean; /** For the engine's own fields: how the Inspector shows it. */ widget?: string }
 export interface ScriptType { kind: 'component' | 'asset'; name: string; id: string; file: string; doc?: string; fields: FieldInfo[]; /** Components it can't do without. */ requires?: string[]; /** Name in the menu for new assets. */ menu?: string }
 export interface Result { diagnostics: A.Diagnostic[]; scripts: Script[]; types: ScriptType[] }
 

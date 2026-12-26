@@ -152,8 +152,8 @@ export function serializeScene(scene: Scene): SceneData {
   for (const f of SETTINGS) { const v = write(now[f.js], f.type, w); if (plain(v) !== plain(write(base[f.js], f.type, w))) settings[f.name] = v; }
   return { settings, objects: scene.roots.map(g => w.object(g)) };
 }
-export function readSettings(scene: Scene, data: Record<string, Json>) {
-  const s = scene.settings as unknown as Record<string, unknown>, base = new SceneSettings() as unknown as Record<string, unknown>, links: Links = { write: () => null, read: () => null };
+export function readSettings(scene: Scene, data: Record<string, Json>, links: Links) {
+  const s = scene.settings as unknown as Record<string, unknown>, base = new SceneSettings() as unknown as Record<string, unknown>;
   for (const f of SETTINGS) s[f.js] = read(data[f.name], f.type, links, base[f.js]);
 }
 /** One object with everything below it, as a prefab. Things outside it can't be referred to. */

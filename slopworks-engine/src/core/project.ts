@@ -85,8 +85,11 @@ export class Project {
 
   /** Gets slow files ready: pictures, sounds, models. */
   async prepare() { await Promise.all(this.all().map(r => kindOf(r.path)?.prepare?.(r, this))); }
+  /** Something inside a file, such as one of the meshes of a model. Its id is that of the file, with the name behind a #. */
+  addPart(id: string, name: string, o: EngineObject) { o._asset = `${id}#${name}`; this.loaded.set(o._asset, o); }
   /** The object a file stands for. The same one every time. */
   get(id: string): EngineObject | null {
+    const hash = id.indexOf('#'); if (hash > 0) { const have = this.loaded.get(id); if (have && !have._dead) return have; this.loaded.delete(id.slice(0, hash)); this.get(id.slice(0, hash)); return this.loaded.get(id) ?? null; }
     const have = this.loaded.get(id); if (have !== undefined && !have?._dead) return have;
     const known = (o: EngineObject) => { o._asset = id; this.loaded.set(id, o); }, make = builtins.get(id), r = this.files.get(id);
     this.loaded.set(id, null);
@@ -100,8 +103,8 @@ export class Project {
     return null;
   }
   /** Forgets everything scripts may have changed, so that the next play starts from the files. */
-  forget() { for (const [id, o] of [...this.loaded]) { const r = this.files.get(id); if (!o || !(r ? kindOf(r.path)?.lasting : builtins.get(id)?.lasting)) this.drop(id); } }
-  private drop(id: string) { const o = this.loaded.get(id); this.loaded.delete(id); o?._dispose(); }
+  forget() { for (const [id, o] of [...this.loaded]) { const r = this.files.get(id.replace(/#.*/, '')); if (!o || !(r ? kindOf(r.path)?.lasting : builtins.get(id)?.lasting)) this.drop(id); } }
+  private drop(id: string) { for (const k of [id, ...[...this.loaded.keys()].filter(k => k.startsWith(id + '#'))]) { const o = this.loaded.get(k); this.loaded.delete(k); o?._dispose(); } }
 }
 
 /** Ids are random, so that projects can be mixed without mixing up their files. */

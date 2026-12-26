@@ -119,8 +119,8 @@ export class Engine {
     if (!stay.length) { this.life.clear(); this.routines.clear(); this.timers.clear(); } this.next = null;
   }
   private build(data: SceneData | null, name = '', asset = '', stay: GameObject[] = []) {
-    const old = this.scene, s = this.scene = new Scene(this); s.name = name; s._asset = asset; readSettings(s, data?.settings ?? {});
-    const r = new Reader(this), tops = (data?.objects ?? []).map(o => r.object(o, null)); r.finish(); s.lastId = r.highest;
+    const old = this.scene, s = this.scene = new Scene(this); s.name = name; s._asset = asset;
+    const r = new Reader(this), tops = (data?.objects ?? []).map(o => r.object(o, null)); r.finish(); readSettings(s, data?.settings ?? {}, r); s.lastId = r.highest;
     for (const s of this.systems) s.begin?.();
     for (const g of stay) { old._unroot(g); s._root(g); for (const x of g._tree()) for (const c of x._components) if (c._on) { old._uncount(c); s._count(c); } }
     for (const g of tops) s._root(g);

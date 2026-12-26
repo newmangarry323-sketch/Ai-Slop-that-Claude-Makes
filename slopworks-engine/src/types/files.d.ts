@@ -2,3 +2,5 @@
 declare module '*.cs' { const text: string; export default text; }
 declare module '*.css' { const text: string; export default text; }
 declare module '*.glsl' { const text: string; export default text; }
+declare module '*.vert' { const text: string; export default text; }
+declare module '*.frag' { const text: string; export default text; }

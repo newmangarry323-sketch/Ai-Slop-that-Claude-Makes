@@ -111,6 +111,9 @@ export class GameObject extends EngineObject {
   static FindWithTag(tag: string): GameObject | null { for (const g of state.engine.scene.objects()) if (g._active && g.tag === tag) return g; return null; }
   static FindGameObjectsWithTag(tag: string): GameObject[] { return arrayFor(GameObject, [...state.engine.scene.objects()].filter(g => g._active && g.tag === tag)); }
 
+  /** A basic shape with a collider. Filled in by the renderer. */
+  static CreatePrimitive: (type: number) => GameObject;
+
   /** Destroys right away, instead of at the end of the frame. */
   _destroyNow() { state.engine.life.destroy(this); }
 }
