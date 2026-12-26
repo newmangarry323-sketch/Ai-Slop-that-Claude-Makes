@@ -29,7 +29,8 @@ const SHOWN = new Set(['int', 'uint', 'long', 'ulong', 'short', 'ushort', 'byte'
 export class Compiler {
   /** The library and the engine, which stay the same however often scripts are compiled. */
   readonly api = new TypeTable(null);
-  constructor(apiFiles: SourceFile[] = []) {
+  /** `own`: how the Inspector sees fields of these engine classes, and of classes made from them. */
+  constructor(apiFiles: SourceFile[] = [], private readonly own: Record<string, { fields: FieldInfo[]; widget: string }> = {}) {
     const files = new Map<object, string>(), stop: Report = (code, message, at, file) => { throw new Error(`${file.path}:${at.line}:${at.col} ${code} ${message}`); }, d = new Declarer(this.api, true, stop), t = this.api;
     for (const f of [{ path: 'system.cs', text: SYSTEM }, ...apiFiles]) { const p = parse(f.text, f.path); if (p.errors.length) { const e = p.errors[0]; throw new Error(`${f.path}:${e.line}:${e.col} ${e.message}`); } files.set(d.addUnit(p.unit), f.path); }
     d.link();
@@ -79,18 +80,20 @@ export class Compiler {
       if (f.k !== 'field' || f.isStatic || f.isConst || f.readonly || f.isEvent || has('NonSerialized') || f.access !== 'public' && !has('SerializeField')) continue;
       const type = this.fieldType(f.type, e, [...around, d]); if (!type) continue;
       const arg = (n: string, i = 0) => { const a = has(n)?.args[i]; return a && e.within(d, true, () => e.trial(() => e.expr(a.e)).r.c); }, num = (x: unknown) => typeof x === 'number' ? x : undefined, info: FieldInfo = { name: f.name, js: f.js, type };
-      if (f.doc) info.doc = f.doc; const lo = num(arg('Range')), hi = num(arg('Range', 1)), min = num(arg('Min')), header = arg('Header'), tip = arg('Tooltip');
+      const own = this.ownOf(f.type, e); if (own) info.widget = this.own[own].widget; if (f.doc) info.doc = f.doc; const lo = num(arg('Range')), hi = num(arg('Range', 1)), min = num(arg('Min')), header = arg('Header'), tip = arg('Tooltip');
       if (lo !== undefined && hi !== undefined) info.range = [lo, hi]; if (min !== undefined) info.min = min; if (typeof header === 'string') info.header = header; if (typeof tip === 'string') info.tooltip = tip;
       if (has('Space')) info.space = num(arg('Space')) ?? 8; if (has('TextArea') || has('Multiline')) info.textArea = true; if (has('HideInInspector')) info.hidden = true;
       out.push(info);
     }
     return out;
   }
+  private ownOf(t: Type, e: Emitter): string | undefined { for (const a of e.R.ancestors(t)) if (a.k === 'named' && a.def.ext && this.own[a.def.name]) return a.def.name; return undefined; }
   private fieldType(t: Type, e: Emitter, around: TypeDef[]): FieldType | null {
     if (t.k === 'array') { const of = t.rank === 1 ? this.fieldType(t.elem, e, around) : null; return of && of.k !== 'list' ? { k: 'list', of, array: true } : null; }
     if (t.k !== 'named') return null; const p = primOf(t), d = t.def;
     if (p) return SHOWN.has(p) ? { k: p } as FieldType : null;
     if (isEnum(t)) { const ms = [...d.members.values()].flat() as Field[]; return { k: 'enum', name: d.name, names: ms.map(m => m.name), values: ms.map(m => Number(e.constant(m))), flags: d.attrs.some(a => a.name === 'Flags') }; }
+    const own = this.ownOf(t, e); if (own) return { k: 'object', name: d.name, id: d.ext ? own : d.id, fields: this.own[own].fields };
     if (d.ext && d.name === 'List') { const of = this.fieldType(t.args[0], e, around); return of && of.k !== 'list' ? { k: 'list', of, array: false } : null; }
     if ([...e.R.ancestors(t)].some(a => a.k === 'named' && a.def.ext && a.def.ns === ENGINE_NS && a.def.name === 'Object')) return { k: 'ref', name: d.name };
     if (d.ext) return d.kind === 'struct' && d.ns === ENGINE_NS ? { k: 'value', name: d.name } : d.ns === ENGINE_NS && d.attrs.some(a => a.name === 'Serializable') ? { k: 'value', name: d.name } : null;

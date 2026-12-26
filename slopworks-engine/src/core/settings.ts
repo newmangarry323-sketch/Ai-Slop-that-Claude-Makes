@@ -1,6 +1,6 @@
 // How a scene as a whole looks: sky, light from all around, fog, and finishing touches.
 import { Color } from '../math/index';
-import type { EngineObject } from './object';
+import { type EngineObject, state } from './object';
 import { F } from './registry';
 
 export class SceneSettings {
@@ -41,3 +41,12 @@ export const SETTINGS = [
   F.bool('fog', { header: 'Fog' }), F.enum('fogMode', 'FogMode', ['Linear', 'Exponential', 'ExponentialSquared']), F.bool('fogMatchesSky', { tooltip: 'Things fade into the sky behind them instead of into one colour.' }), F.color('fogColor'), F.float('fogDensity', { min: 0 }), F.float('fogStart', { min: 0 }), F.float('fogEnd', { min: 0 }),
   F.float('shadowDistance', { header: 'Picture', min: 0, tooltip: 'Shadows further away than this are left out.' }), F.float('exposure', { range: [0, 4] }), F.float('bloom', { range: [0, 2], tooltip: 'Glow around bright things.' }), F.float('bloomThreshold', { range: [0, 4] }), F.float('vignette', { range: [0, 2], tooltip: 'Darker corners.' }),
 ];
+
+/** The same for scripts: `RenderSettings.fog = true` changes the scene that is open. */
+export class RenderSettings { }
+/** What other engines call some of them. */
+const OTHER_NAMES: Record<string, string> = { ambientLight: 'ambientColor', fogStartDistance: 'fogStart', fogEndDistance: 'fogEnd' };
+for (const [name, js] of [...SETTINGS.map(f => [f.js, f.js]), ...Object.entries(OTHER_NAMES)]) {
+  const now = () => state.engine.scene.settings as unknown as Record<string, unknown>, copy = (v: unknown) => v instanceof Color ? v.$clone() : v;
+  Object.defineProperty(RenderSettings, name, { configurable: true, get: () => copy(now()[js]), set: v => { now()[js] = copy(v); } });
+}

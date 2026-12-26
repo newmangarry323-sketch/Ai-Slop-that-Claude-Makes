@@ -1,6 +1,6 @@
 // Where an object is, how it is turned and how large it is, and which object it hangs on.
 import { fail, IndexOutOfRangeException, InvalidOperationException } from '../csharp/lib/exceptions';
-import { mat4, type Mat4, Quaternion, Vector3 } from '../math/index';
+import { mat4, type Mat4, Matrix4x4, Quaternion, Vector3 } from '../math/index';
 import { Component } from './component';
 import { state } from './object';
 
@@ -92,6 +92,9 @@ export class Transform extends Component {
   set up(v: Vector3) { this.rotation = Quaternion.FromToRotation(Vector3.up, v); }
   private turned(x: number, y: number, z: number) { return Quaternion.op_Multiply(this.rotation, new Vector3(x, y, z)) as Vector3; }
 
+  /** What `TransformPoint` does with a point, as a matrix. */
+  get localToWorldMatrix(): Matrix4x4 { return new Matrix4x4(this._live()._matrix.slice()); }
+  get worldToLocalMatrix(): Matrix4x4 { return new Matrix4x4(mat4.invert(this._live()._matrix)); }
   TransformPoint(p: Vector3) { return mat4.transformPoint(this._live()._matrix, p); }
   InverseTransformPoint(p: Vector3) { return mat4.transformPoint(mat4.invert(this._live()._matrix), p); }
   TransformVector(v: Vector3) { return mat4.transformVector(this._live()._matrix, v); }

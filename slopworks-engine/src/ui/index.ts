@@ -17,7 +17,9 @@ component(Image, { name: 'Image', menu: 'UI/Image', doc: 'A picture or a coloure
   F.ref('texture', 'Texture2D'), F.color('color'), F.bool('preserveAspect', { tooltip: 'Keeps the shape of the picture.' }), F.float('fillAmount', { range: [0, 1], tooltip: 'How much of it is shown. For health bars.' }), F.enum('fillMethod', 'FillMethod', ['Horizontal', 'Vertical']), F.bool('raycastTarget', { tooltip: 'Clicks don’t go through it.' }), ...PLACE,
 ] });
 const CALL = { k: 'object' as const, name: 'EventCall', id: 'EventCall', fields: [F.ref('target', 'GameObject'), F.string('method', { widget: 'method' })] };
-export const eventField = (name: string, more = {}) => F.object(name, 'UnityEvent', [F.array('calls', CALL, () => ({ target: null, method: '' }))], () => new UnityEvent(), { widget: 'event', ...more });
+/** What is saved of a UnityEvent. */
+export const EVENT_FIELDS = [F.array('calls', CALL, () => ({ target: null, method: '' }))];
+export const eventField = (name: string, more = {}) => F.object(name, 'UnityEvent', EVENT_FIELDS, () => new UnityEvent(), { widget: 'event', ...more });
 component(Button, { name: 'Button', menu: 'UI/Button', doc: 'Can be clicked, and then calls methods of your scripts.', fields: [F.string('text'), F.color('textColor'), ...LETTERS, F.color('color', { header: 'Background' }), F.ref('texture', 'Texture2D'), F.bool('interactable', { tooltip: 'Whether it can be clicked.' }), ...PLACE, eventField('onClick', { header: 'When clicked' })] });
 for (const [name, cls] of Object.entries({ Graphic, UnityEvent, Event, GUI, GUIUtility, GUIContent, GUIStyle, GUIStyleState, GUISkin, RectOffset, Font, EventSystem })) publish(name, cls as never);
 

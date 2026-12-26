@@ -34,7 +34,7 @@ export function copyValues(from: EngineObject, to: EngineObject, other: (o: Engi
   for (const f of infoOf(from)?.fields ?? []) b[f.js] = copy(a[f.js], f.type, other);
 }
 
-EngineObject.Instantiate = <T extends EngineObject>(original: T | null, place?: Vector3 | Transform | null, rotation?: Quaternion | boolean, parent?: Transform | null): T => {
+EngineObject.Instantiate = <T extends EngineObject>(original: T | null, place: Vector3 | Transform | null = null, rotation: Quaternion | boolean | undefined = undefined, parent: Transform | null = null): T => {
   const engine = state.engine; if (!alive(original)) return fail(ArgumentException, 'The object you want to instantiate is null.');
   if (!(original instanceof GameObject) && !(original instanceof Component)) { const c = original!._copy(); if (!c) return fail(ArgumentException, `'${original!.name}' can't be copied.`); c._name = original!.name + '(Clone)'; return c as T; }
   const from = original instanceof Component ? original._go : original, { top, twin } = copyObject(from), t = top._t, up = place instanceof Transform ? place : parent; top._name = from._name + '(Clone)';

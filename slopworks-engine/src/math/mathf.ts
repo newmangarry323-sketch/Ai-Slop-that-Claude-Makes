@@ -25,7 +25,7 @@ export class Mathf {
   static Abs(x: number) { return Math.abs(x); }
   static Pow(x: number, p: number) { return Math.pow(x, p); }
   static Exp(x: number) { return Math.exp(x); }
-  static Log(x: number, base?: number) { return base === undefined ? Math.log(x) : Math.log(x) / Math.log(base); }
+  static Log(x: number, base: number | undefined = undefined) { return base === undefined ? Math.log(x) : Math.log(x) / Math.log(base); }
   static Log10(x: number) { return Math.log10(x); }
   static Min(...v: number[]) { return v.length ? Math.min(...v) : 0; }
   static Max(...v: number[]) { return v.length ? Math.max(...v) : 0; }
@@ -57,6 +57,16 @@ export class Mathf {
   }
   static SmoothDampAngle(from: number, to: number, velocity: Ref<number>, smoothTime: number, maxSpeed = Infinity, dt = clock.deltaTime) {
     return smoothDamp(from, from + Mathf.DeltaAngle(from, to), velocity, smoothTime, maxSpeed, dt);
+  }
+  /** Smooth random hills, about 0 to 1. The same place always gives the same number; whole numbers give 0.5. */
+  static PerlinNoise(x: number, y: number) {
+    const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10), a = fade(u), b = fade(v);
+    /** How far the point is in the direction that belongs to this corner. */
+    const corner = (dx: number, dy: number) => {
+      let h = Math.imul(i + dx, 0x165667b1) ^ Math.imul(j + dy, 0x27d4eb2f); h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d); h ^= h >>> 12; const p = u - dx, q = v - dy;
+      switch (h & 7) { case 0: return p + q; case 1: return p - q; case 2: return q - p; case 3: return -p - q; case 4: return p * Math.SQRT2; case 5: return -p * Math.SQRT2; case 6: return q * Math.SQRT2; default: return -q * Math.SQRT2; }
+    };
+    const low = corner(0, 0) * (1 - a) + corner(1, 0) * a, high = corner(0, 1) * (1 - a) + corner(1, 1) * a; return (low * (1 - b) + high * b) / 2 + 0.5;
   }
   static IsPowerOfTwo(n: number) { return n > 0 && (n & (n - 1)) === 0; }
   static NextPowerOfTwo(n: number) { let p = 1; while (p < n) p *= 2; return p; }

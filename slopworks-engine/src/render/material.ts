@@ -39,7 +39,7 @@ export class Material extends EngineObject {
   readonly _values = new Float32Array(16);
   private stamp = -1;
 
-  constructor(from?: Material | Shader | null) {
+  constructor(from: Material | Shader | null = null) {
     super(); this._name = 'New Material'; if (from instanceof Material) { copyValues(from, this); this._name = from._name; }
     if (from instanceof Shader) this.shader = from;
   }

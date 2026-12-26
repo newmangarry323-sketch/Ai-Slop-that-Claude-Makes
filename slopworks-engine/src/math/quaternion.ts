@@ -1,4 +1,4 @@
-import { Vector3, type Ref } from './vector';
+import { hashOf, Vector3, type Ref } from './vector';
 
 const RAD = Math.PI / 180, DEG = 180 / Math.PI;
 
@@ -51,9 +51,9 @@ export class Quaternion {
     axis.v = s < 1e-6 ? Vector3.right : new Vector3(q.x / s, q.y / s, q.z / s);
   }
   Equals(o: unknown) { return o instanceof Quaternion && o.x === this.x && o.y === this.y && o.z === this.z && o.w === this.w; }
+  GetHashCode() { return hashOf(this.x, this.y, this.z, this.w); }
   ToString() { return `(${this.x.toFixed(5)}, ${this.y.toFixed(5)}, ${this.z.toFixed(5)}, ${this.w.toFixed(5)})`; }
   $clone() { return new Quaternion(this.x, this.y, this.z, this.w); }
-  $hash() { return `${this.x},${this.y},${this.z},${this.w}`; }
 
   static AngleAxis(angle: number, axis: Vector3) {
     const a = axis.normalized, h = angle * RAD / 2, s = Math.sin(h);

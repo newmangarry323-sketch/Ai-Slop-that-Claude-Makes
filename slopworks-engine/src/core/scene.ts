@@ -25,6 +25,7 @@ export class Scene {
 
   get path() { return this.engine.project.record(this._asset)?.path ?? ''; }
   get buildIndex() { return this.engine.project.scenes().findIndex(r => r.id === this._asset); }
+  get isLoaded() { return this.engine.scene === this; }
   get rootCount() { return this.roots.length; }
   GetRootGameObjects() { return [...this.roots]; }
 

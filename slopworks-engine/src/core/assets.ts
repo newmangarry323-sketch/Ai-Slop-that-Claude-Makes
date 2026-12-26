@@ -1,12 +1,12 @@
 // Data that lives in the project instead of on an object: ScriptableObject and its files, and Resources.
-import { type Kind, arrayFor, classOf, EngineObject, isA, state } from './object';
+import { type Kind, arrayFor, type Cls, classOf, EngineObject, isA, state } from './object';
 import { assetKind, plainName } from './project';
 import { copyValues } from './copy';
 import { infoOf } from './registry';
-import { type Json, type Links, read, write } from './values';
+import { fill, type Json, type Links, read, write } from './values';
 
 export class ScriptableObject extends EngineObject {
-  static CreateInstance<T>(kind: Kind<T>): T { const C = classOf(kind) as unknown as new () => T & { $ctor?(): unknown; Awake?(): void; OnEnable?(): void }, o = new C(); o.$ctor?.(); try { o.Awake?.(); o.OnEnable?.(); } catch (e) { state.engine.fail(e, o as never); } return o; }
+  static CreateInstance<T>(kind: Kind<T>): T { const C = classOf(kind) as unknown as new () => T & { $ctor?(): unknown; Awake?(): void; OnEnable?(): void }, o = new C(), info = infoOf(C as unknown as Cls); o.$ctor?.(); if (info?.script) fill(o, info.fields); try { o.Awake?.(); o.OnEnable?.(); } catch (e) { state.engine.fail(e, o as never); } return o; }
   override _copy() { const c = ScriptableObject.CreateInstance(this.constructor as Kind<ScriptableObject>); copyValues(this, c); return c; }
 }
 
@@ -27,7 +27,7 @@ assetKind({
   load(r, _, known) {
     let j: { type: string; script?: string; data: Record<string, Json> }; try { j = JSON.parse(r.text ?? ''); } catch { state.engine.warn(`'${r.path}' is damaged and can't be read.`); return; }
     const info = state.engine.assetInfo(j.type, j.script); if (!info) { state.engine.warn(`'${r.path}' needs a script called ${j.type}, which isn't there or has mistakes.`); return; }
-    const o = new (info.cls as unknown as new () => ScriptableObject & { $ctor?(): unknown; Awake?(): void; OnEnable?(): void })(); o.$ctor?.(); known(o); readFields(o, j.data ?? {});
+    const o = new (info.cls as unknown as new () => ScriptableObject & { $ctor?(): unknown; Awake?(): void; OnEnable?(): void })(); o.$ctor?.(); fill(o, info.fields); known(o); readFields(o, j.data ?? {});
     if (state.engine.playing) try { o.Awake?.(); o.OnEnable?.(); } catch (e) { state.engine.fail(e, o); }
   },
 });

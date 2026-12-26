@@ -1,18 +1,11 @@
 // Breaks text into lines and pieces, and places them.
-import { Color, Rect } from '../math/index';
+import { Color, parseColor, Rect } from '../math/index';
 import type { FontUse, Surface } from './surface';
 
 export interface TextLook { font: FontUse; wrap: boolean; /** Understands tags such as <b> and <color=red>. */ rich: boolean; /** 0 to 8: rows from the top, in each left, middle, right. */ alignment: number }
 interface Piece { text: string; font: FontUse; color: Color | null; x: number; width: number }
 interface Line { pieces: Piece[]; width: number; up: number; down: number }
 export interface Layout { lines: Line[]; width: number; height: number }
-
-const NAMED: Record<string, string> = { aqua: '00ffff', black: '000000', blue: '0000ff', brown: 'a52a2a', cyan: '00ffff', darkblue: '0000a0', fuchsia: 'ff00ff', gray: '808080', green: '008000', grey: '808080', lightblue: 'add8e6', lime: '00ff00', magenta: 'ff00ff', maroon: '800000', navy: '000080', olive: '808000', orange: 'ffa500', purple: '800080', red: 'ff0000', silver: 'c0c0c0', teal: '008080', white: 'ffffff', yellow: 'ffff00' };
-/** `#ff8800`, `#f80`, `#ff880080` or a name. Null if it isn't a colour. */
-export function parseColor(s: string): Color | null {
-  let h = NAMED[s.toLowerCase()] ?? (/^#[0-9a-f]+$/i.test(s) ? s.slice(1) : ''); if (h.length === 3 || h.length === 4) h = [...h].map(c => c + c).join(''); if (h.length !== 6 && h.length !== 8) return null;
-  const at = (i: number) => parseInt(h.slice(i, i + 2), 16) / 255; return new Color(at(0), at(2), at(4), h.length === 8 ? at(6) : 1);
-}
 
 interface Run { text: string; font: FontUse; color: Color | null }
 const TAG = /<(\/?)(b|i|size|color)(?:=("?)([^">]*)\3)?>/gi;

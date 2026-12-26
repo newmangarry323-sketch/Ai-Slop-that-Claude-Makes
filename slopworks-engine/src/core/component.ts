@@ -26,9 +26,9 @@ export class Component extends EngineObject {
   GetComponents<T>(kind: Kind<T>) { return this.gameObject.GetComponents(kind); }
   GetComponentInChildren<T>(kind: Kind<T>, includeInactive = false) { return this.gameObject.GetComponentInChildren(kind, includeInactive); }
   GetComponentsInChildren<T>(kind: Kind<T>, includeInactive = false) { return this.gameObject.GetComponentsInChildren(kind, includeInactive); }
-  GetComponentInParent<T>(kind: Kind<T>) { return this.gameObject.GetComponentInParent(kind); }
-  GetComponentsInParent<T>(kind: Kind<T>) { return this.gameObject.GetComponentsInParent(kind); }
-  SendMessage(method: string, value?: unknown) { this.gameObject.SendMessage(method, value); }
+  GetComponentInParent<T>(kind: Kind<T>, includeInactive = false) { return this.gameObject.GetComponentInParent(kind, includeInactive); }
+  GetComponentsInParent<T>(kind: Kind<T>, includeInactive = false) { return this.gameObject.GetComponentsInParent(kind, includeInactive); }
+  SendMessage(method: string, value?: unknown, options = 0) { this.gameObject.SendMessage(method, value, options); }
   SendMessageUpwards(method: string, value?: unknown) { this.gameObject.SendMessageUpwards(method, value); }
   BroadcastMessage(method: string, value?: unknown) { this.gameObject.BroadcastMessage(method, value); }
 
@@ -57,13 +57,13 @@ export class MonoBehaviour extends Behaviour {
   _awake = false;
   _started = false;
 
-  StartCoroutine(routine: Enumerator | string, value?: unknown): Coroutine | null { return state.engine.routines.start(this._live() as MonoBehaviour, routine, value); }
+  StartCoroutine(routine: Enumerator | string, value: unknown = undefined): Coroutine | null { return state.engine.routines.start(this._live() as MonoBehaviour, routine, value); }
   StopCoroutine(which: Coroutine | Enumerator | string) { state.engine.routines.stop(this, which); }
   StopAllCoroutines() { state.engine.routines.stopAll(this); }
   Invoke(method: string, delay: number) { state.engine.timers.add(this, method, delay, 0); }
   InvokeRepeating(method: string, delay: number, every: number) { state.engine.timers.add(this, method, delay, every); }
-  CancelInvoke(method?: string) { state.engine.timers.cancel(this, method); }
-  IsInvoking(method?: string) { return state.engine.timers.has(this, method); }
+  CancelInvoke(method: string | undefined = undefined) { state.engine.timers.cancel(this, method); }
+  IsInvoking(method: string | undefined = undefined) { return state.engine.timers.has(this, method); }
 }
 
 /** Stands in for a script that isn't there (any more), so that nothing set on it gets lost. */

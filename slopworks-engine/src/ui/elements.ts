@@ -1,6 +1,6 @@
 // Things on screen that are objects in the scene: Text, Image and Button.
 import { Behaviour, callMethod, type GameObject, isScript, state } from '../core/index';
-import { sameDelegate } from '../csharp/runtime';
+import { Obj, sameDelegate } from '../csharp/runtime';
 import { Color, Rect, Vector2 } from '../math/index';
 import { Screen, type Texture2D } from '../render/index';
 import { type Font, SYSTEM_FONT, WHOLE } from './style';
@@ -8,7 +8,7 @@ import type { Surface } from './surface';
 import { drawText, layout } from './text';
 
 /** What happens when something is clicked: calls that are set up in the Inspector, and ones that scripts add. */
-export class UnityEvent {
+export class UnityEvent extends Obj {
   calls: { target: GameObject | null; method: string }[] = [];
   private listeners: ((...a: unknown[]) => void)[] = [];
   AddListener(f: (...a: never[]) => void) { this.listeners.push(f as never); }

@@ -1,6 +1,7 @@
 // Turns parsed files into linked types: resolves names, inheritance and members,
 // chooses the JavaScript name of everything, and reports what doesn't fit together.
 import type * as A from './ast';
+import { instead } from './instead';
 import { didYouMean } from './near';
 import {
   type Access, type Field, type FileCtx, type Member, type Method, type Named, type Param, type Prop, type Relations, type Type, type TypeParam,
@@ -12,9 +13,11 @@ export type Report = (code: string, message: string, at: A.At, file: FileCtx, se
 
 /** The engine's namespace, and the names other engines' scripts use for the same things. */
 export const ENGINE_NS = 'Slopworks';
-const NS_ALIAS: Record<string, string> = { UnityEngine: ENGINE_NS, 'UnityEngine.UI': ENGINE_NS, 'UnityEngine.SceneManagement': ENGINE_NS, 'UnityEngine.Events': ENGINE_NS };
+const NS_ALIAS: Record<string, string> = { UnityEngine: ENGINE_NS, 'UnityEngine.UI': ENGINE_NS, 'UnityEngine.SceneManagement': ENGINE_NS, 'UnityEngine.Events': ENGINE_NS, 'UnityEngine.EventSystems': ENGINE_NS, 'UnityEngine.Rendering': ENGINE_NS };
 /** The engine's own name for a namespace scripts may know by another one. */
 export const nsName = (name: string) => NS_ALIAS[name] ?? name;
+/** The namespace called `name` in `ns`. */
+export const nsInside = (ns: string, name: string) => ns === ENGINE_NS && NS_ALIAS[`UnityEngine.${name}`] || `${ns}.${name}`;
 const KNOWN_ELSEWHERE = /^(System|UnityEngine|UnityEditor|Unity|TMPro)(\.|$)/;
 
 /** Methods the engine calls by name. They keep their plain name in the output. */
@@ -371,7 +374,7 @@ export class Declarer {
     const visible = hits.find(d => !d.ns || ctx.file.usings.includes(d.ns) || ctx.ns.startsWith(d.ns));
     if (visible) { const want = visible.tps.length; this.report('CS0305', want ? `'${name}' needs ${want} type${want > 1 ? 's' : ''} in angle brackets, like ${name}<${visible.tps.map((_, i) => ['int', 'string', 'float'][i] ?? 'int').join(', ')}>` : `'${name}' doesn't take types in angle brackets`, node.at, ctx.file); return; }
     const same_ = hits.find(d => d.tps.length === node.args.length) ?? hits[0];
-    this.report('CS0246', same_ ? `'${name}' is in ${same_.ns}. Add 'using ${same_.ns};' at the top of the file` : `There is no type called '${name}'.${didYouMean(name, new Set(all.filter(d => !d.ns || d.ns === ENGINE_NS || ctx.file.usings.includes(d.ns)).map(d => d.name)))}`, node.at, ctx.file);
+    this.report('CS0246', same_ ? `'${name}' is in ${same_.ns}. Add 'using ${same_.ns};' at the top of the file` : instead(name, n => all.some(d => d.name === n)) || `There is no type called '${name}'.${didYouMean(name, new Set(all.filter(d => !d.ns || d.ns === ENGINE_NS || ctx.file.usings.includes(d.ns)).map(d => d.name)))}`, node.at, ctx.file);
   }
 }
 

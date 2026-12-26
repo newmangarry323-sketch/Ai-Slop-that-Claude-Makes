@@ -3,7 +3,7 @@ import type * as A from './ast';
 import { Calls } from './calls';
 import { type Val, wrap } from './convert';
 import { literal, text } from './out';
-import { type Const, type Type, NUM, isDelegate, isEnum, isInt, isInterface, isNum, isRef, isValue, primOf, same, show } from './types';
+import { type Const, type Type, NUM, isDelegate, isEnum, isInt, isInterface, isNum, isRef, isValue, primOf, same, show, argMap, sub } from './types';
 
 const SMALL = new Set(['sbyte', 'byte', 'short', 'ushort', 'int', 'uint']);
 const COMPARE = new Set(['==', '!=', '<', '>', '<=', '>=']);
@@ -50,8 +50,17 @@ export abstract class Ops extends Calls {
     }
     if (isEnum(l.t) || isEnum(r.t)) { const e = this.enumOp(op, l, r, at); if (e) return e; }
     if (isNum(l.t) && isNum(r.t)) { const n = this.numeric(op, l, r, at); if (n) return n; }
+    const p = this.simple(l), q = this.simple(r); if ((p || q) && this.works(() => this.binary(op, p ?? l, q ?? r, at))) return this.binary(op, p ?? l, q ?? r, at);
     return this.wrongTypes(op, l, r, at);
   }
+  /** What a type such as LayerMask turns into by itself: a number, true or false. */
+  private simple(v: Val): Val | null {
+    if (v.k !== 'val' || v.t.k !== 'named' || primOf(v.t) || isEnum(v.t)) return null;
+    for (let b: Type | null = v.t; b?.k === 'named'; b = this.R.baseOf(b)) for (const m of b.def.ops) if (m.name === 'implicit' && primOf(m.ret) && same(sub(m.params[0].type, argMap(b)), b)) return this.implicit(v, m.ret);
+    return null;
+  }
+  /** Tries something without reporting mistakes. */
+  private works(f: () => Val): boolean { this.quiet++; const before = this.failed; this.failed = false; const t = f().t, ok = !this.failed && t.k !== 'error'; this.quiet--; this.failed = before; return ok; }
   /** One side is a method or lambda: `clicked += Jump`, `callback == null`. */
   private binaryOpen(op: string, l: Val, r: Val, at: A.At): Val {
     if (l.k === 'val' && (isDelegate(l.t) || op === '==' || op === '!=') && r.k !== 'val' && this.fits(r, l.t)) return this.binary(op, l, this.to(r, l.t), at);
@@ -90,6 +99,9 @@ export abstract class Ops extends Calls {
       return isRef(v.t) || v.t.k === 'nullable' || v.t.k === 'param' ? this.val(bool, `(${v.js}${loose}null)`, at) : null;
     }
     const both = this.val(bool, `(${l.js}${strict}${r.js})`, at);
+    // The engine calculates with more digits than a float has, so they are cut off first.
+    const kinds = [primOf(l.t), primOf(r.t)], cut = (v: Val) => v.c !== undefined || v.js.startsWith('$f(') ? v.js : `$f(${v.js})`;
+    if (isNum(l.t) && isNum(r.t) && kinds.includes('float') && !kinds.includes('double')) return this.val(bool, `(${cut(l)}${strict}${cut(r)})`, at);
     if (isNum(a) && isNum(b) || isBool(a) && isBool(b) || isText(a) && isText(b)) return both;
     if (isEnum(a) || isEnum(b)) return same(a, b) || isEnum(a) && r.c === 0 || isEnum(b) && l.c === 0 ? both : null;
     if (a.k === 'tuple' || b.k === 'tuple') return this.typeFits(a, b) || this.typeFits(b, a) ? this.val(bool, `${eq ? '' : '!'}${this.out.rt('eq')}(${l.js},${r.js})`, at) : null;
@@ -163,6 +175,7 @@ export abstract class Ops extends Calls {
       if (op === '-' && p !== 'ulong') return typeof v.c === 'number' ? this.constVal(t, real ? -v.c : wrap(0 - v.c, p), at) : this.val(t, real ? `(-${js})` : wide ? `(0-${js})` : `(-${js}|0)`, at);
       if (op === '~' && !real) return typeof v.c === 'number' ? this.constVal(t, fold('~', v.c, 0, p) as number, at) : this.val(t, wide ? `${this.out.rt('big')}("~",${js},0,${p === 'long'})` : p === 'uint' ? `(~${js}>>>0)` : `(~${js})`, at);
     }
+    const s = this.simple(v); if (s && this.works(() => this.unary(op, s, at))) return this.unary(op, s, at);
     return this.err('CS0023', `'${op}' doesn't work on ${show(v.t)}${op === '!' && isNum(v.t) ? '. It turns true into false; to check for zero, write == 0' : ''}`, at);
   }
 

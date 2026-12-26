@@ -2,10 +2,11 @@
 import type { ScriptType } from '../csharp/compiler';
 import { type Class, describeError, loopClock } from '../csharp/index';
 import type { FieldInfo } from '../csharp/compiler';
-import { Component, type MonoBehaviour } from './component';
+import { Component, isScript, type MonoBehaviour } from './component';
 import { Routines, Timers } from './coroutine';
 import { type ObjectData, prefabData, Reader, readSettings, type SceneData, serializeScene } from './files';
 import { GameObject } from './gameobject';
+import { Gizmos } from './gizmos';
 import { Life, send } from './life';
 import type { DebugLine, LogEntry } from './log';
 import { type Cls, EngineObject, isA, type Kind, state } from './object';
@@ -60,6 +61,8 @@ export class Engine {
   lastLog: LogEntry | null = null;
   private readonly listeners: { [K in keyof Events]?: Events[K][] } = {};
   private scripts = new Map<string, TypeInfo>();
+  /** Every class of the scripts, also those that are no components. */
+  private classes = new Map<string, Class>();
   /** The scene as it was before play started. */
   private before: { data: SceneData; name: string; asset: string } | null = null;
   private next: { asset: string; op: AsyncOperation } | null = null;
@@ -86,7 +89,7 @@ export class Engine {
 
   /** Tells the engine about the project's scripts, after they were compiled. */
   setScripts(types: ScriptType[], classes: Map<string, Class>) {
-    this.scripts = new Map();
+    this.scripts = new Map(); this.classes = classes;
     for (const t of types) { const cls = classes.get(t.id) as unknown as Cls | undefined; if (!cls) continue; const info = { ...t, script: t.file, cls } as TypeInfo & { fields: FieldInfo[] }; describe(cls, info); this.scripts.set(t.id, info); }
   }
   scriptTypes(): TypeInfo[] { return [...this.scripts.values()]; }
@@ -95,7 +98,7 @@ export class Engine {
   componentInfo(id: string, file?: string): ComponentInfo | null { const t = file ? this.script(id, file) : engineComponent(id); return t && t.cls.prototype instanceof Component ? t as ComponentInfo : null; }
   assetInfo(id: string, file?: string): TypeInfo | null { const t = this.script(id, file); return t && !(t.cls.prototype instanceof Component) ? t : null; }
   /** A class by the name it has in scripts. */
-  kind(name: string): Cls | null { const t = this.scripts.get(name) ?? [...this.scripts.values()].find(x => x.name === name); return t?.cls ?? engineClass(name); }
+  kind(name: string): Cls | null { const t = this.scripts.get(name) ?? [...this.scripts.values()].find(x => x.name === name); return t?.cls ?? (this.classes.get(name) as unknown as Cls | undefined) ?? engineClass(name); }
   isKind(o: EngineObject, kind: Kind): boolean { return isA(o, kind) || o instanceof GameObject && this.partOf(o, kind) !== null; }
   private partOf(g: GameObject, kind: Kind) { return g._components.find(c => isA(c, kind)) ?? null; }
   /** The object as a field of this type wants it: a field for a Rigidbody can be given an object that has one. */
@@ -151,6 +154,15 @@ export class Engine {
   place(prefab: string, scene: Scene, parent: GameObject | null = null): GameObject {
     const base = prefabData(this, prefab), r = new Reader(this), d: ObjectData = { id: String(++scene.lastId), prefab, position: base?.position ?? [0, 0, 0], rotation: base?.rotation ?? [0, 0, 0] }, g = r.object(d, parent?._t ?? null); r.finish();
     if (!parent) scene._root(g); else g._enter(scene); this.life.update(g); return g;
+  }
+
+  /** What scripts draw to be seen in the editor. `selected`: the objects that are selected there. */
+  gizmos(selected: Iterable<GameObject>): DebugLine[] {
+    const out: DebugLine[] = [], chosen = new Set<GameObject>(); for (const g of selected) for (const k of g._tree()) chosen.add(k);
+    const draw = (s: MonoBehaviour, message: string) => { Gizmos._begin(out); send(this, s, message); }; loopClock.start = performance.now();
+    for (const s of this.scene.loops.OnDrawGizmos.slice()) if (s._on) draw(s, 'OnDrawGizmos');
+    for (const g of chosen) for (const c of g._components) if (isScript(c) && c._on) draw(c, 'OnDrawGizmosSelected');
+    Gizmos._begin(null); return out;
   }
 
   // --- running ---------------------------------------------------------------------------------

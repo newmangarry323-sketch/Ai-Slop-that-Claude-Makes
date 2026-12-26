@@ -364,7 +364,7 @@ function tick(): number { if (performance.now() - loopClock.start > limit) X.fai
 // --- loading scripts ----------------------------------------------------------------------------
 
 export interface Script { path: string; js: string }
-export interface Host { /** Engine classes by name. */ engine: Record<string, Any>; /** Where Console.Write goes. */ write(text: string): void }
+export interface Host { /** Engine classes by name. */ engine: Record<string, Any>; /** Where Console.Write goes. */ write(text: string): void; /** For mistakes in starting values of static variables. Without it, `load` stops there. */ failed?(error: unknown): void }
 /** What the compiler says about each type. */
 interface Def { n: string; s: string; k: Kind; p?: number; i?: (...t: Type[]) => Type[]; e?: [string, number][]; f?: boolean; a?: [string, string, boolean][] }
 type Build = (...t: Type[]) => Class;
@@ -432,7 +432,7 @@ export class Runtime {
     links.forEach(f => f());
     this.built.forEach(b => b.cls.$sd?.());
     this.ready = true; loopClock.start = performance.now();
-    this.built.sort((a, b) => (this.order[a.id] ?? 0) - (this.order[b.id] ?? 0)).forEach(b => b.cls.$cctor?.());
+    for (const b of this.built.sort((x, y) => (this.order[x.id] ?? 0) - (this.order[y.id] ?? 0))) try { b.cls.$cctor?.(); } catch (e) { if (!this.host.failed) throw e; this.host.failed(e); }
     const out = new Map<string, Class>();
     for (const [id, t] of this.types) if (t.cls && !t.args.length) { out.set(id, t.cls); const short = id.slice(Math.max(id.lastIndexOf('.'), id.lastIndexOf('+')) + 1); if (!out.has(short)) out.set(short, t.cls); }
     return out;

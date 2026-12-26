@@ -57,7 +57,7 @@ export class GUIStyle {
   _shape: Shape = '';
   /** The skin's font counts for styles without one. */
   static _font: Font | null = null;
-  constructor(from?: GUIStyle | string | null) { const s = typeof from === 'string' ? null : from; if (s) this._take(s); }
+  constructor(from: GUIStyle | string | null = null) { const s = typeof from === 'string' ? null : from; if (s) this._take(s); }
   _take(s: GUIStyle) {
     for (const k of ['name', 'fontSize', 'fontStyle', 'alignment', 'wordWrap', 'richText', 'font', 'fixedWidth', 'fixedHeight', '_shape'] as const) (this as Record<string, unknown>)[k] = s[k];
     this.contentOffset = s.contentOffset.$clone(); for (const k of ['padding', 'margin', 'border'] as const) this[k] = s[k]._copy(); for (const k of STATES) this[k] = s[k]._copy();

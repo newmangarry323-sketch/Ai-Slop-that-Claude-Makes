@@ -6,6 +6,7 @@ import { arrayFor, type Cls, classOf, EngineObject, isA, type Kind, state } from
 import { infoOf } from './registry';
 import type { Scene } from './scene';
 import { Transform } from './transform';
+import { fill } from './values';
 
 let building = 0;
 export class GameObject extends EngineObject {
@@ -30,6 +31,8 @@ export class GameObject extends EngineObject {
   /** For a placed prefab that can't be found: what was saved about it. */
   _lost: object | null = null;
 
+  /** For scripts: `new GameObject("Lamp", typeof(Light))`. */
+  static $With(name: string, kinds: Kind[]) { return new GameObject(name, ...kinds); }
   constructor(name = 'New Game Object', ...kinds: Kind[]) {
     super();
     this._name = name; this._t = new Transform(); this._t._go = this; this._components.push(this._t);
@@ -69,7 +72,7 @@ export class GameObject extends EngineObject {
   }
   /** Makes a component of this class, without starting it. */
   _attachNew(C: new () => Component): Component {
-    const c = new C(); (c as { $ctor?(): unknown }).$ctor?.();
+    const c = new C(), info = infoOf(C as unknown as Cls); (c as { $ctor?(): unknown }).$ctor?.(); if (info?.script) fill(c, info.fields);
     c._go = this; this._components.push(c);
     return c;
   }
@@ -87,13 +90,15 @@ export class GameObject extends EngineObject {
     for (const g of this._tree()) if (includeInactive || g._active) for (const c of g._components) if (isA(c, kind)) out.push(c as T);
     return arrayFor(kind, out);
   }
-  GetComponentInParent<T>(kind: Kind<T>): T | null { for (let t: Transform | null = this.transform; t; t = t._parent) { const c = t._go.GetComponent(kind); if (c) return c; } return null; }
-  GetComponentsInParent<T>(kind: Kind<T>): T[] { const out: T[] = []; for (let t: Transform | null = this.transform; t; t = t._parent) for (const c of t._go._components) if (isA(c, kind)) out.push(c as T); return arrayFor(kind, out); }
+  /** Looks at this object first, then at the ones it is in. */
+  GetComponentInParent<T>(kind: Kind<T>, includeInactive = false): T | null { for (let t: Transform | null = this.transform; t; t = t._parent) { const c = includeInactive || t._go._active ? t._go.GetComponent(kind) : null; if (c) return c; } return null; }
+  GetComponentsInParent<T>(kind: Kind<T>, includeInactive = false): T[] { const out: T[] = []; for (let t: Transform | null = this.transform; t; t = t._parent) if (includeInactive || t._go._active) for (const c of t._go._components) if (isA(c, kind)) out.push(c as T); return arrayFor(kind, out); }
 
   // --- messages ------------------------------------------------------------------------------
 
   /** Calls a method by name on every script of this object. */
-  SendMessage(method: string, value?: unknown) { if (!this._tell(method, value)) state.engine.warn(`SendMessage: '${this.name}' has no script with a method called '${method}'.`, this); }
+  /** `options` 1: it doesn't matter if nobody has it. */
+  SendMessage(method: string, value?: unknown, options = 0) { if (!this._tell(method, value) && !options) state.engine.warn(`SendMessage: '${this.name}' has no script with a method called '${method}'.`, this); }
   SendMessageUpwards(method: string, value?: unknown) { for (let t: Transform | null = this.transform; t; t = t._parent) t._go._tell(method, value); }
   BroadcastMessage(method: string, value?: unknown) { for (const g of [...this._live()._tree()]) if (g._active) g._tell(method, value); }
   private _tell(method: string, value: unknown): boolean { let found = false; for (const s of [...this._live()._components]) if ('Invoke' in s && callMethod(s as MonoBehaviour, method, value)) found = true; return found; }

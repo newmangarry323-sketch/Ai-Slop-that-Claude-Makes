@@ -1,4 +1,4 @@
-import { Vector3 } from './vector';
+import { hashOf, Vector3 } from './vector';
 import type { Quaternion } from './quaternion';
 
 /** 4×4 matrix, column by column, in double precision so far-away worlds don't jitter. */
@@ -100,7 +100,7 @@ export class Matrix4x4 {
   MultiplyPoint3x4(p: Vector3) { return mat4.transformPoint(this.m, p); }
   MultiplyVector(v: Vector3) { return mat4.transformVector(this.m, v); }
   Equals(o: unknown) { return o instanceof Matrix4x4 && this.m.every((x, i) => x === o.m[i]); }
-  GetHashCode() { return this.m.reduce((h, x) => (h * 31 + Math.round(x * 1024)) | 0, 17); }
+  GetHashCode() { return hashOf(...this.m); }
   ToString() { return [0, 1, 2, 3].map(r => [0, 1, 2, 3].map(c => this.get_Item(r, c).toFixed(5)).join('\t')).join('\n'); }
   $clone() { return new Matrix4x4(this.m.slice() as Mat4); }
 }

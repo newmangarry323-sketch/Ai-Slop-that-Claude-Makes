@@ -1,5 +1,5 @@
 // Turns the values of components into plain data for files, and back; and copies them.
-import type { FieldType } from '../csharp/compiler';
+import type { FieldInfo, FieldType } from '../csharp/compiler';
 import { collections } from '../csharp/lib/collections';
 import { ext, iter, T, type Type } from '../csharp/runtime';
 import { Bounds, Color, Quaternion, Rect, Vector2, Vector2Int, Vector3, Vector3Int } from '../math/index';
@@ -82,8 +82,16 @@ export function fresh(t: FieldType): Any {
     case 'ref': return null;
     case 'value': return kinds.get(t.name)?.zero() ?? null;
     case 'list': return build(t, [], null);
-    case 'object': { if (t.make) return t.make(); const C = state.engine.kind(t.id) as unknown as (new () => Any) | null; if (!C) return {}; const o = new C(); return o.$ctor ? o.$ctor() : o; }
+    case 'object': { if (t.make) return t.make(); const C = state.engine.kind(t.id) as unknown as (new () => Any) | null; const o = C ? new C() : {}; o.$ctor?.(); fill(o, t.fields); return o; }
     default: return 0;
+  }
+}
+
+/** Texts, lists and own objects that a script left empty start empty instead of null, as if they came from the Inspector. */
+export function fill(o: Any, fields: FieldInfo[]) {
+  for (const { js, type } of fields) {
+    if (type.k !== 'list' && type.k !== 'object' && type.k !== 'string') continue;
+    if (o[js] === null || o[js] === undefined) o[js] = fresh(type); else if (type.k === 'object') fill(o[js], type.fields); else if (type.k === 'list' && type.of.k === 'object') for (const x of iter(o[js])) if (x) fill(x, type.of.fields);
   }
 }
 

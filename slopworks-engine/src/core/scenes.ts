@@ -1,4 +1,5 @@
 // What scripts use to change scenes, and to ask about the program itself.
+import { fail, NotSupportedException } from '../csharp/lib/exceptions';
 import { state } from './object';
 import { plainName } from './project';
 import type { Scene } from './scene';
@@ -14,8 +15,9 @@ export class SceneManager {
   static get sceneCount() { return 1; }
   static get sceneCountInBuildSettings() { return state.engine.project.scenes().length; }
   /** By name, path, or number in the build settings. The change happens at the start of the next frame. */
-  static LoadScene(which: string | number) { SceneManager.LoadSceneAsync(which); }
-  static LoadSceneAsync(which: string | number): AsyncOperation | null {
+  static LoadScene(which: string | number, mode = 0) { SceneManager.LoadSceneAsync(which, mode); }
+  static LoadSceneAsync(which: string | number, mode = 0): AsyncOperation | null {
+    if (mode) fail(NotSupportedException, 'There is one scene at a time: LoadSceneMode.Additive isn\'t supported. Put what you want to add into a prefab and use Instantiate.');
     const e = state.engine, all = e.project.scenes(), r = typeof which === 'number' ? all[which] : all.find(s => plainName(s.path) === which || s.path === which || s.path === which + '.scene');
     if (!r) { e.log('error', typeof which === 'number' ? `There is no scene number ${which}. The project has ${all.length}, counted from 0.` : `There is no scene called '${which}' in this project.`); return null; }
     return e.change(r.id);

@@ -40,8 +40,8 @@ test('vector helpers', () => {
 });
 
 test('integer vectors work as dictionary keys', () => {
-  assert.equal(new Vector3Int(1, -2, 3).$hash(), new Vector3Int(1, -2, 3).$hash());
-  assert.notEqual(new Vector3Int(1, 23, 0).$hash(), new Vector3Int(12, 3, 0).$hash());
+  assert.equal(new Vector3Int(1, -2, 3).GetHashCode(), new Vector3Int(1, -2, 3).GetHashCode());
+  assert.notEqual(new Vector3Int(1, 23, 0).GetHashCode(), new Vector3Int(12, 3, 0).GetHashCode());
   assert.ok(Vector2Int.op_Equality(new Vector2Int(2, 3), new Vector2Int(2, 3)));
   assert.deepEqual({ ...Vector3Int.FloorToInt(new Vector3(-0.5, 1.9, 2)) }, { x: -1, y: 1, z: 2 });
 });

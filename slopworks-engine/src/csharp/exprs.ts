@@ -1,6 +1,7 @@
 // Expressions: names, members, indexing, calls, creating objects, assigning.
 import type * as A from './ast';
-import { ENGINE_NS, nsName } from './declare';
+import { ENGINE_NS, nsInside, nsName } from './declare';
+import { ELSEWHERE, instead } from './instead';
 import { didYouMean } from './near';
 import { type ArgV, isSystem } from './calls';
 import { type Found, type Place, type Val, isVariable } from './convert';
@@ -142,6 +143,8 @@ export abstract class Exprs extends Ops {
   private unknownName(name: string, at: A.At, calling: boolean): Val {
     const elsewhere = [...this.table.everything()].filter(d => !d.outer && d.name === name && d.ns)[0];
     if (elsewhere) return this.err('CS0103', `'${name}' is in ${elsewhere.ns}. Add 'using ${elsewhere.ns};' at the top of the file`, at);
+    if (ELSEWHERE.has(name)) return { k: 'ns', t: VOID, js: '', at, ns: name };
+    const known = instead(name, n => this.table.find(ENGINE_NS, n) !== undefined); if (known) return this.err('CS0103', known, at);
     const near = new Set<string>(); for (const l of this.fn.visible()) near.add(l.name);
     for (let d: TypeDef | null = this.def; d; d = d.outer) for (const n of this.memberNames(d.self)) near.add(n);
     for (const d of this.table.everything()) if (!d.outer && (!d.ns || d.ns === ENGINE_NS || this.file.usings.includes(d.ns))) near.add(d.name);
@@ -220,8 +223,8 @@ export abstract class Exprs extends Ops {
     if (o.k === 'ns') {
       const d = this.table.find(o.ns!, name + (e.targs ? '`' + e.targs.length : ''));
       if (d) return { k: 'type', t: named(d, targs ?? []), js: '', at };
-      if (this.table.hasNs(`${o.ns}.${name}`)) return { k: 'ns', t: VOID, js: '', at, ns: `${o.ns}.${name}` };
-      return this.err('CS0234', `There is no '${name}' in ${o.ns}.${didYouMean(name, this.table.names(o.ns!))}`, nameAt);
+      const ns = nsInside(o.ns!, name); if (this.table.hasNs(ns) || ELSEWHERE.has(ns.replace(/^Slopworks\./, 'UnityEngine.'))) return { k: 'ns', t: VOID, js: '', at, ns };
+      return this.err('CS0234', instead(name) || `There is no '${name}' in ${o.ns}.${didYouMean(name, this.table.names(o.ns!))}`, nameAt);
     }
     if (o.k === 'type') {
       const t = o.t; if (t.k === 'error') return this.bad(at);
@@ -229,7 +232,7 @@ export abstract class Exprs extends Ops {
       const found = this.find(t, name);
       if (found[0]?.m.k === 'method') return this.groupVal({ name, ms: found as Found<Method>[], obj: o, targs, at: nameAt }, at);
       if (found.length) return this.memberVal(o, found[0] as Found<Field | Prop>, at, nameAt);
-      return this.err('CS0117', `'${show(t)}' has no '${name}'.${didYouMean(name, this.memberNames(t))}`, nameAt);
+      return this.err('CS0117', this.elsewhere(t, name) || `'${show(t)}' has no '${name}'.${didYouMean(name, this.memberNames(t))}`, nameAt);
     }
     if (o.k === 'group' || o.k === 'open') return this.operandOf(o);
     this.real(o); const t = o.t;
@@ -246,8 +249,10 @@ export abstract class Exprs extends Ops {
     if (first) return this.memberVal(o, found[0] as Found<Field | Prop>, at, nameAt);
     if (t.k === 'nullable') return this.err('CS1061', `${show(t)} can be null, so it has no '${name}' of its own. Use .Value.${name} once you know it isn't null, or ?.${name}`, nameAt);
     const far = this.table.extensionsNamed(name)[0], near = didYouMean(name, this.memberNames(t));
-    return this.err('CS1061', far && !near ? `'${name}' is in ${far.owner.ns}. Add 'using ${far.owner.ns};' at the top of the file` : `'${show(t)}' has no '${name}'.${near}`, nameAt);
+    return this.err('CS1061', far && !near ? `'${name}' is in ${far.owner.ns}. Add 'using ${far.owner.ns};' at the top of the file` : this.elsewhere(t, name) || `'${show(t)}' has no '${name}'.${near}`, nameAt);
   }
+  /** What to use for a member that Unity has. */
+  private elsewhere(t: Type, name: string): string { for (const b of this.everyBase(t)) if (b.k === 'named' && b.def.ext) { const s = instead(`${b.def.name}.${name}`); if (s) return s; } return ''; }
   protected operandOf(v: Val): Val { const [c, m] = v.k === 'open' ? ['CS8716', "C# can't tell which type is meant here. Write the type out"] : this.whyNot(v, this.C.object); return this.err(c, m, v.at); }
   private nullableMember(o: Val, t: Type, name: string, at: A.At, nameAt: A.At, calling: boolean): Val | null {
     if (name === 'HasValue') return this.val(this.C.bool, `(${o.js}!=null)`, at);

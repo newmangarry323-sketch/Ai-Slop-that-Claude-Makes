@@ -45,6 +45,8 @@ export class EngineObject extends Obj {
   static DontDestroyOnLoad: (o: EngineObject) => void;
   static FindObjectOfType: <T>(kind: Kind<T>, includeInactive?: boolean) => T | null;
   static FindObjectsOfType: <T>(kind: Kind<T>, includeInactive?: boolean) => T[];
+  /** `(kind, sort)` or `(kind, inactive, sort)`. They are always in the order of the Hierarchy. */
+  static FindObjectsByType<T>(kind: Kind<T>, first: number, second: number | undefined = undefined): T[] { return EngineObject.FindObjectsOfType(kind, second !== undefined && first === 1); }
 }
 
 function gone(o: EngineObject): never {

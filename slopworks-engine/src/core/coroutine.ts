@@ -2,6 +2,7 @@
 import type { MonoBehaviour } from './component';
 import type { Engine } from './engine';
 import { callMethod, findMethod } from './life';
+import { state } from './object';
 
 /** What a C# iterator looks like from here. */
 export interface Enumerator { Current: unknown; MoveNext(): boolean; Dispose?(): void }
@@ -12,7 +13,8 @@ export class WaitForFixedUpdate extends YieldInstruction { }
 export class WaitForEndOfFrame extends YieldInstruction { }
 /** Waits for as long as `keepWaiting` is true. Scripts can make their own kinds. */
 export class CustomYieldInstruction { $ctor() { return this; } get keepWaiting() { return false; } Reset() { } }
-export class WaitForSecondsRealtime extends CustomYieldInstruction { private readonly until: number; constructor(seconds: number) { super(); this.until = performance.now() + seconds * 1000; } override get keepWaiting() { return performance.now() < this.until; } }
+/** Also goes on while the game is paused with Time.timeScale = 0. */
+export class WaitForSecondsRealtime extends CustomYieldInstruction { private readonly until: number; constructor(seconds: number) { super(); this.until = state.engine.clock.real + seconds; } override get keepWaiting() { return state.engine.clock.real < this.until; } }
 export class WaitUntil extends CustomYieldInstruction { constructor(private readonly test: () => boolean) { super(); } override get keepWaiting() { return !this.test(); } }
 export class WaitWhile extends CustomYieldInstruction { constructor(private readonly test: () => boolean) { super(); } override get keepWaiting() { return this.test(); } }
 

@@ -9,7 +9,10 @@ export const clock = { deltaTime: 1 / 60 };
 
 const EPS = 1e-5;
 const fixed = (n: number, digits: number) => { const s = n.toFixed(digits); return Number(s) === 0 ? (0).toFixed(digits) : s; };
-const digitsOf = (format?: string) => { const m = /^[Ff](\d+)$/.exec(format ?? ''); return m ? Number(m[1]) : 2; };
+const digitsOf = (format: string | null) => { const m = /^[Ff](\d+)$/.exec(format ?? ''); return m ? Number(m[1]) : 2; };
+
+/** One whole number for several numbers, for dictionaries and sets. */
+export function hashOf(...numbers: number[]): number { let h = 17; for (const n of numbers) h = Math.imul(h, 31) + Math.imul(n * 8191 | 0, 0x9e3779b1) | 0; return h ^ h >>> 15; }
 
 export class Vector3 {
   x: number; y: number; z: number;
@@ -39,9 +42,9 @@ export class Vector3 {
   get_Item(i: number) { return i === 0 ? this.x : i === 1 ? this.y : i === 2 ? this.z : badIndex(i); }
   set_Item(i: number, value: number) { if (i === 0) this.x = value; else if (i === 1) this.y = value; else if (i === 2) this.z = value; else badIndex(i); }
   Equals(o: unknown) { return o instanceof Vector3 && o.x === this.x && o.y === this.y && o.z === this.z; }
-  ToString(format?: string) { const d = digitsOf(format); return `(${fixed(this.x, d)}, ${fixed(this.y, d)}, ${fixed(this.z, d)})`; }
+  GetHashCode() { return hashOf(this.x, this.y, this.z); }
+  ToString(format: string | null = null) { const d = digitsOf(format); return `(${fixed(this.x, d)}, ${fixed(this.y, d)}, ${fixed(this.z, d)})`; }
   $clone() { return new Vector3(this.x, this.y, this.z); }
-  $hash() { return `${this.x},${this.y},${this.z}`; }
 
   static Normalize(v: Vector3) { return v.normalized; }
   static Magnitude(v: Vector3) { return v.magnitude; }
@@ -59,6 +62,12 @@ export class Vector3 {
     if (s < 1e-4) return Vector3.LerpUnclamped(a, b, t);
     const ka = Math.sin((1 - t) * theta) / s / la, kb = Math.sin(t * theta) / s / lb, len = la + (lb - la) * t;
     return new Vector3((a.x * ka + b.x * kb) * len, (a.y * ka + b.y * kb) * len, (a.z * ka + b.z * kb) * len);
+  }
+  /** Turns a direction towards another one, by at most this angle (in radians), and changes its length by at most `maxStep`. */
+  static RotateTowards(from: Vector3, to: Vector3, maxRadians: number, maxStep: number) {
+    const a = from.magnitude, b = to.magnitude; if (a < 1e-12 || b < 1e-12) return Vector3.MoveTowards(from, to, maxStep);
+    const angle = Vector3.Angle(from, to) * Math.PI / 180, d = Vector3.Slerp(Vector3.op_Division(from, a), Vector3.op_Division(to, b), angle <= maxRadians ? 1 : maxRadians / angle), k = (a + Math.max(-maxStep, Math.min(maxStep, b - a))) / (d.magnitude || 1);
+    return new Vector3(d.x * k, d.y * k, d.z * k);
   }
   static MoveTowards(from: Vector3, to: Vector3, maxStep: number) {
     const x = to.x - from.x, y = to.y - from.y, z = to.z - from.z, d = Math.sqrt(x * x + y * y + z * z);
@@ -129,9 +138,9 @@ export class Vector2 {
   get_Item(i: number) { return i === 0 ? this.x : i === 1 ? this.y : badIndex(i); }
   set_Item(i: number, value: number) { if (i === 0) this.x = value; else if (i === 1) this.y = value; else badIndex(i); }
   Equals(o: unknown) { return o instanceof Vector2 && o.x === this.x && o.y === this.y; }
-  ToString(format?: string) { const d = digitsOf(format); return `(${fixed(this.x, d)}, ${fixed(this.y, d)})`; }
+  GetHashCode() { return hashOf(this.x, this.y); }
+  ToString(format: string | null = null) { const d = digitsOf(format); return `(${fixed(this.x, d)}, ${fixed(this.y, d)})`; }
   $clone() { return new Vector2(this.x, this.y); }
-  $hash() { return `${this.x},${this.y}`; }
 
   static Dot(a: Vector2, b: Vector2) { return a.x * b.x + a.y * b.y; }
   static Distance(a: Vector2, b: Vector2) { return Math.hypot(a.x - b.x, a.y - b.y); }
@@ -181,9 +190,9 @@ export class Vector3Int {
   get sqrMagnitude() { return this.x * this.x + this.y * this.y + this.z * this.z; }
   Set(x: number, y: number, z: number) { this.x = x; this.y = y; this.z = z; }
   Equals(o: unknown) { return o instanceof Vector3Int && o.x === this.x && o.y === this.y && o.z === this.z; }
+  GetHashCode() { return hashOf(this.x, this.y, this.z); }
   ToString() { return `(${this.x}, ${this.y}, ${this.z})`; }
   $clone() { return new Vector3Int(this.x, this.y, this.z); }
-  $hash() { return `${this.x},${this.y},${this.z}`; }
   static FloorToInt(v: Vector3) { return new Vector3Int(Math.floor(v.x), Math.floor(v.y), Math.floor(v.z)); }
   static RoundToInt(v: Vector3) { return new Vector3Int(Math.round(v.x), Math.round(v.y), Math.round(v.z)); }
   static CeilToInt(v: Vector3) { return new Vector3Int(Math.ceil(v.x), Math.ceil(v.y), Math.ceil(v.z)); }
@@ -213,9 +222,9 @@ export class Vector2Int {
   get magnitude() { return Math.hypot(this.x, this.y); }
   get sqrMagnitude() { return this.x * this.x + this.y * this.y; }
   Equals(o: unknown) { return o instanceof Vector2Int && o.x === this.x && o.y === this.y; }
+  GetHashCode() { return hashOf(this.x, this.y); }
   ToString() { return `(${this.x}, ${this.y})`; }
   $clone() { return new Vector2Int(this.x, this.y); }
-  $hash() { return `${this.x},${this.y}`; }
   static FloorToInt(v: Vector2) { return new Vector2Int(Math.floor(v.x), Math.floor(v.y)); }
   static RoundToInt(v: Vector2) { return new Vector2Int(Math.round(v.x), Math.round(v.y)); }
   static Distance(a: Vector2Int, b: Vector2Int) { return Math.hypot(a.x - b.x, a.y - b.y); }

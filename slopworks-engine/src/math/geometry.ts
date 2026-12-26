@@ -1,4 +1,4 @@
-import { Vector2, Vector3, type Ref } from './vector';
+import { hashOf, Vector2, Vector3, type Ref } from './vector';
 
 export class Ray {
   origin: Vector3; direction: Vector3;
@@ -50,7 +50,7 @@ export class Bounds {
     return Math.abs(a.x - b.x) <= e.x + f.x && Math.abs(a.y - b.y) <= e.y + f.y && Math.abs(a.z - b.z) <= e.z + f.z;
   }
   ClosestPoint(p: Vector3) { return Vector3.Max(this.min, Vector3.Min(this.max, p)); }
-  IntersectRay(ray: Ray, distance?: Ref<number>) {
+  IntersectRay(ray: Ray, distance: Ref<number> | null = null) {
     const lo = this.min, hi = this.max;
     let near = -Infinity, far = Infinity;
     for (const k of ['x', 'y', 'z'] as const) {
@@ -74,9 +74,19 @@ export class Rect {
   get yMin() { return this.y; } set yMin(v: number) { this.height += this.y - v; this.y = v; }
   get xMax() { return this.x + this.width; } set xMax(v: number) { this.width = v - this.x; }
   get yMax() { return this.y + this.height; } set yMax(v: number) { this.height = v - this.y; }
-  get center() { return new Vector2(this.x + this.width / 2, this.y + this.height / 2); }
-  get position() { return new Vector2(this.x, this.y); }
-  get size() { return new Vector2(this.width, this.height); }
+  get center() { return new Vector2(this.x + this.width / 2, this.y + this.height / 2); } set center(c: Vector2) { this.x = c.x - this.width / 2; this.y = c.y - this.height / 2; }
+  get position() { return new Vector2(this.x, this.y); } set position(p: Vector2) { this.x = p.x; this.y = p.y; }
+  get size() { return new Vector2(this.width, this.height); } set size(s: Vector2) { this.width = s.x; this.height = s.y; }
+  get min() { return this.position; } set min(p: Vector2) { this.xMin = p.x; this.yMin = p.y; }
+  get max() { return new Vector2(this.xMax, this.yMax); } set max(p: Vector2) { this.xMax = p.x; this.yMax = p.y; }
+  Set(x: number, y: number, width: number, height: number) { this.x = x; this.y = y; this.width = width; this.height = height; }
+  static get zero() { return new Rect(); }
+  static $FromParts(position: Vector2, size: Vector2) { return new Rect(position.x, position.y, size.x, size.y); }
+  static MinMaxRect(xMin: number, yMin: number, xMax: number, yMax: number) { return new Rect(xMin, yMin, xMax - xMin, yMax - yMin); }
+  Equals(o: unknown) { return o instanceof Rect && o.x === this.x && o.y === this.y && o.width === this.width && o.height === this.height; }
+  GetHashCode() { return hashOf(this.x, this.y, this.width, this.height); }
+  static op_Equality(a: Rect, b: Rect) { return a.Equals(b); }
+  static op_Inequality(a: Rect, b: Rect) { return !a.Equals(b); }
   Contains(p: { x: number; y: number }) { return p.x >= this.x && p.x < this.x + this.width && p.y >= this.y && p.y < this.y + this.height; }
   Overlaps(o: Rect) { return o.xMax > this.x && o.x < this.xMax && o.yMax > this.y && o.y < this.yMax; }
   ToString() { return `(x:${this.x.toFixed(2)}, y:${this.y.toFixed(2)}, width:${this.width.toFixed(2)}, height:${this.height.toFixed(2)})`; }
