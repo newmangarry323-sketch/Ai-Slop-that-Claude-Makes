@@ -11,7 +11,7 @@ public class DayNight : MonoBehaviour {
 
     Light sun;
     Color tint = Color.white;
-    float haze;
+    float haze, inCave;
 
     public bool IsNight => time > 0.77f || time < 0.22f;
     /// 1 by day, 0 at night, and in between at dawn and dusk.
@@ -40,7 +40,10 @@ public class DayNight : MonoBehaviour {
         tint = Color.Lerp(tint, zone.sky, step); haze = Mathf.Lerp(haze, zone.haze, step);
         RenderSettings.skyTop = new Color(0.22f, 0.42f, 0.78f) * tint;
         RenderSettings.skyHorizon = new Color(0.66f, 0.79f, 0.92f) * tint;
-        RenderSettings.fogDensity = 0.0015f + haze * 0.009f;
+        // Haze has the colour of the sky. That would look wrong in a cave.
+        float open = GameManager.Instance.world.GetSkyLight(Vector3Int.FloorToInt(eye)) / 15f;
+        inCave = Mathf.MoveTowards(inCave, Mathf.Clamp01(1 - open * 2), Time.deltaTime * 1.5f);
+        RenderSettings.fogDensity = (0.0015f + haze * 0.009f) * (1 - inCave);
         RenderSettings.ambientIntensity = Mathf.Lerp(2.2f, 1.05f, light);
     }
 }

@@ -80,3 +80,11 @@ export const BLOCKS: Record<string, () => Picture> = {
 };
 /** Cracks that grow while a block is being broken, from 0 to 7. */
 export const cracks = (): Picture[] => { const r = dice('cracked'), lines = Array.from({ length: 9 }, (_, i) => { const a = i / 9 * Math.PI * 2 + r() * 0.6; let x = 7.5 + (r() - 0.5) * 2, y = 7.5 + (r() - 0.5) * 2; return Array.from({ length: 11 }, () => { x += Math.cos(a) * 0.85 + (r() - 0.5) * 1.1; y += Math.sin(a) * 0.85 + (r() - 0.5) * 1.1; return [Math.round(x), Math.round(y)]; }); }); return Array.from({ length: 8 }, (_, n) => { const p = tile(); lines.forEach((l, i) => l.slice(0, Math.max(0, Math.round((n + 1) * 1.4 - i * 0.35))).forEach(([x, y]) => p.set(x, y, [12, 10, 14, 190]))); return p; }); };
+
+// --- fire and smoke --------------------------------------------------------------------------------------------------
+
+/** Round, but made of pixels: a puff of smoke or a flame, and the fire at the barrel of a gun. */
+export const effects = (): Record<string, Picture> => ({
+  Blob: new Picture(8, 8).paint((x, y) => Math.hypot(x - 3.5, y - 3.5) < 4 ? [255, 255, 255, 255] : null),
+  Flash: new Picture(16, 16).paint((x, y) => { const a = Math.abs(x - 7.5), b = Math.abs(y - 7.5), d = Math.hypot(a, b), ray = Math.min(a, b) < 1 ? 7.6 : Math.abs(a - b) < 1.5 ? 7 : 4.6; return d > ray ? null : d < 2.6 ? hex('#ffffff') : d < 4.4 ? hex('#ffeeb0') : hex('#ffc24a'); }),
+});

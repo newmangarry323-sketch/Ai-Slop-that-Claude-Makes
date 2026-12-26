@@ -127,17 +127,19 @@ public class BagScreen : MonoBehaviour {
         if (count == 0) Ui.Label(new Rect(r.x + 16, r.y + 60, r.width - 32, 40), "Nothing yet. Chop down a tree first.", Ui.Grey, TextAnchor.UpperCenter);
     }
 
+    static string Named(Item item, int count) => count > 1 ? item.name + " x" + count : item.name;
+
     void DrawRecipe(GameManager game, Recipe recipe, bool can, Rect r) {
         bool here = r.Contains(Event.current.mousePosition);
         Ui.Fill(r, here && can ? new Color(0.36f, 0.46f, 0.66f, 0.8f) : new Color(1, 1, 1, can ? 0.12f : 0.04f));
         GUI.color = new Color(1, 1, 1, can ? 1 : 0.45f);
         GUI.DrawTexture(new Rect(r.x + 3, r.y + 3, 16, 16), ItemModels.IconOf(recipe.item));
         GUI.color = Color.white;
-        Ui.Label(new Rect(r.x + 24, r.y + 2, 150, 10), (recipe.count > 1 ? recipe.count + " " : "") + recipe.item.name, can ? Ui.White : Ui.Grey);
+        Ui.Label(new Rect(r.x + 24, r.y + 2, 150, 10), Named(recipe.item, recipe.count), can ? Ui.White : Ui.Grey);
         // What it needs; red is what is missing.
         float x = r.x + 24;
         foreach (Stack n in recipe.needs) {
-            string words = n.count + " " + n.item.name;
+            string words = Named(n.item, n.count);
             Ui.Label(new Rect(x, r.y + 12, 120, 10), words, game.bag.Count(n.item) >= n.count ? Ui.Grey : Ui.Red);
             x += Ui.WidthOf(words) + 7;
         }

@@ -10,13 +10,12 @@ public class ViewModel : MonoBehaviour {
     public Vector3 blockPlace = new Vector3(0.52f, -0.42f, 0.95f);
     public Vector3 toolPlace = new Vector3(0.5f, -0.32f, 0.85f);
     public Vector3 gunPlace = new Vector3(0.34f, -0.27f, 0.72f);
-    public Vector3 aimPlace = new Vector3(0, -0.2f, 0.55f);
 
     PlayerHands hands;
     PlayerController player;
     Item shown;
     bool first = true;
-    float swing, kick, raise, flashUntil, aim;
+    float swing, kick, raise, flashUntil, aim, sights;
     Vector3 lastLook, lag;
 
     void Start() { hands = GameManager.Instance.hands; player = GameManager.Instance.player; }
@@ -40,7 +39,11 @@ public class ViewModel : MonoBehaviour {
 
         Vector3 place; Vector3 turn;
         bool gun = item != null && item.kind == ItemKind.Gun;
-        if (gun) { place = Vector3.Lerp(gunPlace, aimPlace, aim); turn = Vector3.zero; }
+        if (gun) {
+            // Aiming: the upper edge of the gun comes right below the middle of the screen. Through a scope one doesn't see the gun at all.
+            place = Vector3.Lerp(gunPlace, new Vector3(0, -sights - 0.015f, 0.55f), aim); turn = Vector3.zero;
+            model.gameObject.SetActive(!(aim > 0.8f && item.gun.zoom >= 3));
+        }
         else if (item != null && item.kind == ItemKind.Tool) { place = toolPlace; turn = Vector3.zero; }
         else { place = blockPlace; turn = Vector3.zero; }
 
@@ -80,6 +83,7 @@ public class ViewModel : MonoBehaviour {
             t.localScale = new Vector3(size, size, size * 1.6f);
             t.localRotation = Quaternion.Euler(0, -90, 0);
             muzzle.localPosition = new Vector3(0, size * 0.17f, size * 0.5f);
+            sights = ItemModels.TopOf(item) * size;
         } else if (item.kind == ItemKind.Tool) {
             // In the pictures, the handle is at the bottom left. Seen from behind, the head leans forward and to the middle.
             t.localScale = Vector3.one * 0.72f;

@@ -69,7 +69,8 @@ export function menus(letters: (text: string) => Picture): Record<string, Pictur
     // The edge of the picture turns red when the player is hurt.
     Hurt: new Picture(32, 32).paint((x, y) => { const d = Math.hypot((x - 15.5) / 15.5, (y - 15.5) / 15.5); return [190, 16, 16, Math.round(Math.max(0, Math.min(1, (d - 0.55) * 1.25)) * 235)]; }),
     Shade: new Picture(1, 32).paint((_, y) => [6, 8, 12, Math.round(40 + 170 * (y / 31) ** 1.5)]),
-    Hand: (() => { const r = dice('hand'); return new Picture(16, 16).paint((x, y) => y < 5 ? shade(hex('#3f6f9e'), 0.85 + r() * 0.2) : pick(BARE, 0.3 + r() * 0.45)); })(),
+    // An arm is about four times as long as it is wide, so four pixels next to each other have the same colour.
+    Hand: (() => { const r = dice('hand'), n = Array.from({ length: 64 }, r); return new Picture(16, 16).paint((x, y) => { const k = n[(x >> 2) * 16 + y]; return y < 5 ? shade(hex('#3f6f9e'), 0.88 + k * 0.16) : pick(BARE, 0.42 + k * 0.26); }); })(),
   };
   // The name of the game, as if it were built from blocks: grass on top, earth below.
   const word = letters('SLOPCRAFT'), z = letters('Z'), k = 4, logo = new Picture((word.width + z.width + 3) * k + 4, word.height * k + 8), r = dice('logo');

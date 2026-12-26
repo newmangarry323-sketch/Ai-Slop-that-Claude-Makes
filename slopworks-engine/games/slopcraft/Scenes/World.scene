@@ -236,8 +236,7 @@
                             "muzzle": { "$object": "29" },
                             "blockPlace": [0.52, -0.42, 0.95],
                             "toolPlace": [0.5, -0.32, 0.85],
-                            "gunPlace": [0.34, -0.27, 0.72],
-                            "aimPlace": [0, -0.2, 0.55]
+                            "gunPlace": [0.34, -0.27, 0.72]
                           }
                         }
                       ],
@@ -293,14 +292,14 @@
                               "layer": 8,
                               "position": [0, 0, 0.02],
                               "rotation": [0, 0, 0],
-                              "scale": [0.34, 0.34, 0.34],
+                              "scale": [0.36, 0.36, 0.36],
                               "components": [
                                 { "id": "34", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Quad" } } },
                                 {
                                   "id": "35",
                                   "type": "MeshRenderer",
                                   "data": {
-                                    "sharedMaterials": [{ "$asset": "Materials/Fire.mat" }],
+                                    "sharedMaterials": [{ "$asset": "Materials/Flash.mat" }],
                                     "shadowCastingMode": "Off",
                                     "receiveShadows": true,
                                     "sortingOrder": 0

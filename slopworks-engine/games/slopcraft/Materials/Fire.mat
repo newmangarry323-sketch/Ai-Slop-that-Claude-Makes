@@ -1,1 +1,1 @@
-{ "mode": "Additive", "unlit": true, "mainTexture": { "$asset": "builtin:Default particle" }, "color": [1, 1, 1, 1] }
+{ "mode": "Transparent", "unlit": true, "mainTexture": { "$asset": "Textures/Effects/Blob.png" }, "color": [1.5, 1.5, 1.5, 1] }

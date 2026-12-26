@@ -1,5 +1,5 @@
 {
-  "id": "45",
+  "id": "47",
   "name": "Zombie",
   "tag": "Enemy",
   "layer": 7,
@@ -7,12 +7,12 @@
   "rotation": [0, 0, 0],
   "components": [
     {
-      "id": "46",
+      "id": "48",
       "type": "CharacterController",
       "data": { "slopeLimit": 45, "stepOffset": 0.1, "center": [0, 0.9, 0], "radius": 0.32, "height": 1.8 }
     },
     {
-      "id": "47",
+      "id": "49",
       "type": "AudioSource",
       "data": {
         "clip": null,
@@ -29,7 +29,7 @@
       }
     },
     {
-      "id": "48",
+      "id": "50",
       "type": "Zombie",
       "script": "Scripts/Zombie.cs",
       "data": {
@@ -45,36 +45,36 @@
         "bashing": 3.5,
         "breaksStone": false,
         "burnsByDay": true,
-        "flames": { "$object": "49" }
+        "flames": { "$object": "51" }
       }
     }
   ],
   "children": [
     {
-      "id": "50",
+      "id": "52",
       "name": "Body",
       "layer": 7,
       "position": [0, 0.625, 0],
       "rotation": [0, 0, 0],
       "components": [
-        { "id": "51", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Zombie.glb#mesh0" } } },
+        { "id": "53", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Zombie.glb#mesh0" } } },
         {
-          "id": "52",
+          "id": "54",
           "type": "MeshRenderer",
           "data": { "sharedMaterials": [{ "$asset": "Materials/Zombie.mat" }], "shadowCastingMode": "On", "receiveShadows": true, "sortingOrder": 0 }
         }
       ],
       "children": [
         {
-          "id": "53",
+          "id": "55",
           "name": "Head",
           "layer": 7,
           "position": [0, 0.6875, 0],
           "rotation": [0, 0, 0],
           "components": [
-            { "id": "54", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Zombie.glb#mesh1" } } },
+            { "id": "56", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Zombie.glb#mesh1" } } },
             {
-              "id": "55",
+              "id": "57",
               "type": "MeshRenderer",
               "data": {
                 "sharedMaterials": [{ "$asset": "Materials/Zombie.mat" }],
@@ -86,15 +86,15 @@
           ]
         },
         {
-          "id": "56",
+          "id": "58",
           "name": "Arm right",
           "layer": 7,
           "position": [0.40625, 0.59375, 0],
           "rotation": [0, 0, 0],
           "components": [
-            { "id": "57", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Zombie.glb#mesh2" } } },
+            { "id": "59", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Zombie.glb#mesh2" } } },
             {
-              "id": "58",
+              "id": "60",
               "type": "MeshRenderer",
               "data": {
                 "sharedMaterials": [{ "$asset": "Materials/Zombie.mat" }],
@@ -106,15 +106,15 @@
           ]
         },
         {
-          "id": "59",
+          "id": "61",
           "name": "Arm left",
           "layer": 7,
           "position": [-0.40625, 0.59375, 0],
           "rotation": [0, 0, 0],
           "components": [
-            { "id": "60", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Zombie.glb#mesh3" } } },
+            { "id": "62", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Zombie.glb#mesh3" } } },
             {
-              "id": "61",
+              "id": "63",
               "type": "MeshRenderer",
               "data": {
                 "sharedMaterials": [{ "$asset": "Materials/Zombie.mat" }],
@@ -128,37 +128,37 @@
       ]
     },
     {
-      "id": "62",
+      "id": "64",
       "name": "Leg right",
       "layer": 7,
       "position": [0.15625, 0.625, 0],
       "rotation": [0, 0, 0],
       "components": [
-        { "id": "63", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Zombie.glb#mesh4" } } },
+        { "id": "65", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Zombie.glb#mesh4" } } },
         {
-          "id": "64",
+          "id": "66",
           "type": "MeshRenderer",
           "data": { "sharedMaterials": [{ "$asset": "Materials/Zombie.mat" }], "shadowCastingMode": "On", "receiveShadows": true, "sortingOrder": 0 }
         }
       ]
     },
     {
-      "id": "65",
+      "id": "67",
       "name": "Leg left",
       "layer": 7,
       "position": [-0.15625, 0.625, 0],
       "rotation": [0, 0, 0],
       "components": [
-        { "id": "66", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Zombie.glb#mesh5" } } },
+        { "id": "68", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Zombie.glb#mesh5" } } },
         {
-          "id": "67",
+          "id": "69",
           "type": "MeshRenderer",
           "data": { "sharedMaterials": [{ "$asset": "Materials/Zombie.mat" }], "shadowCastingMode": "On", "receiveShadows": true, "sortingOrder": 0 }
         }
       ]
     },
     {
-      "id": "49",
+      "id": "51",
       "name": "Flames",
       "active": false,
       "layer": 7,
@@ -166,7 +166,7 @@
       "rotation": [270, 0, 0],
       "components": [
         {
-          "id": "68",
+          "id": "70",
           "type": "ParticleSystem",
           "data": {
             "sharedMaterials": [{ "$asset": "Materials/Fire.mat" }],
@@ -185,13 +185,13 @@
             "lifetimeSpread": 0.3,
             "startSpeed": 1.6,
             "speedSpread": 0.3,
-            "startSize": 0.4,
-            "sizeSpread": 0.3,
-            "startColor": [1, 0.5803922, 0.1882353, 1],
-            "colorSpread": 0.3,
+            "startSize": 0.22,
+            "sizeSpread": 0.5,
+            "startColor": [1, 0.7529412, 0.2509804, 1],
+            "colorSpread": 0.25,
             "randomRotation": false,
-            "endColor": [1, 0.3, 0.1, 0],
-            "endSize": 0.2,
+            "endColor": [1, 0.3, 0.1, 0.7],
+            "endSize": 0.4,
             "rotationSpeed": 0,
             "gravityModifier": 0,
             "drag": 0,

@@ -1,24 +1,24 @@
 {
-  "id": "117",
+  "id": "119",
   "name": "Fireball",
   "layer": 9,
   "position": [0, 0, 0],
   "rotation": [0, 0, 0],
   "components": [
-    { "id": "118", "type": "Fireball", "script": "Scripts/Fireball.cs", "data": { "speed": 19, "radius": 1.9, "lifetime": 6, "damage": 9 } }
+    { "id": "120", "type": "Fireball", "script": "Scripts/Fireball.cs", "data": { "speed": 19, "radius": 1.9, "lifetime": 6, "damage": 9 } }
   ],
   "children": [
     {
-      "id": "119",
+      "id": "121",
       "name": "Ball",
       "layer": 9,
       "position": [0, 0, 0],
       "rotation": [35, 45, 0],
       "scale": [0.55, 0.55, 0.55],
       "components": [
-        { "id": "120", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+        { "id": "122", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
         {
-          "id": "121",
+          "id": "123",
           "type": "MeshRenderer",
           "data": {
             "sharedMaterials": [{ "$asset": "Materials/Fireball.mat" }],
@@ -30,14 +30,14 @@
       ]
     },
     {
-      "id": "122",
+      "id": "124",
       "name": "Flames",
       "layer": 9,
       "position": [0, 0, 0],
       "rotation": [0, 0, 0],
       "components": [
         {
-          "id": "123",
+          "id": "125",
           "type": "ParticleSystem",
           "data": {
             "sharedMaterials": [{ "$asset": "Materials/Fire.mat" }],
@@ -56,13 +56,13 @@
             "lifetimeSpread": 0.3,
             "startSpeed": 0.6,
             "speedSpread": 0.3,
-            "startSize": 0.8,
-            "sizeSpread": 0.3,
-            "startColor": [1, 0.5411765, 0.1568627, 1],
-            "colorSpread": 0.3,
+            "startSize": 0.5,
+            "sizeSpread": 0.5,
+            "startColor": [1, 0.6901961, 0.2196078, 1],
+            "colorSpread": 0.25,
             "randomRotation": false,
-            "endColor": [1, 0.3, 0.1, 0],
-            "endSize": 0.1,
+            "endColor": [1, 0.3, 0.1, 0.7],
+            "endSize": 0.2,
             "rotationSpeed": 0,
             "gravityModifier": 0,
             "drag": 0,
@@ -79,13 +79,13 @@
       ]
     },
     {
-      "id": "124",
+      "id": "126",
       "name": "Light",
       "position": [0, 0, 0],
       "rotation": [0, 0, 0],
       "components": [
         {
-          "id": "125",
+          "id": "127",
           "type": "Light",
           "data": {
             "type": "Point",

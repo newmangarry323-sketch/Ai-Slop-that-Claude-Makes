@@ -1,15 +1,15 @@
 {
-  "id": "39",
+  "id": "41",
   "name": "Lit charge",
   "layer": 9,
   "position": [0, 0, 0],
   "rotation": [0, 0, 0],
   "scale": [0.98, 0.98, 0.98],
   "components": [
-    { "id": "40", "type": "MeshFilter", "data": { "sharedMesh": null } },
-    { "id": "41", "type": "MeshRenderer", "data": { "sharedMaterials": [], "shadowCastingMode": "On", "receiveShadows": true, "sortingOrder": 0 } },
+    { "id": "42", "type": "MeshFilter", "data": { "sharedMesh": null } },
+    { "id": "43", "type": "MeshRenderer", "data": { "sharedMaterials": [], "shadowCastingMode": "On", "receiveShadows": true, "sortingOrder": 0 } },
     {
-      "id": "42",
+      "id": "44",
       "type": "Rigidbody",
       "data": {
         "mass": 20,
@@ -21,7 +21,7 @@
         "constraints": 112
       }
     },
-    { "id": "43", "type": "BoxCollider", "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [0.96, 0.96, 0.96] } },
-    { "id": "44", "type": "BlastCharge", "script": "Scripts/BlastCharge.cs", "data": { "radius": 3.6, "damage": 26, "fuse": 4 } }
+    { "id": "45", "type": "BoxCollider", "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [0.96, 0.96, 0.96] } },
+    { "id": "46", "type": "BlastCharge", "script": "Scripts/BlastCharge.cs", "data": { "radius": 3.6, "damage": 26, "fuse": 4 } }
   ]
 }

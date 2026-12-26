@@ -49,7 +49,7 @@ public class TitleScreen : MonoBehaviour {
     void Back(float x, float y) { if (Ui.Button(new Rect(x - 60, y, 120, 18), "Back")) page = ""; }
 
     void DrawModes(float x, float y) {
-        if (Mode(x, y, "Survival", "Gather, build, and get through the nights.")) Open(GameMode.Survival);
+        if (Mode(x, y, "Survival", "Dig, build, and survive the nights.")) Open(GameMode.Survival);
         if (Mode(x, y + 26, "Endurance", "One life. How far do you get?")) Open(GameMode.Endurance);
         if (Mode(x, y + 52, "Creative", "Everything is yours. Fly and build.")) Open(GameMode.Creative);
         if (Ui.Button(new Rect(x - 95, y + 86, 92, 18), "Options")) page = "Options";

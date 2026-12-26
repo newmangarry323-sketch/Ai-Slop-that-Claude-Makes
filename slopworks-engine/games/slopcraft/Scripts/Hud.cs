@@ -99,8 +99,10 @@ public class Hud : MonoBehaviour {
 
     void DrawBar(GameManager game) {
         float x = Mathf.Floor(Ui.width / 2 - Inventory.Bar * Ui.SlotSize / 2f), y = Mathf.Floor(Ui.height) - Ui.SlotSize - 4;
-        for (int i = 0; i < Inventory.Bar; i++) Ui.Slot(x + i * Ui.SlotSize, y, game.bag.slots[i], false);
-        Ui.Draw("SlotChosen", x + game.hands.chosen * Ui.SlotSize - 2, y - 2);
+        if (game.view == View.Play) {                                // the open bag shows the bar itself
+            for (int i = 0; i < Inventory.Bar; i++) Ui.Slot(x + i * Ui.SlotSize, y, game.bag.slots[i], false);
+            Ui.Draw("SlotChosen", x + game.hands.chosen * Ui.SlotSize - 2, y - 2);
+        }
 
         Item held = game.hands.Held;
         if (held != null && held.gun != null) {

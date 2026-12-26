@@ -20,5 +20,6 @@
       "Things"
     ],
     "gravity": [0, -20, 0]
-  }
+  },
+  "files": { "Resources/Menus/Logo.png": { "meta": { "filter": 0 } } }
 }

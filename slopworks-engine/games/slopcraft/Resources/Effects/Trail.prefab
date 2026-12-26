@@ -1,16 +1,16 @@
 {
-  "id": "18",
+  "id": "20",
   "name": "Trail",
   "position": [0, 0, 0],
   "rotation": [0, 0, 0],
   "scale": [0.018, 0.018, 1],
   "components": [
-    { "id": "19", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
+    { "id": "21", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "builtin:Cube" } } },
     {
-      "id": "20",
+      "id": "22",
       "type": "MeshRenderer",
       "data": { "sharedMaterials": [{ "$asset": "Materials/Trail.mat" }], "shadowCastingMode": "Off", "receiveShadows": true, "sortingOrder": 0 }
     },
-    { "id": "21", "type": "FadeOut", "script": "Scripts/FadeOut.cs", "data": { "seconds": 0.07, "shrink": true } }
+    { "id": "23", "type": "FadeOut", "script": "Scripts/FadeOut.cs", "data": { "seconds": 0.07, "shrink": true } }
   ]
 }

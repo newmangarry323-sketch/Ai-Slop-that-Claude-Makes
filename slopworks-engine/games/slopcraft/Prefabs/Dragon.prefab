@@ -1,5 +1,5 @@
 {
-  "id": "126",
+  "id": "128",
   "name": "Dragon",
   "tag": "Enemy",
   "layer": 7,
@@ -8,7 +8,7 @@
   "scale": [1.8, 1.8, 1.8],
   "components": [
     {
-      "id": "127",
+      "id": "129",
       "type": "Rigidbody",
       "data": {
         "mass": 1,
@@ -21,7 +21,7 @@
       }
     },
     {
-      "id": "128",
+      "id": "130",
       "type": "AudioSource",
       "data": {
         "clip": null,
@@ -38,7 +38,7 @@
       }
     },
     {
-      "id": "129",
+      "id": "131",
       "type": "Dragon",
       "script": "Scripts/Dragon.cs",
       "data": {
@@ -60,31 +60,31 @@
   ],
   "children": [
     {
-      "id": "130",
+      "id": "132",
       "name": "Body",
       "layer": 7,
       "position": [0, 0, 0],
       "rotation": [0, 0, 0],
       "components": [
-        { "id": "131", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh0" } } },
+        { "id": "133", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh0" } } },
         {
-          "id": "132",
+          "id": "134",
           "type": "MeshRenderer",
           "data": { "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }], "shadowCastingMode": "On", "receiveShadows": true, "sortingOrder": 0 }
         },
-        { "id": "133", "type": "BoxCollider", "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [0.95, 0.8, 1.5] } }
+        { "id": "135", "type": "BoxCollider", "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "size": [0.95, 0.8, 1.5] } }
       ],
       "children": [
         {
-          "id": "134",
+          "id": "136",
           "name": "Neck",
           "layer": 7,
           "position": [0, 0.125, 0.625],
           "rotation": [0, 0, 0],
           "components": [
-            { "id": "135", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh1" } } },
+            { "id": "137", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh1" } } },
             {
-              "id": "136",
+              "id": "138",
               "type": "MeshRenderer",
               "data": {
                 "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
@@ -94,22 +94,22 @@
               }
             },
             {
-              "id": "137",
+              "id": "139",
               "type": "BoxCollider",
               "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0.25], "size": [0.42, 0.42, 0.55] }
             }
           ],
           "children": [
             {
-              "id": "138",
+              "id": "140",
               "name": "Neck 2",
               "layer": 7,
               "position": [0, 0, 0.46875],
               "rotation": [0, 0, 0],
               "components": [
-                { "id": "139", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh2" } } },
+                { "id": "141", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh2" } } },
                 {
-                  "id": "140",
+                  "id": "142",
                   "type": "MeshRenderer",
                   "data": {
                     "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
@@ -121,15 +121,15 @@
               ],
               "children": [
                 {
-                  "id": "141",
+                  "id": "143",
                   "name": "Head",
                   "layer": 7,
                   "position": [0, 0, 0.46875],
                   "rotation": [0, 0, 0],
                   "components": [
-                    { "id": "142", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh3" } } },
+                    { "id": "144", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh3" } } },
                     {
-                      "id": "143",
+                      "id": "145",
                       "type": "MeshRenderer",
                       "data": {
                         "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
@@ -139,22 +139,22 @@
                       }
                     },
                     {
-                      "id": "144",
+                      "id": "146",
                       "type": "BoxCollider",
                       "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0.05, 0.3], "size": [0.6, 0.55, 0.75] }
                     }
                   ],
                   "children": [
                     {
-                      "id": "145",
+                      "id": "147",
                       "name": "Jaw",
                       "layer": 7,
                       "position": [0, -0.1875, 0.0625],
                       "rotation": [0, 0, 0],
                       "components": [
-                        { "id": "146", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh4" } } },
+                        { "id": "148", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh4" } } },
                         {
-                          "id": "147",
+                          "id": "149",
                           "type": "MeshRenderer",
                           "data": {
                             "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
@@ -166,15 +166,15 @@
                       ]
                     },
                     {
-                      "id": "148",
+                      "id": "150",
                       "name": "Horn right",
                       "layer": 7,
                       "position": [0.15625, 0.25, 0.0625],
                       "rotation": [0, 0, 0],
                       "components": [
-                        { "id": "149", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh5" } } },
+                        { "id": "151", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh5" } } },
                         {
-                          "id": "150",
+                          "id": "152",
                           "type": "MeshRenderer",
                           "data": {
                             "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
@@ -186,15 +186,15 @@
                       ]
                     },
                     {
-                      "id": "151",
+                      "id": "153",
                       "name": "Horn left",
                       "layer": 7,
                       "position": [-0.15625, 0.25, 0.0625],
                       "rotation": [0, 0, 0],
                       "components": [
-                        { "id": "152", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh6" } } },
+                        { "id": "154", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh6" } } },
                         {
-                          "id": "153",
+                          "id": "155",
                           "type": "MeshRenderer",
                           "data": {
                             "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
@@ -212,15 +212,15 @@
           ]
         },
         {
-          "id": "154",
+          "id": "156",
           "name": "Tail",
           "layer": 7,
           "position": [0, 0.0625, -0.625],
           "rotation": [0, 0, 0],
           "components": [
-            { "id": "155", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh7" } } },
+            { "id": "157", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh7" } } },
             {
-              "id": "156",
+              "id": "158",
               "type": "MeshRenderer",
               "data": {
                 "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
@@ -230,22 +230,22 @@
               }
             },
             {
-              "id": "157",
+              "id": "159",
               "type": "BoxCollider",
               "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, -0.28], "size": [0.45, 0.45, 0.6] }
             }
           ],
           "children": [
             {
-              "id": "158",
+              "id": "160",
               "name": "Tail 2",
               "layer": 7,
               "position": [0, 0, -0.53125],
               "rotation": [0, 0, 0],
               "components": [
-                { "id": "159", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh8" } } },
+                { "id": "161", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh8" } } },
                 {
-                  "id": "160",
+                  "id": "162",
                   "type": "MeshRenderer",
                   "data": {
                     "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
@@ -257,15 +257,15 @@
               ],
               "children": [
                 {
-                  "id": "161",
+                  "id": "163",
                   "name": "Tail 3",
                   "layer": 7,
                   "position": [0, 0, -0.53125],
                   "rotation": [0, 0, 0],
                   "components": [
-                    { "id": "162", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh9" } } },
+                    { "id": "164", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh9" } } },
                     {
-                      "id": "163",
+                      "id": "165",
                       "type": "MeshRenderer",
                       "data": {
                         "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
@@ -277,15 +277,15 @@
                   ],
                   "children": [
                     {
-                      "id": "164",
+                      "id": "166",
                       "name": "Fin",
                       "layer": 7,
                       "position": [0, 0, -0.5625],
                       "rotation": [0, 0, 0],
                       "components": [
-                        { "id": "165", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh10" } } },
+                        { "id": "167", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh10" } } },
                         {
-                          "id": "166",
+                          "id": "168",
                           "type": "MeshRenderer",
                           "data": {
                             "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
@@ -303,15 +303,15 @@
           ]
         },
         {
-          "id": "167",
+          "id": "169",
           "name": "Wing right",
           "layer": 7,
           "position": [0.375, 0.25, 0.4375],
           "rotation": [0, 0, 0],
           "components": [
-            { "id": "168", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh11" } } },
+            { "id": "170", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh11" } } },
             {
-              "id": "169",
+              "id": "171",
               "type": "MeshRenderer",
               "data": {
                 "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
@@ -321,22 +321,22 @@
               }
             },
             {
-              "id": "170",
+              "id": "172",
               "type": "BoxCollider",
               "data": { "isTrigger": false, "sharedMaterial": null, "center": [0.55, 0, -0.47], "size": [1.1, 0.16, 0.95] }
             }
           ],
           "children": [
             {
-              "id": "171",
+              "id": "173",
               "name": "Wing tip",
               "layer": 7,
               "position": [1.125, 0, 0],
               "rotation": [0, 0, 0],
               "components": [
-                { "id": "172", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh12" } } },
+                { "id": "174", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh12" } } },
                 {
-                  "id": "173",
+                  "id": "175",
                   "type": "MeshRenderer",
                   "data": {
                     "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
@@ -350,15 +350,15 @@
           ]
         },
         {
-          "id": "174",
+          "id": "176",
           "name": "Wing left",
           "layer": 7,
           "position": [-0.375, 0.25, 0.4375],
           "rotation": [0, 0, 0],
           "components": [
-            { "id": "175", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh13" } } },
+            { "id": "177", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh13" } } },
             {
-              "id": "176",
+              "id": "178",
               "type": "MeshRenderer",
               "data": {
                 "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
@@ -368,22 +368,22 @@
               }
             },
             {
-              "id": "177",
+              "id": "179",
               "type": "BoxCollider",
               "data": { "isTrigger": false, "sharedMaterial": null, "center": [-0.55, 0, -0.47], "size": [1.1, 0.16, 0.95] }
             }
           ],
           "children": [
             {
-              "id": "178",
+              "id": "180",
               "name": "Wing tip",
               "layer": 7,
               "position": [-1.125, 0, 0],
               "rotation": [0, 0, 0],
               "components": [
-                { "id": "179", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh14" } } },
+                { "id": "181", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh14" } } },
                 {
-                  "id": "180",
+                  "id": "182",
                   "type": "MeshRenderer",
                   "data": {
                     "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
@@ -397,15 +397,15 @@
           ]
         },
         {
-          "id": "181",
+          "id": "183",
           "name": "Leg right",
           "layer": 7,
           "position": [0.28125, -0.25, 0.375],
           "rotation": [0, 0, 0],
           "components": [
-            { "id": "182", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh15" } } },
+            { "id": "184", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh15" } } },
             {
-              "id": "183",
+              "id": "185",
               "type": "MeshRenderer",
               "data": {
                 "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
@@ -417,15 +417,15 @@
           ]
         },
         {
-          "id": "184",
+          "id": "186",
           "name": "Leg left",
           "layer": 7,
           "position": [-0.28125, -0.25, 0.375],
           "rotation": [0, 0, 0],
           "components": [
-            { "id": "185", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh16" } } },
+            { "id": "187", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh16" } } },
             {
-              "id": "186",
+              "id": "188",
               "type": "MeshRenderer",
               "data": {
                 "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
@@ -437,15 +437,15 @@
           ]
         },
         {
-          "id": "187",
+          "id": "189",
           "name": "Hind leg right",
           "layer": 7,
           "position": [0.28125, -0.25, -0.4375],
           "rotation": [0, 0, 0],
           "components": [
-            { "id": "188", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh17" } } },
+            { "id": "190", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh17" } } },
             {
-              "id": "189",
+              "id": "191",
               "type": "MeshRenderer",
               "data": {
                 "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],
@@ -457,15 +457,15 @@
           ]
         },
         {
-          "id": "190",
+          "id": "192",
           "name": "Hind leg left",
           "layer": 7,
           "position": [-0.28125, -0.25, -0.4375],
           "rotation": [0, 0, 0],
           "components": [
-            { "id": "191", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh18" } } },
+            { "id": "193", "type": "MeshFilter", "data": { "sharedMesh": { "$asset": "Models/Dragon.glb#mesh18" } } },
             {
-              "id": "192",
+              "id": "194",
               "type": "MeshRenderer",
               "data": {
                 "sharedMaterials": [{ "$asset": "Materials/Dragon.mat" }],

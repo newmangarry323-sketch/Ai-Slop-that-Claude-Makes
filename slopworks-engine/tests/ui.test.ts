@@ -67,6 +67,10 @@ test('pictures: whole, a part, and tinted', () => {
 });
 test('Stop in the middle of a click leaves nothing behind', () => { let clicks = 0; gui(() => { if (GUI.Button(R(10, 10, 100, 30), 'Play')) clicks++; }); const data = serializeScene(engine.scene); void data; mouse(50, 20); press(true); frame(); engine.stop(); engine.play(); gui(() => { if (GUI.Button(R(10, 10, 100, 30), 'Play')) clicks++; }); press(false); frame(); frame(); assert.equal(clicks, 0); });
 
+test('the colour of a text counts under the mouse too, unless there is another one for that', () => {
+  const style = new GUIStyle(), now = () => { mouse(20, 20); frame(); const c = paper.texts[0].color; return [c.r, c.g, c.b]; }; style.normal.textColor = new Color(1, 0, 0); let copied = false; gui(() => { GUI.Label(R(0, 0, 200, 40), 'Hello', copied ? new GUIStyle(style) : style); });
+  assert.deepEqual(now(), [1, 0, 0]); copied = true; assert.deepEqual(now(), [1, 0, 0], 'the same for a copy'); style.hover.textColor = new Color(0, 1, 0); assert.deepEqual(now(), [0, 1, 0]); copied = false; assert.deepEqual(now(), [0, 1, 0]); style.hover.textColor = new Color(1, 1, 1); assert.deepEqual(now(), [1, 1, 1], 'white can be chosen');
+});
 test('GUI.matrix scales everything, also where the mouse is', () => {
   let clicks = 0; const seen: number[] = []; gui(() => { GUI.matrix = Matrix4x4.TRS(new Vector3(20, 0, 0), Quaternion.identity, new Vector3(2, 2, 1)); GUI.BeginGroup(R(10, 10, 100, 100)); if (GUI.Button(R(0, 0, 50, 20), 'x')) clicks++; GUI.EndGroup(); seen[0] = Event.current!.mousePosition.x; }); gui(() => GUI.Label(R(5, 5, 50, 20), 'plain'));
   click(20 + 2 * 50, 2 * 25); assert.equal(clicks, 1); click(55, 15); assert.equal(clicks, 1); assert.equal(seen[0], 17.5); const [a, b] = paper.boxes; assert.deepEqual([a.r.x, a.r.y, a.r.width], [40, 20, 100]); void b; assert.ok(paper.texts[1].x < 10);

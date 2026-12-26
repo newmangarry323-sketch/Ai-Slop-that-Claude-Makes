@@ -40,7 +40,12 @@ export class RectOffset {
   get horizontal() { return this.left + this.right; } get vertical() { return this.top + this.bottom; }
   _copy() { return new RectOffset(this.left, this.right, this.top, this.bottom); }
 }
-export class GUIStyleState { textColor = new Color(1, 1, 1); background: Texture2D | null = null; _copy() { const s = new GUIStyleState(); s.textColor = this.textColor.$clone(); s.background = this.background; return s; } }
+export class GUIStyleState {
+  textColor = new Color(1, 1, 1); background: Texture2D | null = null; private readonly first = this.textColor;
+  /** Whether a script chose this colour. States without one take that of `normal`. */
+  get _chosen() { const c = this.textColor; return c !== this.first || c.r !== 1 || c.g !== 1 || c.b !== 1 || c.a !== 1; }
+  _copy() { const s = new GUIStyleState(); if (this._chosen) s.textColor = this.textColor.$clone(); s.background = this.background; return s; }
+}
 const STATES = ['normal', 'hover', 'active', 'focused', 'onNormal', 'onHover', 'onActive', 'onFocused'] as const;
 /** How parts without a picture of their own are drawn. */
 type Shape = '' | 'box' | 'button' | 'field' | 'toggle' | 'track' | 'thumb';
@@ -72,8 +77,8 @@ export class GUIStyle {
   }
   CalcHeight(c: Content, width: number): number { const { text, image } = contentOf(c); return this.fixedHeight || Math.max(layout(ruler(), text, this._look(), width - this.padding.horizontal).height, image?.height ?? 0) + this.padding.vertical; }
 
-  _state(hover: boolean, active: boolean, on: boolean, focus: boolean): GUIStyleState {
-    const pick = (a: GUIStyleState, b: GUIStyleState, c: GUIStyleState, d: GUIStyleState, n: GUIStyleState) => { const s = active ? c : focus ? d : hover ? b : a; return s.background || !n.background ? s : { textColor: s.textColor, background: n.background } as GUIStyleState; };
+  _state(hover: boolean, active: boolean, on: boolean, focus: boolean): Pick<GUIStyleState, 'textColor' | 'background'> {
+    const pick = (a: GUIStyleState, b: GUIStyleState, c: GUIStyleState, d: GUIStyleState, n: GUIStyleState) => { const s = active ? c : focus ? d : hover ? b : a; return { textColor: s._chosen ? s.textColor : a._chosen ? a.textColor : this.normal.textColor, background: s.background ?? n.background }; };
     return on ? pick(this.onNormal, this.onHover, this.onActive, this.onFocused, this.onNormal.background ? this.onNormal : this.normal) : pick(this.normal, this.hover, this.active, this.focused, this.normal);
   }
   /** Draws the background and the content. `tint` is for all, `back` and `front` for the background and the content. */

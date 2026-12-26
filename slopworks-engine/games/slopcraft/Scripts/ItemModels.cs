@@ -117,6 +117,12 @@ public static class ItemModels {
             if (!Filled(picture, x, y - 1)) build.Face(middle - up, side, -back, u, v, du, dv);
         }
     }
+    /// How far the highest point of a flat model is above its middle. The whole picture is 1 high.
+    public static float TopOf(Item item) {
+        Texture2D p = Picture(item);
+        for (int y = p.height - 1; y > 0; y--) for (int x = 0; x < p.width; x++) if (Filled(p, x, y)) return (y + 1f) / p.height - 0.5f;
+        return 0;
+    }
     static bool Filled(Texture2D p, int x, int y) => x >= 0 && y >= 0 && x < p.width && y < p.height && p.GetPixel(x, y).a > 0.5f;
 
     // Collects flat faces with four corners.

@@ -29,13 +29,15 @@ const SIDES: [string, number[], number[], number[], (w: number, h: number, d: nu
   ['front', [0, 0, 1], [-1, 0, 0], [0, 1, 0], (w, h, d) => [d, d, w, h]], ['back', [0, 0, -1], [1, 0, 0], [0, 1, 0], (w, h, d) => [d + w + d, d, w, h]], ['right', [1, 0, 0], [0, 0, 1], [0, 1, 0], (_, h, d) => [0, d, d, h]],
   ['left', [-1, 0, 0], [0, 0, -1], [0, 1, 0], (w, h, d) => [d + w, d, d, h]], ['top', [0, 1, 0], [-1, 0, 0], [0, 0, -1], (w, _, d) => [d, 0, w, d]], ['bottom', [0, -1, 0], [-1, 0, 0], [0, 0, 1], (w, _, d) => [d + w, 0, w, d]],
 ];
+/** Corners stay this far inside their part of the skin, in pixels. Otherwise the neighbouring colour shows as a thin line. */
+const EDGE = 0.03;
 export function glb(parts: Part[], skin: { width: number; height: number }): Uint8Array {
   const bytes: Uint8Array[] = []; let at = 0; const nodes: object[] = [], meshes: object[] = [], views: object[] = [], accessors: object[] = [];
   const store = (a: Float32Array | Uint16Array, type: string, more: object = {}) => { views.push({ buffer: 0, byteOffset: at, byteLength: a.byteLength }); accessors.push({ bufferView: views.length - 1, componentType: a instanceof Float32Array ? 5126 : 5123, count: a.length / { SCALAR: 1, VEC2: 2, VEC3: 3 }[type]!, type, ...more }); const b = new Uint8Array(a.byteLength + 3 & ~3); b.set(new Uint8Array(a.buffer)); bytes.push(b); at += b.length; return accessors.length - 1; };
   const add = (p: Part): number => {
     const pos: number[] = [], normal: number[] = [], uv: number[] = [], index: number[] = [], mid = p.from.map((f, i) => f + p.size[i] / 2);
     for (const [, n, right, up, place] of SIDES) {
-      const [x, y, w, h] = place(...p.size), first = pos.length / 3; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { [0, 1, 2].forEach(i => { const v = (mid[i] + (n[i] + right[i] * a + up[i] * b) * p.size[i] / 2) / 16; pos.push(i ? v : -v); normal.push(i ? n[i] : -n[i]); }); uv.push((p.skin[0] + x + (a + 1) / 2 * w) / skin.width, (p.skin[1] + y + (1 - b) / 2 * h) / skin.height); }
+      const [x, y, w, h] = place(...p.size), first = pos.length / 3; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { [0, 1, 2].forEach(i => { const v = (mid[i] + (n[i] + right[i] * a + up[i] * b) * p.size[i] / 2) / 16; pos.push(i ? v : -v); normal.push(i ? n[i] : -n[i]); }); uv.push((p.skin[0] + x + (a + 1) / 2 * w - a * EDGE) / skin.width, (p.skin[1] + y + (1 - b) / 2 * h + b * EDGE) / skin.height); }
       index.push(first, first + 1, first + 2, first, first + 2, first + 3);
     }
     const xs = [0, 1, 2].map(i => pos.filter((_, j) => j % 3 === i)), mesh = meshes.push({ name: p.name, primitives: [{ attributes: { POSITION: store(new Float32Array(pos), 'VEC3', { min: xs.map(l => Math.min(...l)), max: xs.map(l => Math.max(...l)) }), NORMAL: store(new Float32Array(normal), 'VEC3'), TEXCOORD_0: store(new Float32Array(uv), 'VEC2') }, indices: store(new Uint16Array(index), 'SCALAR') }] }) - 1;

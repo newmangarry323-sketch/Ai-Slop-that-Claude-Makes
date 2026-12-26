@@ -1,12 +1,12 @@
 {
-  "id": "26",
+  "id": "28",
   "name": "Pickup",
   "layer": 9,
   "position": [0, 0, 0],
   "rotation": [0, 0, 0],
   "components": [
     {
-      "id": "27",
+      "id": "29",
       "type": "Rigidbody",
       "data": {
         "mass": 0.2,
@@ -18,20 +18,20 @@
         "constraints": 112
       }
     },
-    { "id": "28", "type": "SphereCollider", "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "radius": 0.14 } },
-    { "id": "29", "type": "Pickup", "script": "Scripts/Pickup.cs", "data": { "reach": 2.5, "lifetime": 300, "model": { "$object": "30" } } }
+    { "id": "30", "type": "SphereCollider", "data": { "isTrigger": false, "sharedMaterial": null, "center": [0, 0, 0], "radius": 0.14 } },
+    { "id": "31", "type": "Pickup", "script": "Scripts/Pickup.cs", "data": { "reach": 2.5, "lifetime": 300, "model": { "$object": "32" } } }
   ],
   "children": [
     {
-      "id": "30",
+      "id": "32",
       "name": "Model",
       "layer": 9,
       "position": [0, 0.1, 0],
       "rotation": [0, 0, 0],
       "components": [
-        { "id": "31", "type": "MeshFilter", "data": { "sharedMesh": null } },
+        { "id": "33", "type": "MeshFilter", "data": { "sharedMesh": null } },
         {
-          "id": "32",
+          "id": "34",
           "type": "MeshRenderer",
           "data": { "sharedMaterials": [], "shadowCastingMode": "On", "receiveShadows": true, "sortingOrder": 0 }
         }
