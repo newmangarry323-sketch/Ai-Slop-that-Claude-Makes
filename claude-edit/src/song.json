@@ -1,0 +1,14 @@
+{
+  "title": "HEART ATEKK (Slowed)",
+  "artist": "DJ TÖRKE",
+  "secondsPerHit": 0.374152,
+  "firstHit": 0.0008,
+  "slices": [
+    { "from": 0, "to": 65, "what": "intro, then the first drop at hit 33" },
+    { "from": 97, "to": 113, "what": "quiet break" },
+    { "from": 161, "to": 193, "what": "drum roll, then the second drop at hit 165" },
+    { "from": 209, "to": 225, "what": "last phrase and the final hit" },
+    { "from": 97, "to": 103, "what": "tail under the end card, fading out" }
+  ],
+  "gainDb": -7
+}

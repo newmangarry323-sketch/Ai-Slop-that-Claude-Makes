@@ -1,0 +1,37 @@
+{
+  "name": "claude-edit",
+  "version": "1.0.0",
+  "description": "A 50 second beat-synced video edit about Claude, drawn entirely in code",
+  "license": "Unlicense",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "private": true,
+  "dependencies": {
+    "@remotion/cli": "4.0.551",
+    "@remotion/media": "4.0.551",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.551",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@remotion/eslint-config-flat": "4.0.551",
+    "@types/react": "19.3.0",
+    "@types/three": "^0.188.0",
+    "@types/web": "0.0.166",
+    "eslint": "10.15.0",
+    "prettier": "3.8.1",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "dev": "remotion studio",
+    "audio": "node scripts/make-audio.mjs",
+    "draft": "remotion render ClaudeEdit out/draft.mp4 --scale=0.5 --props=draft.json",
+    "render": "remotion render ClaudeEdit out/claude-edit.mp4 --crf=20",
+    "lint": "eslint src && tsc"
+  },
+  "allowScripts": {
+    "esbuild": false
+  }
+}
