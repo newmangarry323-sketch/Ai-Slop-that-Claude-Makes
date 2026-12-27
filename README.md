@@ -130,6 +130,25 @@ Studio yet, so check the Output window on the first run.
 
 
 
+## Humanity, in 128 seconds (video edit)
+
+![Frames from the film](humanity-edit/docs/contact-sheet.jpg)
+
+A beat-synced edit of the whole human story, from the first cells to the Artemis II crew
+looking back at Earth: 101 moments, 170 shots, and 38 3D scenes with motion-captured
+people, a dogfight, the Battle of Britain, tanks and rockets.
+
+* every cut lands on the music, and the drops follow the bass line
+* a label in the corner of every shot says whether it is a photo, a painting, a 3D scan
+  or a reconstruction
+* every caption was checked, with links in [`SOURCES.md`](humanity-edit/SOURCES.md)
+
+The video itself is not here because the song is copyrighted. Everything else is in
+[`humanity-edit/`](humanity-edit/), including a short guide to making an edit like this
+by hand.
+
+
+
 
 
 

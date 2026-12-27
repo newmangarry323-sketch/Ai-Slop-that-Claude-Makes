@@ -1,0 +1,109 @@
+# key|title on Wikimedia Commons|width in pixels
+eifuku|Eifuku chimneys.jpg|1920
+prochloro|Prochlorococcus marinus.jpg|1920
+anomalo|NMNH-USNM213483213484 Anomalocariscanadensis.jpg|1920
+anomeye|Fossilised Anomalocaris eye.jpg|1920
+tiktaalik|Tiktaalik roseae life restor.jpg|1920
+impact|Chicxulub impact - artist impression.jpg|1920
+lucy|Lucy blackbg.jpg|1920
+chauvet|Lions painting, Chauvet Cave (museum replica).jpg|1920
+chauvet2|Paintings from the Chauvet cave (museum replica).jpg|1920
+sennedjem|Maler der Grabkammer des Sennudem 001.jpg|1920
+cuneiform|Cuneiform tablet- administrative account of barley distribution with cylinder seal impression of a male figure, hunting dogs, and boars MET DT847.jpg|1920
+kheops|Kheops-Pyramid.jpg|1920
+stonehenge|Stonehenge2007 07 30.jpg|1920
+hammurabi|Code of Hammurabi 28.jpg|1920
+hammurabi2|Code of Hammurabi 51.jpg|1920
+kadesh|Carl Oderich - The lion battle of Ramses II.jpg|1920
+gandhara|Gandhara Buddha (tnm).jpeg|1280
+leonidas|Léonidas aux Thermopyles (Jacques-Louis David).PNG|1920
+parthenon|Acropolis athens 02.jpg|1920
+issus|Battle of Issus mosaic - Museo Archeologico Nazionale - Naples 2013-05-16 16-25-06 BW.jpg|3840
+terracotta|Terracotta Army, View of Pit 1.jpg|3840
+hannibal|Joseph Mallord William Turner 081.jpg|1920
+caesar|Vincenzo Camuccini - La morte di Cesare.jpg|1920
+jesus|Cristo crucificado.jpg|1920
+pollice|Jean-Leon Gerome Pollice Verso.jpg|1920
+sackc|Visigoths sack Rome.jpg|1920
+quran|Folio from the Blue Qur'an (CBL Is 1405A, f. 1b).jpg|1920
+vikings|Christian Krohg - Leiv Eirikson discovering America - Google Art Project.jpg|3840
+bayeux|Bayeux Tapestry scene57 Harold death.jpg|1920
+jerusalem|Taking of Jerusalem by the Crusaders, 15th July 1099.jpg|1920
+genghis|YuanEmperorAlbumGenghisPortrait.jpg|1920
+beijing|Siège de Beijing (1213-1214).jpeg|1280
+musa|Catalan Atlas BNF Sheet 6 Mansa Musa.jpg|3840
+death|The Triumph of Death by Pieter Bruegel the Elder.jpg|1920
+mehmed|Benjamin-Constant-The Entry of Mahomet II into Constantinople-1876.jpg|1920
+gutenberg|Gutenberg-bible.jpg|1920
+columbus|Landing of Columbus (2).jpg|1920
+adam2|Creación de Adán.jpg|3840
+tenoch|Conquista-de-México-por-Cortés-Tenochtitlan-Painting.png|1920
+sekigahara|Sekigaharascreen.jpg|1920
+newton|Portrait of Sir Isaac Newton, 1689.jpg|1920
+delaware|Washington Crossing the Delaware by Emanuel Leutze, MMA-NYC, 1851.jpg|3840
+bastille|Prise de la Bastille.jpg|3840
+jenner3|Jenner phipps 01 (cropped).jpg|1920
+raffet|Combat et prise de la Crête-à-Pierrot - Auguste Raffet.jpg|1280
+waterloo|Scotland Forever!.jpg|1920
+rail3|Liverpool and Manchester Railway 1831 - 3.jpg|1920
+flight|Wright First Flight 1903Dec17 (full restore 115).jpg|3840
+trenchp|Cheshire Regiment trench Somme 1916.jpg|1920
+gasmask|Australian infantry small box respirators Ypres 1917.jpg|1920
+vickers|Vickers machine gun crew with gas masks.jpg|1920
+chateau|Chateau Wood Ypres 1917.jpg|1920
+gassed|British 55th Division gas casualties 10 April 1918.jpg|1920
+petrograd|19170704 Riot on Nevsky prosp Petrograd.jpg|1920
+flu|Emergency hospital during Influenza epidemic, Camp Funston, Kansas - NCP 1603.jpg|1920
+suffrage4|1912 Suffrage Parade.jpg|1920
+fleming|Synthetic Production of Penicillin TR1468.jpg|1920
+crash2|Crowds gathering outside New York Stock Exchange.jpg|1920
+empire|Old timer structural worker2.jpg|1920
+migrant|Lange-MigrantMother02.jpg|1920
+hindenburg|Hindenburg disaster.jpg|1920
+warsaw|Polish kid in the ruins of Warsaw September 1939.jpg|1920
+arizona|The USS Arizona (BB-39) burning after the Japanese attack on Pearl Harbor - NARA 195617 - Edit.jpg|1920
+jaws|Into the Jaws of Death 23-0455M edit.jpg|1920
+iwojima|Raising the Flag on Iwo Jima, larger - edit1.jpg|1920
+trin1|HD.4G.043 (10537700246).jpg|1920
+trin2|HD.4G.044 (10537700916).jpg|1920
+trin3|HD.4G.045 (10537740225).jpg|1920
+trin4|HD.4G.046 (10537740245).jpg|1920
+hiroshima|Atomic cloud over Hiroshima - NARA 542192 - Edit.jpg|1920
+hr1|HD.4F.003 (11873156096).jpg|1920
+surrender|Mamoru Shigemitsu signs the Instrument of Surrender, officially ending the Second World War.jpg|1920
+nehru2|Jawaharlal Nehru delivering his "tryst with destiny" speech.jpg|1920
+korea|KoreanWarRefugeeWithBaby.jpg|1920
+gagarin|Yuri Gagarin (1961) - Restoration.jpg|1920
+u2cuba|U-2 photo during Cuban Missile Crisis.jpg|1920
+mlk|Martin Luther King - March on Washington.jpg|1920
+mlkcrowd2|Civil Rights March on Washington, D.C. (A wide-angle view of marchers along the mall, showing the Reflecting Pool and... - NARA - 542045.tif|1920
+vietnam|UH-1D helicopters in Vietnam 1966.jpg|1920
+a11launch|Apollo 11 Launch - GPN-2000-000630.jpg|1920
+aldrin|Aldrin Apollo 11 original.jpg|1920
+buzzflag|Buzz salutes the U.S. Flag.jpg|1920
+smallpox|Directors of Global Smallpox Eradication Program.jpg|1920
+berlin|BerlinWall-BrandenburgGate.jpg|1920
+timbl|Tim Berners-Lee CP 2.jpg|1920
+mandela_b|Nelson Mandela, 2000 (5).jpg|1280
+groundzero|September 17 2001 Ground Zero 01.jpg|1920
+iraq|UStanks baghdad 2003.JPEG|1920
+jobs|Steve Jobs presents iPhone (cropped).jpg|1920
+f9land|ORBCOMM-2 First-Stage Landing (23271687254).jpg|1920
+blackhole|Black hole - Messier 87 crop max res.jpg|1920
+covid|SARS-CoV-2 without background.png|1920
+ua2|Volunteer helping senior.jpg|1280
+deepfield|Webb's First Deep Field.jpg|1920
+art_pad|Artemis II Launch (AFRC2026-0071-11).jpg|1920
+art_ign|Artemis II Launch (KSC-04012026-Artemis II Launch-1).jpg|1920
+art_lift1|Artemis II Launch (KSC-20260401-PH-SFL01 0008).jpg|1920
+art_wide|Artemis II Launch (AFRC2026-0071-18).jpg|3840
+art_lift3|Artemis II Launch (KSC-20260401-PH-SFL01 0024).jpg|1920
+art_lift2|Artemis II Launch (KSC-20260401-PH-SFL01 0001).jpg|1920
+art_ir|Artemis II Launch (KSC-20260401-PH-SFL01 0017).png|1920
+art_sep|Artemis II Core stage has successfully separated.png|1920
+bluemarble|Blue Marble Next Generation + topography + bathymetry.jpg|3840
+bmclouds|Land ocean ice cloud hires.jpg|3840
+sky_cumulus|Aerial photography Burbach Hesse 02.jpg|1920
+sky_moody|10000 Ft.jpg|1920
+sky_deep|Breaking Line (137611703).jpeg|1920
+sky_tower|Above the Clouds.jpg|1920
