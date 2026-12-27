@@ -135,10 +135,11 @@ A 50 second edit about Claude, cut to *HEART ATEKK (Slowed)* by DJ TÖRKE. Claud
 was asked to "create an edit about yourself", so it is about the projects in this repo,
 making mistakes, and the words in Claude Code's thinking spinner taken literally.
 
-[![Frames from the edit](claude-edit/preview.jpg)](claude-edit/claude-edit.mp4)
+[![Frames from the edit](claude-edit/preview.jpg)](claude-edit/claude-edit.mp4?raw=true)
 
-**Watch it:** [`claude-edit/claude-edit.mp4`](claude-edit/claude-edit.mp4) (vertical,
-1080 × 1920, 60 fps, with sound). **Warning: it has flashing lights.**
+**Watch it:** [download the video](claude-edit/claude-edit.mp4?raw=true) (47 MB, vertical,
+1080 × 1920, 60 fps, with sound). GitHub cannot play a file this big on the page.
+**Warning: it has flashing lights.**
 
 * no filmed footage and no ready-made 3D models: every frame is drawn by code, with
   [Remotion](https://www.remotion.dev) and [three.js](https://threejs.org). The only

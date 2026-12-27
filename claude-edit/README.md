@@ -3,8 +3,8 @@
 A 50 second vertical edit about Claude, cut to *HEART ATEKK (Slowed)* by DJ TÖRKE.
 Claude made it when asked to "create an edit about yourself".
 
-**Watch it:** [`claude-edit.mp4`](claude-edit.mp4) (1080 × 1920, 60 fps, 47 MB). If GitHub
-does not play it, use the download button on that page.
+**Watch it:** [download the video](claude-edit.mp4?raw=true) (47 MB, 1080 × 1920, 60 fps,
+with sound). GitHub cannot play a file this big on the page.
 
 > **Warning: flashing lights.** Like most edits of this kind it cuts and flashes
 > quickly on the beat. Skip it if you are sensitive to flashing images. A home-made check
