@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   AbsoluteFill,
   getStaticFiles,
-  Sequence,
+  Marker,
   staticFile,
   useCurrentFrame,
   useDelayRender,
@@ -58,16 +58,12 @@ export const ClaudeEdit: React.FC<EditProps> = (props) => {
       <Picture {...props} />
       {/* Without the song the edit still plays, just silently. See README.md. */}
       {hasSong ? <Audio src={staticFile(AUDIO)} /> : null}
-      {/* These draw nothing: they label the shots on the Studio timeline. */}
-      {SHOTS.map((shot) => {
-        const from = Math.round(ticksToSeconds(shot.from) * FPS);
-        const to = Math.round(ticksToSeconds(shot.to) * FPS);
-        return (
-          <Sequence key={shot.name} name={shot.name} from={from} durationInFrames={to - from} layout="none">
-            {null}
-          </Sequence>
-        );
-      })}
+      {/* These draw nothing: they show where each shot starts on the timeline. */}
+      {SHOTS.map((shot) => (
+        <Marker key={shot.name} name={shot.name} from={Math.round(ticksToSeconds(shot.from) * FPS)}>
+          {`${shot.name}: hit ${shot.from} to ${shot.to}`}
+        </Marker>
+      ))}
     </AbsoluteFill>
   );
 };

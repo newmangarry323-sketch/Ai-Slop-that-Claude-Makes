@@ -38,8 +38,9 @@ Without the song everything still works, just silently. Now open the editor:
 npm run dev
 ```
 
-It opens in your browser. Every shot has a name on the timeline, and the picture
-updates when you save a file. To make a video:
+It opens in your browser. The blue markers on the timeline are the shots: point at one
+to see its name and which drum hits it covers. The picture updates when you save a file.
+To make a video:
 
 ```sh
 npm run draft
