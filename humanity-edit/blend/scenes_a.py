@@ -24,6 +24,9 @@ def _(asp):
     for k in range(220):
         x=bpy.data.objects.new('s',proto.data.copy()); x.data.materials.clear(); x.data.materials.append(sn); bpy.context.collection.objects.link(x); x.location=r.uniform((-9,-4,-5),(9,10,5)); x.scale=(r.uniform(.15,.75),)*3
         if x.location.y<0 and abs(x.location.x)<1.6 and abs(x.location.z)<1.6: x.location.y+=8
+    PIV=None
+    if asp<1:       # portrait: the cell divides from top to bottom
+        PIV=bpy.data.objects.new('piv',None); bpy.context.collection.objects.link(PIV); [setattr(q_,'parent',PIV) for q_ in [o]+D+[x for x,_p in R]]
     area((0,2,5),300,5,(.5,.95,1)); cam=camera(50); cam.data.dof.use_dof=True; cam.data.dof.focus_distance=6.1; cam.data.dof.aperture_fstop=.55
     def u(t,i):
         e=.985*ease(min(1,max(0,(i-16)/31))) ; v=shape(e); o.data.vertices.foreach_set('co',v.ravel()); o.data.update(); a=.25*t; o.rotation_euler=(a,0,.18*t)
@@ -31,26 +34,30 @@ def _(asp):
         for k,d in enumerate(D): d.location=((-1)**k*off*.86,0,0); d.rotation_euler=(a+t*.6,t*.8*(1 if k else -1),0); s=1-.42*ease(e); d.scale=(s*(1+.35*e*(1-off)),s,s)
         k=off/.93
         for x,p0 in R: g=np.sign(p0[0]) or 1; x.location=(lerp(p0[0],g*.80+(p0[0]-g*.4)*.62,k),p0[1]*(1-.47*k),p0[2]*(1-.47*k))
-        look(cam,(0,-6.2,0),(0,0,0)); 
+        if PIV: PIV.rotation_euler=(0,math.radians(lerp(92,74,t)),0); cam.data.dof.focus_distance=LOOP['d']-.1
+        look(cam,(0,-6.2 if asp>1 else -LOOP['d'],0),(0,0,0)); 
     return u,[]
-def hero(path,rot,size,cams,lens=50,key=(1,.9,.76),rim=(.5,.68,1),kE=420,rE=700,dz=0,bg=None,rough=None,floor=None,fE=60):
+def hero(path,rot,size,cams,pv=1.25,pcams=None,lens=50,key=(1,.9,.76),rim=(.5,.68,1),kE=420,rE=700,dz=0,bg=None,rough=None,floor=None,fE=60):
     p,o=load(path,size,rot=rot); area((3.2,-3.4,3.6),kE,1.6,key); area((-3.6,2.6,1.8),rE,1.4,rim); area((3.4,3.2,.6),rE*.55,1.1,rim); area((0,-5,-1.5),fE,5)
     if floor is not None:
         g=mat('fl',(.012,.012,.014),.32); bpy.ops.mesh.primitive_plane_add(size=80,location=(0,0,floor)); bpy.context.object.data.materials.append(g)
+    if floor is not None and FLAGS.get('asp',2)<1:                       # portrait shows more floor: keep the studio lights out of its reflection
+        for l_ in bpy.data.objects:
+            if l_.type=='LIGHT': l_.visible_glossy=False
     cam=camera(lens)
     def u(t,i):
-        a,b=cams; q=lerp(a,b,t); r=math.radians(q[0]); el=math.radians(q[1]); d=q[2]*(1 if u.asp>1 else u.v); tz=q[3] if len(q)>3 else 0; look(cam,(d*math.sin(r)*math.cos(el),-d*math.cos(r)*math.cos(el),tz+d*math.sin(el)),(q[4] if len(q)>4 else 0,0,tz),q[5] if len(q)>5 else 0)
-    u.asp=2; u.v=1.25; return u
+        a,b=cams if u.asp>1 or not pcams else pcams; q=lerp(a,b,t); r=math.radians(q[0]); el=math.radians(q[1]); d=q[2]*(1 if u.asp>1 else u.v); tz=q[3] if len(q)>3 else 0; look(cam,(d*math.sin(r)*math.cos(el),-d*math.cos(r)*math.cos(el),tz+d*math.sin(el)),(q[4] if len(q)>4 else 0,0,tz),q[5] if len(q)>5 else 0)
+    u.asp=2; u.v=1.0 if pcams else pv; return u
 def H(name,frames,path,rot,size,cams,**kw):
     @scene(name,frames,14)
     def f(asp): u=hero(path,rot,size,cams,**kw); u.asp=asp; return u,[]
-H('guang',24,SI+'guang_full.glb',None,2.2,((40,4,4.3,.02),(4,10,3.5,.05)))
-H('buddha',24,SI+'buddha_full.glb',None,2.2,((30,-6,6.0,.0),(4,3,4.6,.06)),lens=45)
-H('washington',12,SI+'washington_full.glb',None,3.2,((38,-12,4.0,.35),(26,-8,3.3,.55)),lens=45)
-H('lincoln',24,SI+'lincoln1_full.glb',None,2.2,((38,0,3.9),(24,2,3.3)),lens=60)
-H('telegraph',12,SI+'telegraph_full.glb',None,2.6,((30,20,3.9),(12,14,3.1)),lens=45,kE=700)
+H('guang',24,SI+'guang_full.glb',None,2.2,((40,4,4.3,.02),(4,10,3.5,.05)),pv=1.68)
+H('buddha',24,SI+'buddha_full.glb',None,2.2,((30,-6,6.0,.0),(4,3,4.6,.06)),lens=45,pv=.92)
+H('washington',12,SI+'washington_full.glb',None,3.2,((38,-12,4.0,.35),(26,-8,3.3,.55)),lens=45,pv=1.42)
+H('lincoln',24,SI+'lincoln1_full.glb',None,2.2,((38,0,3.9),(24,2,3.3)),lens=60,pv=1.60)
+H('telegraph',12,SI+'telegraph_full.glb',None,2.6,((30,20,3.9),(12,14,3.1)),lens=45,kE=700,pcams=((-64,26,4.5,-.05),(-50,20,4.25,-.05)))
 H('columbia',24,SI+'columbia_full.glb',None,2.4,((-20,6,4.6),(18,2,3.7)))
-H('mammoth',18,SI+'mammoth_full.glb',None,3.2,((38,-4,5.0,.05),(24,-7,4.0,.12)),lens=38,floor=-1.12,kE=520,rE=900)
+H('mammoth',18,SI+'mammoth_full.glb',None,3.2,((38,-4,5.0,.05),(24,-7,4.0,.12)),lens=38,pv=1.22,floor=-1.12,kE=520,rE=900)
 @scene('trike',48,14)
 def _(asp):
     p,o=load(SI+'trike_full.glb',4.4); lo,hi=bbox(o); g=noise_mat('gr',(.018,.013,.01),(.05,.035,.025),1.2,.95,0,.7); terrain(60,160,lambda X,Y:lo.z-.02+.10*fbm(X,Y,3,5,.35),g); sky((.2,1,.1),(.16,.055,.02),(.006,.006,.012),disc=2,glow=12,gstr=.55,suncol=(1,.42,.12),power=.4)

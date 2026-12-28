@@ -1,6 +1,6 @@
 # Humanity, in 128 seconds
 
-A beat-synced edit of the whole human story, from the first cells to the Artemis II crew looking back at Earth. It runs 2:08 at 1920×1080, 30 fps, and covers 102 moments in 171 shots, including 39 3D scenes built for the film.
+A beat-synced edit of the whole human story, from the first cells to the Artemis II crew looking back at Earth. It runs 2:08 at 30 fps and covers 102 moments in 171 shots, including 39 3D scenes built for the film. There are two versions with the same cut: widescreen (1920×1080) and phone (1080×1920).
 
 **The finished video is not in this repository.** The song ("VLONE" by Salem Slut) is copyrighted, so only the code, the cut list and the sources are here.
 
@@ -24,6 +24,19 @@ You can do all of this by hand in DaVinci Resolve or CapCut. The idea matters mo
 6. **In the drops, cut on the bass, not on the beat.** The bass is syncopated, so the cuts follow it at half-beats 0, 3, 6, 10, 13, 16, 19, 22, 26 and 30.
 7. **Let the pace tell the story.** Billions of years get long shots, and the 20th century gets the fast ones.
 
+### Making the phone version (9:16)
+
+Cropping a widescreen film to 9:16 throws away two thirds of the picture. The phone version is re-framed instead:
+
+1. **Know what the app covers.** Meta's [guide for Reels](https://www.facebook.com/business/ads-guide/update/image/instagram-reels) says to keep text out of the top 14%, the bottom 35% and 6% at each side. All captions here stay inside that area (`python edit/qa_safe.py` checks it), and subjects sit in the upper half.
+2. **Give photos a window, not a crop.** Photos and paintings fill the top 64% of the screen, so about 58% of a 3:2 painting's width stays visible instead of 37%. Below that they melt into a blurred continuation. A very tall picture fills the whole screen.
+3. **Re-shoot the 3D scenes.** Every 3D scene was rendered again with its own upright camera. Some were rearranged: the cell divides from top to bottom, the pyramid haulers are seen along the rope, and the aircraft are stacked by height.
+4. **Make the type bigger, and check it is readable.** Long dates break onto two lines instead of shrinking. A soft dark halo keeps the contrast between letters and picture at 3:1 or better, the [accessibility guideline](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) for large text.
+
+![Frames from the phone version](docs/contact-sheet-phone.jpg)
+
+To try it by hand in CapCut or DaVinci Resolve, set the project to 9:16, scale each photo until its *subject* fills the upper half, then put a blurred copy of the same photo behind it.
+
 ### Try it
 
 Open `edit/timeline.py`. A moment looks like this:
@@ -42,7 +55,7 @@ Three exercises, easiest first:
 
 ## Choices worth knowing
 
-- **What is real and what is not.** A small label in the bottom-right corner of every shot says what you are looking at: `PHOTO`, `PAINTING`, `3D SCAN`, `3D RECONSTRUCTION`. Reconstructions are never passed off as footage, and paintings show how a later artist imagined an event.
+- **What is real and what is not.** A small label in every shot (bottom right, or under the caption on phones) says what you are looking at: `PHOTO`, `PAINTING`, `3D SCAN`, `3D RECONSTRUCTION`. Reconstructions are never passed off as footage, and paintings show how a later artist imagined an event.
 - **The people in the 3D scenes** use real motion capture of people walking, running and climbing. Their faces are generic and depict nobody.
 - **The crowd at the end** has exactly 8,300 figures, one per million people alive. They start in everyday colours. As the camera climbs, those colours turn into the photo of Earth taken by the Artemis II crew.
 - **The edit includes its own maker.** The 2023 scene shows a language model reading the request that started this project ("make an edit of all of ...") and predicting the next word. It lights up on the third beat of the shot.
@@ -59,6 +72,8 @@ python tools/get_media.py                                             # download
 python tools/prepare_media.py                                         # makes the few derived pictures
 python blend/scenes_b.py haulers 1280x720 all 1 "$HUM/r3d" .42 4      # one 3D scene: name, size, frames, step, output, quality, threads
 python edit/render.py film.mp4 your-song.mp3                          # the whole film
+SIZE=1080x1920 python edit/render.py phone.mp4 your-song.mp3          # the phone version; its 3D frames are rendered at 720x1280 into $HUM/r3dv
+SIZE=1080x1920 python edit/qa_safe.py                                 # phone version: is every caption clear of the app's buttons?
 python edit/qa_sync.py                                                # is every cut on the music?
 python edit/qa_final.py film.mp4 your-song.mp3                        # frame count, sound offset, black or frozen frames
 python edit/qa_flash.py film.mp4                                      # photosensitivity: no more than 3 flashes a second
@@ -74,4 +89,4 @@ The Smithsonian scans, NASA models, fonts, motion-capture files and elevation ti
 | `dem/` | terrain tiles around Mount Everest, zoom 12 |
 | `fonts/` | the typefaces listed in `CREDITS.md` as `.ttf` |
 
-The contact sheet in `docs/` contains crops of the credited pictures, so the credits in `CREDITS.md` apply to it too. The code is covered by the repository's licence.
+The contact sheets in `docs/` contain crops of the credited pictures, so the credits in `CREDITS.md` apply to them too. The code is covered by the repository's licence.

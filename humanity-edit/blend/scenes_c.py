@@ -57,14 +57,14 @@ def _(asp):
     for i,(x,y,s,d) in enumerate([(-9,15,14,.8),(7,18,16,.8),(0,26,22,.85),(14,28,18,.8),(-3,13,7,.5)]): puff((x,y,1.7),(s,s*.55),(.45,.39,.32),d,i+4,1.5,.10)
     cam=camera(47 if asp>1 else 30)
     def u(t,i):
-        s=i/30; y=7.6-1.5*s; z=float(f(np.array([0.]),np.array([y]))[0]); r.location=(1.5-.9*s,y-4,z+.05); r.rotation_euler=(math.radians(lerp(-5,1.5,t)),0,math.radians(180-38)); 
+        s=i/30; y=7.6-1.5*s; z=float(f(np.array([0.]),np.array([y]))[0]); r.location=(1.5-.9*s,y-4,z+.05); r.rotation_euler=(math.radians(lerp(-5,1.5,t)),0,math.radians(180-(38 if asp>1 else 25))); 
         for p,x,yy in zip(P,X,Y): p.update(s); c=p.v[p.bi].mean(0); p.place(x+c[0],yy+c[1]-1.1*s,float(f(np.array([x]),np.array([yy-1.1*s]))[0]),180)
         j=math.sin(i*2.6)*.01; look(cam,(lerp(-1.6,-1.0,t),lerp(-5.6,-5.9,t),.60+j),(lerp(1.0,.7,t),2.4,1.45),j*50)
     return u,[r]
 def airsky(sd,hor=(.95,.72,.52),zen=(.10,.20,.42),e=6,col=(1,.84,.66),z=-26,amp=9,seed=3,cy=170): sky(sd,hor,zen,suncol=col,disc=.9993,glow=26,gstr=.9,dstr=40,power=.5); sun(-Vector(sd),e,.6,col); cloudsea(z,760,520,(.95,.94,.95),seed,amp,.013,cy)
 @scene('dogfight',42,12)
 def _(asp):
-    sky((.55,1,.26),(.50,.46,.46),(.16,.20,.28),suncol=(1,.80,.58),disc=2,glow=10,gstr=.4,power=.5); sun((-.55,-.6,-.45),5.5,.8,(1,.84,.66)); area((-5,-8,-3),500,6,(.6,.7,.9)); backdrop('media/sky_moody.jpg',300,560,0,1.0,crop=(0,.05,1,.80)); a,Pa=camel(); b,Pb=dr1(); W=[puff((x,y,z),(s,s*.5),(1,.97,.95),.55,i,1.4,.35) for i,(x,y,z,s) in enumerate([(-9,16,3,14),(10,24,-3,18),(-4,40,5,26),(6,9,-5,9)])]; cam=camera(35 if asp>1 else 25)
+    sky((.55,1,.26),(.50,.46,.46),(.16,.20,.28),suncol=(1,.80,.58),disc=2,glow=10,gstr=.4,power=.5); sun((-.55,-.6,-.45),5.5,.8,(1,.84,.66)); area((-5,-8,-3),500,6,(.6,.7,.9)); backdrop('media/sky_moody.jpg',300,560,0,1.0,crop=(0,.05,1,.80)) if asp>1 else backdrop('media/sky_moody.jpg',300,680,-20,1.0); a,Pa=camel(); b,Pb=dr1(); W=[puff((x,y,z),(s,s*.5),(1,.97,.95),.55,i,1.4,.35) for i,(x,y,z,s) in enumerate([(-9,16,3,14),(10,24,-3,18),(-4,40,5,26),(6,9,-5,9)])]; cam=camera(35 if asp>1 else 25)
     def u(t,i):
         s=i/30; spin(Pa+Pb,i)
         a.location=(lerp(1.7,-3.4,t),lerp(4.2,3.0,t),lerp(-.6,1.0,t)); a.rotation_euler=(math.radians(6),math.radians(lerp(-18,-52,ease(t))),math.radians(lerp(152,128,t)))
@@ -73,14 +73,14 @@ def _(asp):
     return u,[a,b]+Pa+Pb
 @scene('britain',60,12)
 def _(asp):
-    sky((-.7,.8,.40),(.45,.52,.62),(.10,.22,.46),suncol=(1,.93,.82),disc=2,glow=8,gstr=.3,power=.5); sun((.6,-.35,-.62),6.5,.6,(1,.94,.84)); area((-8,-14,-4),900,8,(.7,.8,1)); backdrop('media/sky_cumulus.jpg',420,760,-40,1.05,crop=(0,.06,1,.94)); R=RS(4); H=[]; S_=[]
+    sky((-.7,.8,.40),(.45,.52,.62),(.10,.22,.46),suncol=(1,.93,.82),disc=2,glow=8,gstr=.3,power=.5); sun((.6,-.35,-.62),6.5,.6,(1,.94,.84)); area((-8,-14,-4),900,8,(.7,.8,1)); backdrop('media/sky_cumulus.jpg',420,760,-40,1.05,crop=(0,.06,1,.94)) if asp>1 else backdrop('media/sky_cumulus.jpg',420,900,-105,1.05); R=RS(4); H=[]; S_=[]
     r0,P0=he111(); s0,Q0=spitfire()
     def dup(root):
         mp={}
         for o in [root]+list(root.children_recursive): n=o.copy(); bpy.context.collection.objects.link(n); mp[o]=n
         for o,n in mp.items(): n.parent=mp.get(o.parent) if o.parent in mp else None
         return mp[root],[mp[p] for p in (P0 if root is r0 else Q0)]
-    HF=[(0,0,0),(-15,-13,-2.5),(15,-13,-2),(-30,-26,1),(30,-26,-1),(0,-30,3),(-16,-44,1),(16,-44,3),(46,-40,2),(-46,-40,-3)]
+    HF=[(0,0,0),(-15,-13,-2.5),(15,-13,-2),(-30,-26,1),(30,-26,-1),(0,-30,3),(-16,-44,1),(16,-44,3),(46,-40,2),(-46,-40,-3)] if asp>1 else [(-3,0,-3),(-15,-13,3),(9,-13,5),(-24,-26,10),(19,-26,-6),(-2,-30,14),(-13,-44,-8),(10,-44,20),(27,-40,13),(-30,-40,1)]      # portrait: the formation is stepped up in height
     for q,h in enumerate(HF): H.append(((r0,P0) if q==0 else dup(r0))+(h,))
     for q in range(3): S_.append((s0,Q0) if q==0 else dup(s0))
     cam=camera(35 if asp>1 else 24); V=[puff((x,y,z),(s,s*.45),(1,1,1),.5,i,1.4,.4) for i,(x,y,z,s) in enumerate([(-20,40,8,40),(30,70,-10,60),(5,22,-9,18)])]
@@ -88,8 +88,8 @@ def _(asp):
         s=i/30
         for r,P,(x,y,z) in H: spin(P,i); r.location=(x+16-6*s,62+y*-1-9*s,z-3+.2*math.sin(s*3+x)); r.rotation_euler=(0,math.radians(1.5*math.sin(s*2+y)),math.radians(180-14))
         for q,(r,P) in enumerate(S_):
-            spin(P,i,1.9); d=q*.42; v=s-d*.55; r.location=(lerp(-11,16,v/2.0)+(0,13,-9)[q],lerp(4,52,max(-.2,v)/2.0)+(0,9,14)[q],lerp(6.2,-1.0,max(-.2,v)/2.0)+(0,3.6,6.0)[q]); r.rotation_euler=(math.radians(-10),math.radians(lerp(-46,-14,min(1,max(0,v/1.6)))),math.radians(-29))
-        look(cam,(lerp(-5.5,-2.5,ease(t)),-9.5,lerp(3.0,2.0,t)),(lerp(-1.5,8.5,ease(t)),30,lerp(1.4,-1.2,t)),lerp(-7,5,t))
+            spin(P,i,1.9); d=q*.42; v=s-d*.55; r.location=(lerp(-11,16,v/2.0)+(0,13,-9)[q],lerp(4,52,max(-.2,v)/2.0)+(0,9,14)[q],lerp(6.2,-1.0,max(-.2,v)/2.0)+(0,3.6,6.0)[q]) if asp>1 else (lerp(-8.5,9,v/2.0)+(0,8,-5)[q],lerp(4,52,max(-.2,v)/2.0)+(0,9,14)[q],lerp(7.2,1.0,max(-.2,v)/2.0)+(0,6.0,9.5)[q]); r.rotation_euler=(math.radians(-10),math.radians(lerp(-46,-14,min(1,max(0,v/1.6)))),math.radians(-29))
+        look(cam,(lerp(-5.5,-2.5,ease(t)),-9.5,lerp(3.0,2.0,t)),(lerp(-1.5,8.5,ease(t)),30,lerp(1.4,-1.2,t)),lerp(-7,5,t)) if asp>1 else look(cam,(lerp(-4.5,-2.0,ease(t)),-9.5,lerp(3.0,2.0,t)),(lerp(-1.0,3.6,ease(t)),30,lerp(3.4,2.4,t)),lerp(-7,5,t))
     return u,[r for r,_q,_z in H]+[r for r,_q in S_]+[p for _r,P,_z in H for p in P]+[p for _r,P in S_ for p in P]
 @scene('zeros',24,12)
 def _(asp):
@@ -100,7 +100,7 @@ def _(asp):
         for o in [r0]+list(r0.children_recursive): n=o.copy(); bpy.context.collection.objects.link(n); mp[o]=n
         for o,n in mp.items(): n.parent=mp.get(o.parent) if o.parent in mp else None
         A.append((mp[r0],[mp[p] for p in P0]))
-    F=[(0,0,0),(-8.5,9,.8),(9,10,-.8),(-18,20,2),(19,21,1.5),(1,26,4)]; isl=mat('isl',(.02,.028,.03),1); terrain(420,150,lambda X,Y:-16+34*np.clip(fbm(X,Y,12,6,.008)+.35-((Y-430)/90)**2,0,None),isl,cy=430)
+    F=[(0,0,0),(-8.5,9,.8),(9,10,-.8),(-18,20,2),(19,21,1.5),(1,26,4)] if asp>1 else [(0,0,0),(-5.5,9,3.4),(6,11,5.4),(-9.5,20,8.6),(11,22,10.8),(1,27,12.8)]; isl=mat('isl',(.02,.028,.03),1); terrain(420,150,lambda X,Y:-16+34*np.clip(fbm(X,Y,12,6,.008)+.35-((Y-430)/90)**2,0,None),isl,cy=430)
     for i,(x,h) in enumerate([(-55,34),(-20,46),(28,30),(70,40)]): puff((x,330,h*.35-10),(h*1.0,h*1.5),(.035,.032,.035),1.3,i+3,1.8)
     cam=camera(38 if asp>1 else 26)
     def u(t,i):
@@ -140,12 +140,12 @@ def _(asp):
     return u,[a,b]
 @scene('b29',24,12)
 def _(asp):
-    sky((.75,.7,.22),(.50,.52,.58),(.12,.20,.36),suncol=(1,.86,.70),disc=2,glow=8,gstr=.4,power=.5); sun((-.55,-.62,-.42),6.2,.6,(1,.88,.74)); area((-14,-20,-8),2600,12,(.65,.75,1)); backdrop('media/sky_tower.jpg',420,760,10,1.0); r,P=b29(); cam=camera(40 if asp>1 else 26)
-    def u(t,i): spin(P,i,1.1); r.location=(lerp(3,-1,t),34-3*t,lerp(1.4,0,t)); r.rotation_euler=(math.radians(1),math.radians(lerp(-5,-1,t)),math.radians(180-34)); look(cam,(lerp(-11,-7,t),-22,lerp(-6,-4,t)),(lerp(1.0,.4,t),30,.6),lerp(-3,1,t))
+    sky((.75,.7,.22),(.50,.52,.58),(.12,.20,.36),suncol=(1,.86,.70),disc=2,glow=8,gstr=.4,power=.5); sun((-.55,-.62,-.42),6.2,.6,(1,.88,.74)); area((-14,-20,-8),2600,12,(.65,.75,1)); backdrop('media/sky_tower.jpg',420,760,10,1.0) if asp>1 else backdrop('media/sky_tower.jpg',420,860,2,1.0); r,P=b29(); cam=camera(40 if asp>1 else 26)
+    def u(t,i): spin(P,i,1.1); r.location=(lerp(3,-1,t),34-3*t,lerp(1.4,0,t)); r.rotation_euler=(math.radians(1),math.radians(lerp(-5,-1,t)),math.radians(180-34)); look(cam,(lerp(-11,-7,t),-22,lerp(-6,-4,t)),((lerp(1.0,.4,t) if asp>1 else lerp(3.7,2.9,t)),30,.6),lerp(-3,1,t))
     return u,[r]+P
 @scene('x1',36,14)
 def _(asp):
-    sky((.6,.8,.42),(.30,.42,.66),(.02,.06,.22),suncol=(1,.95,.88),disc=2,glow=8,gstr=.3,power=.5); sun((-.45,.55,-.62),7,.5,(1,.95,.88)); backdrop('media/sky_deep.jpeg',300,620,20,1.15); p,o=load(SI+'x1_full.glb',9.4); R=bpy.data.objects.new('x',None); bpy.context.collection.objects.link(R); p.parent=R; p.rotation_euler=(0,0,0); area((-7,-9,5),1500,5,(1,.97,.92))
+    sky((.6,.8,.42),(.30,.42,.66),(.02,.06,.22),suncol=(1,.95,.88),disc=2,glow=8,gstr=.3,power=.5); sun((-.45,.55,-.62),7,.5,(1,.95,.88)); backdrop('media/sky_deep.jpeg',300,620,20,1.15) if asp>1 else backdrop('media/sky_deep.jpeg',300,930,14,1.15); p,o=load(SI+'x1_full.glb',9.4); R=bpy.data.objects.new('x',None); bpy.context.collection.objects.link(R); p.parent=R; p.rotation_euler=(0,0,0); area((-7,-9,5),1500,5,(1,.97,.92))
     # four-chamber rocket: soft painted plume with shock diamonds on a card behind the tail
     lo,hi=bbox(o); m=bpy.data.materials.new('plume'); m.use_nodes=True; t_=m.node_tree; t_.nodes.clear(); out=nd(t_,'OutputMaterial'); tr=nd(t_,'BsdfTransparent'); em=nd(t_,'Emission'); em.inputs[1].default_value=3.2; im=nd(t_,'TexImage'); im.image=bpy.data.images.load(os.path.abspath('media/plume.png')); im.extension='CLIP'; mx=nd(t_,'MixShader'); t_.links.new(im.outputs[0],em.inputs[0]); t_.links.new(im.outputs[1],mx.inputs[0]); t_.links.new(tr.outputs[0],mx.inputs[1]); t_.links.new(em.outputs[0],mx.inputs[2]); t_.links.new(mx.outputs[0],out.inputs[0])
     d=mesh_obj('plume',[(0,0,-.29),(0,-4.4,-.29),(0,-4.4,.29),(0,0,.29)],[(0,1,2,3)],m,False); uv=d.data.uv_layers.new(name='uv'); [setattr(uv.data[i],'uv',c) for i,c in enumerate(((0,0),(1,0),(1,1),(0,1)))]; d.parent=R; d.location=(0,lo.y+.11,-.70); d.visible_shadow=False
@@ -164,7 +164,7 @@ def _(asp):
         for o in [r0]+list(r0.children_recursive): n=o.copy(); bpy.context.collection.objects.link(n); mp[o]=n
         for o,n in mp.items(): n.parent=mp.get(o.parent) if o.parent in mp else None
         A.append((mp[r0],[mp[p] for p in P0]))
-    F=[(-1.5,0,0),(12,11,1.8),(-15,14,2.6),(3,27,4.6),(24,31,4.0),(-27,34,5.4),(12,48,7.5)]; [puff((x,y,-5),(60,11),(1,.45,.2),.32,i,1.2,.3) for i,(x,y) in enumerate(((-30,120),(35,160),(0,210)))]; cam=camera(40 if asp>1 else 27)
+    F=[(-1.5,0,0),(12,11,1.8),(-15,14,2.6),(3,27,4.6),(24,31,4.0),(-27,34,5.4),(12,48,7.5)] if asp>1 else [(-.8,0,0),(6.8,12,4.4),(-7.6,15,6.6),(2.0,27,11.6),(13.5,33,9.6),(-13,35,14.5),(5.5,48,20)]; [puff((x,y,-5),(60,11),(1,.45,.2),.32,i,1.2,.3) for i,(x,y) in enumerate(((-30,120),(35,160),(0,210)))]; cam=camera(40 if asp>1 else 27)
     def u(t,i):
         s=i/30
         for q,((r,P),(x,y,z)) in enumerate(zip(A,F)): P[0].rotation_euler=(0,0,i*1.13+q); r.location=(x+.5*math.sin(s*1.7+q),33+y-8.5*s,z-1+.35*math.sin(s*2.2+q*1.3)); r.rotation_euler=(math.radians(-7),math.radians(3*math.sin(s*1.5+q)),math.radians(180+(8 if x>0 else -6)))
@@ -187,7 +187,7 @@ def _(asp):
     def u(t,i):
         s=i/30; y=9.5-3.0*s; R.location=(.3,y,lerp(1.75,2.5,ease(t))); R.rotation_euler=(math.radians(lerp(3,7,t)),math.radians(lerp(3.5,-2.5,t)),math.radians(FL_YAW)); rail.location=(.3,14,.12)
         for g,sg in PR: g.rotation_euler=(0,sg*s*math.radians(360*5.8),0)
-        W.update(s); c=W.v[W.bi].mean(0); W.place(-6.9+c[0],y+.35+c[1],0,180); look(cam,(lerp(-8.4,-7.2,t),lerp(-6.4,-7.2,t),lerp(4.4,3.7,t)),(lerp(-1.25,-.85,t),6.6,lerp(1.5,2.0,t)),lerp(-3,1,t))
+        W.update(s); c=W.v[W.bi].mean(0); W.place(-6.9+c[0],y+.35+c[1],0,180); look(cam,(lerp(-8.4,-7.2,t),lerp(-6.4,-7.2,t),lerp(4.4,3.7,t)),(lerp(-1.25,-.85,t),6.6,lerp(1.5,2.0,t)),lerp(-3,1,t)) if asp>1 else look(cam,(lerp(-13.2,-12.0,t),lerp(-4.6,-5.6,t),lerp(4.0,3.3,t)),(lerp(-2.4,-2.1,t),lerp(7.6,6.4,t),lerp(1.7,2.1,t)),lerp(-3,1,t))
     return u,[R]
 FL_YAW=0; NOSE=1
 if __name__=='__main__': run(sys.argv[1:])

@@ -83,12 +83,19 @@ def earth(r=1,clouds=True,rough=.55):
     a=atmosphere(r*1.025,(.22,.48,1),1.1,5); a.parent=o; return o
 ease=lambda t:t*t*(3-2*t)
 def lerp(a,b,t): return tuple(x+(y-x)*t for x,y in zip(a,b)) if isinstance(a,(tuple,list)) else a+(b-a)*t
+LOOP=dict(d=7.1,shift=-.155)                                              # portrait: distance and picture shift shared by the opening cell and the closing Earth
+# portrait framing per scene: lens factor, vertical picture shift (negative = subject higher), horizontal shift. The lower third of a phone screen belongs to the app's own buttons and text.
+PORTRAIT=dict(cell=(1,LOOP['shift']),crowd=(1,LOOP['shift']),guang=(1,-.15),buddha=(1,-.13),washington=(1,-.12),lincoln=(1,-.15),telegraph=(1,-.15),columbia=(1,-.15),mammoth=(1,-.14),trike=(1.05,-.13),asteroid=(1,-.10),bulb=(1.24,-.15),
+ sapiens=(1.55,-.14),sapiens2=(1,-.10),fire=(1,-.14),haulers=(1,-.10),phalanx=(1,-.10),trench=(1.03,-.11),mark1=(1.62,-.13),dogfight=(1,-.09),britain=(1.4,-.10),zeros=(1.38,-.10),t34=(1.26,-.13),b29=(1.5,-.12),x1=(1.02,-.13),hueys=(1.35,-.09),flyer=(1.16,-.13),
+ globe=(.94,-.14),dna=(1,0),everest=(1.05,-.10),summit=(1.05,-.12),sputnik=(1,-.13),saturn=(1.12,-.10),eagle=(1,-.10),discovery=(1,-.13),iss=(1,-.12),ingenuity=(1,-.08),webb=(.86,-.12),mind=(1,-.2265))
 def run(argv):
     """scenes.py NAME WxH a-b step out spp-scale threads"""
     name=argv[0]; w,h=[int(x) for x in argv[1].split('x')]; f,N,spp=SC[name]; a,b=(0,N-1) if argv[2]=='all' else [int(x) for x in argv[2].split('-')]; step=int(argv[3]); out=argv[4]; k=float(argv[5]) if len(argv)>5 else 1; th=int(argv[6]) if len(argv)>6 else 0
-    s=reset(w,h,max(2,int(spp*k)),4,threads=th); PF=os.environ.get('NOPUFF'); os.makedirs(out,exist_ok=True); asp=w/h; np.random.seed(5); random.seed(5); r=f(asp); upd,track=r if isinstance(r,tuple) else (r,[]); cam=s.camera
+    s=reset(w,h,max(2,int(spp*k)),4,threads=th); PF=os.environ.get('NOPUFF'); os.makedirs(out,exist_ok=True); asp=w/h; FLAGS['asp']=asp; np.random.seed(5); random.seed(5); r=f(asp); upd,track=r if isinstance(r,tuple) else (r,[]); cam=s.camera
+    if asp<1: k_,sy=PORTRAIT[name]; cam.data.lens*=k_; cam.data.shift_y=sy
     s.render.use_motion_blur=True; s.render.motion_blur_shutter=MB[name]; s.frame_start=-5; s.frame_end=N+5; T0=time.time()
-    s.cycles.denoising_quality='FAST' if k<.55 else 'HIGH'
+    s.cycles.denoising_quality=os.environ.get('DQ') or ('FAST' if k<.55 else 'HIGH')
+    if os.environ.get('DP'): s.cycles.denoising_prefilter=os.environ['DP']
     for i in sorted(set(range(a,b+1,step))|({b} if step>1 else set())):
         p=f'{out}/{name}_{i:03d}.png'
         if os.path.exists(p): continue

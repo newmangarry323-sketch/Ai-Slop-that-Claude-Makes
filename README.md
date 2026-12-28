@@ -136,7 +136,8 @@ Studio yet, so check the Output window on the first run.
 
 A beat-synced edit of the whole human story, from the first cells to the Artemis II crew
 looking back at Earth: 102 moments, 171 shots, and 39 3D scenes with motion-captured
-people, a dogfight, the Battle of Britain, tanks and rockets.
+people, a dogfight, the Battle of Britain, tanks and rockets. It comes in widescreen and in
+a re-framed 9:16 version for phones.
 
 * every cut lands on the music, and the drops follow the bass line
 * a label in the corner of every shot says whether it is a photo, a painting, a 3D scan

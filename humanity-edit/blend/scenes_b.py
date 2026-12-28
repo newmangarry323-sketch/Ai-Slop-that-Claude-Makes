@@ -65,7 +65,7 @@ def _(asp):
     for l in L: bpy.context.collection.objects.link(l); l.data.color=(1,.42,.13); l.data.shadow_soft_size=.10
     em=mat('emb',(1,.4,.1),.5,emit=(1,.35,.06),estr=16); EM=[]
     for q in range(46): bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=.0065); o=bpy.context.object; o.data.materials.append(em); EM.append((o,r.uniform(0,1),r.uniform(-.2,.2),r.uniform(-.2,.2),r.uniform(.5,1.2),r.uniform(0,6)))
-    PL=[(-1.00,.02,-84),(1.02,.05,80),(-1.45,1.30,-128),(1.50,1.35,132)]; cam=camera(38 if asp>1 else 27)
+    PL=[(-1.00,.02,-84),(1.02,.05,80),(-1.45,1.30,-128),(1.50,1.35,132)] if asp>1 else [(-.80,.10,-80),(.82,.12,77),(-.44,1.36,-160),(.60,1.62,160)]; cam=camera(38 if asp>1 else 25)
     def u(t,i):
         s=i/30
         for p,(x,y,yw) in zip(P,PL): p.update(s); c=p.v[p.bi].mean(0); a=math.radians(yw); p.place(x-(c[0]*math.cos(a)-c[1]*math.sin(a)),y-(c[0]*math.sin(a)+c[1]*math.cos(a)),.0,yw)
@@ -76,7 +76,7 @@ def _(asp):
     return u,[]
 @scene('haulers',24,14)
 def _(asp):
-    sd=(-.75,.55,.42); sky(sd,(.95,.72,.45),(.20,.34,.62),suncol=(1,.85,.6),disc=.9993,glow=14,gstr=.7,dstr=20,power=.55); sun(-Vector(sd),6.5,.7,(1,.86,.66)); sand=noise_mat('sand',(.46,.33,.19),(.62,.47,.29),1.5,.97,0,.5,9); terrain(600,300,lambda X,Y:.05*fbm(X,Y,3,4,.35)+1.2*np.clip(fbm(X,Y,8,4,.012),0,1)*(Y>40),sand,cy=230)
+    sd=(-.75,.55,.42) if asp>1 else (-.42,.86,.40); sky(sd,(.95,.72,.45),(.20,.34,.62),suncol=(1,.85,.6),disc=.9993,glow=14,gstr=.7,dstr=20,power=.55); sun(-Vector(sd),6.5,.7,(1,.86,.66)); sand=noise_mat('sand',(.46,.33,.19),(.62,.47,.29),1.5,.97,0,.5,9); ter=terrain(600,300,lambda X,Y:.05*fbm(X,Y,3,4,.35)+1.2*np.clip(fbm(X,Y,8,4,.012),0,1)*(Y>40),sand,cy=230)
     # Khufu's pyramid only (c. 2560 BCE): 230.3 m base, 146.6 m design height, white casing going up over stepped core
     st=noise_mat('lime',(.60,.52,.38),(.76,.69,.54),.35,.9,0,.4,8); V=[];F=[]; B,Ht=230.3,146.6; n=64
     for k in range(n):
@@ -84,6 +84,9 @@ def _(asp):
         if f>.72: break
         h=(1-f)*B/2; i=len(V); V+=[(a*h,b*h,z) for z in(z0,z1) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))]; F+=[(i,i+1,i+5,i+4),(i+1,i+2,i+6,i+5),(i+2,i+3,i+7,i+6),(i+3,i,i+4,i+7),(i+4,i+5,i+6,i+7)]
     py=mesh_obj('khufu',V,F,st,False); py.location=(66,330,0); py.rotation_euler=(0,0,math.radians(8)); ramp=mesh_obj('ramp',[(-14,-330,0),(14,-330,0),(14,-60,52),(-14,-60,52),(-30,-330,0),(30,-330,0),(40,-60,0),(-40,-60,0)],[(0,1,2,3),(0,3,7,4),(1,5,6,2),(3,2,6,7)],sand,False); ramp.location=(66,330,0); ramp.rotation_euler=(0,0,math.radians(8))
+    if asp<1:       # portrait looks back along the rope, so the team fills a tall frame; desert, ramp and pyramid swing round behind them
+        ph=math.radians(79.4)
+        for q_ in (py,ramp,ter): L_=q_.location.copy(); L_.rotate(Euler((0,0,ph))); q_.location=L_; q_.rotation_euler.z+=ph
     k=skins(); hm=hair(); lin=noise_mat('linen',(.62,.57,.47),(.78,.73,.62),20,.9,0,.15); mo=['07_01','08_01','35_01','07_02','08_02','02_01','12_01','16_15','07_03','08_03']; P=[]; aim=dict(LeftHand=(-.10,-.42,.90),RightHand=(.10,-.42,.90),LeftHandFinger1=(0,-.80,-.60),RightHandFinger1=(0,-.80,-.60),LThumb=(-.3,-.8,.4),RThumb=(.3,-.8,.4)); r=RS(4)
     for q in range(16): P.append((Person(mo[q%len(mo)],k['eg'],[('helper-skirt',.37,.60,None,.012,.03,lin)],start=8+int(r.randint(0,60)),speed=.72,aim=aim,lean=r.uniform(17,25),hair=hm,race=(.45,.15,.4),gender='male',muscle=r.uniform(.7,.95),weight=r.uniform(.3,.45)),(-1.5+.88*(q//2)*1.0,-.52 if q%2 else .52)))
     wd=noise_mat('wood',(.10,.06,.03),(.2,.125,.065),5,.9,0,.5); bl=noise_mat('blk',(.66,.58,.43),(.80,.73,.58),2,.92,0,.5,9); sl=[box((0,s*.55,.14),(3.0,.18,.24),wd,bevel=.03) for s in(1,-1)]+[box((x,0,.27),(.14,1.35,.1),wd) for x in(-1,0,1)]+[box((-.05,0,.80),(2.15,1.25,.95),bl,bevel=.035)]; sd_=bpy.data.objects.new('sled',None); bpy.context.collection.objects.link(sd_); [setattr(o,'parent',sd_) for o in sl]
@@ -103,7 +106,8 @@ def _(asp):
                 lx=y-side*YR; f=sh[near][1]; z=ZR+.05; return {near:((lx,f+.40,z),(side*.35,-.1,-1)),far:((lx-side*.03,f+.17,z),(-side*.75,-.1,-.8))}
             if not (FLAGS['light'] and hasattr(p,'v')): p.reach(s,tg)
             p.update(s); c=p.v[p.bi].mean(0); p.place(x+adv-c[1],y,0,-90)
-        look(cam,(lerp(4.6,3.4,t),lerp(-6.6,-6.0,t),lerp(.75,.95,t)),(lerp(-.3,.2,t),1.4,1.55 if asp>1 else 2.4))
+        if asp>1: look(cam,(lerp(4.6,3.4,t),lerp(-6.6,-6.0,t),lerp(.75,.95,t)),(lerp(-.3,.2,t),1.4,1.55))
+        else: look(cam,(lerp(9.3,8.5,t),lerp(-3.3,-2.9,t),lerp(1.05,1.25,t)),(0,lerp(.35,.55,t),lerp(1.45,1.35,t)),lerp(-1,1,t))
     return u,[]
 @scene('phalanx',36,14)
 def _(asp):

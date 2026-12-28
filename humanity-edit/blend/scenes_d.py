@@ -64,7 +64,7 @@ def _(asp):
         for p,x0 in zip(P,(.9,-1.5)): p.update(s); x=x0+.55*s; c=p.v[p.bi].mean(0); y=.25*math.sin(x*.5); p.place(x-(c[1]-.0),y,h(x)-.03,-90); pos.append(Vector((x,y,h(x)+.95)))
         for q,o in enumerate(rp): a_,b_=[pos[1].lerp(pos[0],w)-Vector((0,0,.55*math.sin(math.pi*w))) for w in(q/8,(q+1)/8)]; o.location=a_; o.rotation_euler=(b_-a_).to_track_quat('Z','Y').to_euler(); o.scale=(1,1,(b_-a_).length)
         for o,x,y,z,v in FK: o.location=(((x+6-v*s)%11)-5,y,z+.2*math.sin(s*5+x))
-        look(cam,(lerp(-1.4,-.5,t),-6.2,lerp(-1.0,-.7,t)),(lerp(-.1,.45,t),0,lerp(.85,1.15,t)),lerp(-3,0,t))
+        look(cam,(lerp(-1.4,-.5,t),-6.2,lerp(-1.0,-.7,t)),((lerp(-.1,.45,t) if asp>1 else lerp(-.35,.15,t)),0,lerp(.85,1.15,t)),lerp(-3,0,t))
     return u,[]
 def orbit_earth(r,loc,rot): m,_i=imgmat('media/bmclouds.jpg' if os.path.exists('media/bmclouds.jpg') else 'media/bluemarble.jpg',.6); e=uvsphere(r,m,320,160); e.location=loc; e.rotation_euler=[math.radians(a) for a in rot]; a=atmosphere(r*1.014,(.28,.55,1),1.25,4.2); a.location=loc; return e
 @scene('sputnik',36,16)
@@ -109,12 +109,12 @@ def _(asp):
     for x in [x for x in o if x.type=='MESH']:
         M=np.array(x.matrix_world)*1.0; bm=bmesh.new(); bm.from_mesh(x.data); bm.verts.ensure_lookup_table(); v=np.array([w.co[:] for w in bm.verts])@M[:3,:3].T+M[:3,3]; v/=.46; low=(v[:,2]<-1.05-.0698*(v[:,1]+4)-.05)&(v[:,1]<2.0); f=[q for q in bm.faces if any(low[w.index] for w in q.verts)]; print('GEAR faces removed',len(f),'of',len(bm.faces),flush=True); bmesh.ops.delete(bm,geom=f,context='FACES'); bm.to_mesh(x.data); bm.free()
     sun((-.65,.55,-.55),6.2,.5,(1,.96,.9)); area((4,-5,3),500,3,(1,.97,.94)); area((-4,-2,-2),130,3,(.4,.6,1)); cam=camera(42 if asp>1 else 30)
-    def u(t,i): p.location=(lerp(-.7,.5,t),lerp(1.2,0,t),lerp(-.2,.15,t)); p.rotation_euler=(math.radians(-4),math.radians(lerp(-24,-10,t)),math.radians(lerp(204,222,t))); look(cam,(lerp(1.4,.4,t),lerp(-6.2,-5.0,t),lerp(1.6,1.0,t)),(0,0,0),lerp(6,-3,t))
+    def u(t,i): p.location=(lerp(-.7,.5,t),lerp(1.2,0,t),lerp(-.2,.15,t)); p.rotation_euler=(math.radians(-4),math.radians(lerp(-24,-10,t)),math.radians(lerp(204,222,t))); look(cam,(lerp(1.4,.4,t),lerp(-6.2,-5.0,t),lerp(1.6,1.0,t)),(0,0,0),lerp(6,-3,t) if asp>1 else lerp(60,44,t))
     return u,[p]
 @scene('iss',24,12)
 def _(asp):
     stars(1.1,30); orbit_earth(70,(10,60,-70),(20,-10,40)); p,o=load('nasa3d/iss.glb',7.0); sun((-.6,.6,-.5),6,.5,(1,.96,.9)); area((5,-6,3),700,4,(1,.96,.9)); area((-5,-3,-3),240,4,(.4,.6,1)); cam=camera(40 if asp>1 else 28)
-    def u(t,i): p.rotation_euler=(math.radians(18),math.radians(-12),math.radians(lerp(18,44,t))); look(cam,(lerp(2.2,-.6,t),lerp(-7.6,-6.1,t),lerp(1.7,.8,t)),(0,0,0),lerp(8,-5,t))
+    def u(t,i): p.rotation_euler=(math.radians(18),math.radians(-12),math.radians(lerp(18,44,t))); look(cam,(lerp(2.2,-.6,t),lerp(-7.6,-6.1,t),lerp(1.7,.8,t)),(0,0,0),lerp(8,-5,t) if asp>1 else lerp(62,48,t))
     return u,[p]
 @scene('ingenuity',24,14)
 def _(asp):
@@ -161,7 +161,7 @@ def _(asp):
         e=bpy.data.objects.new('i',None); bpy.context.collection.objects.link(e); e.instance_type='COLLECTION'; w=r.randint(0,8); e.instance_collection=C[w]; e['col']=[float(v) for v in np.clip(c*1.25,0,1)]; j=r.uniform(.8,1.1); e['c1']=[v*j for v in lin(TOPS[r.randint(len(TOPS))])]; e['c2']=lin(BOTS[r.randint(len(BOTS))]); e['hc']=lin((.62,.61,.60) if w==7 else HAIR[r.randint(len(HAIR))])
         e.location=(x+r.uniform(-.12,.12),y+r.uniform(-.12,.12),0); e.rotation_euler=(0,0,r.uniform(-.10,.10)); z=r.uniform(.95,1.05); e.scale=(z,z,z); e.empty_display_size=.01; E.append(e)
     g=mat('g',(.012,.013,.017),1.0); g.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=0; bpy.ops.mesh.primitive_plane_add(size=1600); bpy.context.object.data.materials.append(g); sun((-.45,.55,-.70),3.4,1.5,(1,.93,.84)); sun((.6,-.4,-.5),.8,4,(.6,.75,1)); cam=camera(35)
-    ZT=RAD*2/ .8074 /(2*math.tan(math.atan(36/asp/2/35))) if asp>1 else RAD*2/.80/(2*math.tan(math.atan(36*asp/2/35)))
+    ZT=RAD*2/ .8074 /(2*math.tan(math.atan(36/asp/2/35))) if asp>1 else RAD*2/(2*(1920/36*50)/math.sqrt(LOOP['d']**2-1)/1080)/(2*math.tan(math.atan(36*asp/2/35)))      # portrait: the disc ends at exactly the opening cell's size
     def u(t,i):
         s=i/30
         for p in P: p.update(min(2.2,s*.72)); c=p.v[p.bi].mean(0); p.root.location=(-c[0],-c[1],0); p.root.rotation_euler=(0,0,0)
@@ -174,12 +174,12 @@ def _(asp):
 def _(asp):
     """A language model at work: six words go in on the left, activity passes from layer to layer, and on the third beat the predicted next word lights up.
     Rows are word positions, columns are layers. Links only run from earlier words to later ones, as in a real transformer."""
-    bpy.context.scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.0035,.0035,.0065,1); r=RS(7); WORDS=['make','an','edit','of','all','of']; NL,NP,NF=8,6,6; DX,DZ,DY=.76,.64,.44; X0=-3.72; ZT=2.90
-    X=lambda l:X0+l*DX; Z=lambda p:ZT-p*DZ; Y=lambda f:(f-(NF-1)/2)*DY
+    bpy.context.scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.0035,.0035,.0065,1); r=RS(7); WORDS=['make','an','edit','of','all','of']; NL,NP,NF=8,6,6; DX,DZ,DY=.76,.64,.44; X0=-3.72; ZT=2.90; TALL=asp<1; SX,SZ=1.0,.335; ZL=1.1725
+    X=lambda l:X0+l*DX; Z=lambda p:ZT-p*DZ; at=(lambda l,p,f:(X(l),Y(f),Z(p))) if not TALL else (lambda l,p,f:((p-2.5)*SX,Y(f),ZL-l*SZ)); Y=lambda f:(f-(NF-1)/2)*DY      # portrait: words across the top, layers run downwards
     # one shader for everything: dark until the wave front passes, a bright crest, then each unit keeps its own activation
     def live(name,base,keep,crest):
         m=bpy.data.materials.new(name); m.use_nodes=True; t=m.node_tree; b_=next(n for n in t.nodes if n.type=='BSDF_PRINCIPLED'); b_.inputs['Base Color'].default_value=(.045,.05,.07,1); b_.inputs['Roughness'].default_value=.35
-        g=nd(t,'NewGeometry'); sx=nd(t,'SeparateXYZ'); t.links.new(g.outputs['Position'],sx.inputs[0]); w=nd(t,'Value'); d=nd(t,'Math',operation='SUBTRACT'); t.links.new(w.outputs[0],d.inputs[0]); t.links.new(sx.outputs['X'],d.inputs[1]); a=nd(t,'Attribute'); a.attribute_name='act'
+        g=nd(t,'NewGeometry'); sx=nd(t,'SeparateXYZ'); t.links.new(g.outputs['Position'],sx.inputs[0]); w=nd(t,'Value'); d=nd(t,'Math',operation='ADD' if TALL else 'SUBTRACT'); t.links.new(w.outputs[0],d.inputs[0]); t.links.new(sx.outputs['Z' if TALL else 'X'],d.inputs[1]); a=nd(t,'Attribute'); a.attribute_name='act'
         lit=nd(t,'MapRange',interpolation_type='SMOOTHSTEP'); lit.inputs[1].default_value=-.15; lit.inputs[2].default_value=.75; t.links.new(d.outputs[0],lit.inputs[0]); q=nd(t,'Math',operation='DIVIDE'); q.inputs[1].default_value=.50; t.links.new(d.outputs[0],q.inputs[0]); q2=nd(t,'Math',operation='MULTIPLY'); t.links.new(q.outputs[0],q2.inputs[0]); t.links.new(q.outputs[0],q2.inputs[1]); q3=nd(t,'Math',operation='MULTIPLY'); q3.inputs[1].default_value=-1; t.links.new(q2.outputs[0],q3.inputs[0]); cr=nd(t,'Math',operation='EXPONENT'); t.links.new(q3.outputs[0],cr.inputs[0])
         k1=nd(t,'Math',operation='MULTIPLY'); t.links.new(lit.outputs[0],k1.inputs[0]); t.links.new(a.outputs['Fac'],k1.inputs[1]); k2=nd(t,'Math',operation='MULTIPLY_ADD'); k2.inputs[1].default_value=keep; k2.inputs[2].default_value=base; t.links.new(k1.outputs[0],k2.inputs[0]); c1=nd(t,'Math',operation='MULTIPLY_ADD'); c1.inputs[1].default_value=.75; c1.inputs[2].default_value=.25; t.links.new(a.outputs['Fac'],c1.inputs[0]); c2=nd(t,'Math',operation='MULTIPLY'); t.links.new(cr.outputs[0],c2.inputs[0]); t.links.new(c1.outputs[0],c2.inputs[1]); c3=nd(t,'Math',operation='MULTIPLY_ADD'); c3.inputs[1].default_value=crest; t.links.new(c2.outputs[0],c3.inputs[0]); t.links.new(k2.outputs[0],c3.inputs[2])
         mx=nd(t,'Mix'); mx.data_type='RGBA'; ci=[i for i in mx.inputs if i.type=='RGBA']; ci[0].default_value=(1,.23,.06,1); ci[1].default_value=(1,.70,.40,1); t.links.new(c2.outputs[0],mx.inputs[0]); t.links.new([o_ for o_ in mx.outputs if o_.type=='RGBA'][0],b_.inputs['Emission Color']); t.links.new(c3.outputs[0],b_.inputs['Emission Strength']); return m,w.outputs[0]
@@ -191,7 +191,7 @@ def _(asp):
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3,radius=1); io=bpy.context.object; iv=np.array([v.co[:] for v in io.data.vertices]); fi=[tuple(q.vertices) for q in io.data.polygons]; bpy.data.objects.remove(io); V=[];F=[];A=[]
     for l in range(NL):
         for p in range(NP):
-            for f in range(NF): n=len(V)*len(iv); V.append(iv*(.058+.040*act[l,p,f])+(X(l),Y(f),Z(p))); F+=[tuple(n+i for i in q) for q in fi]; A+=[act[l,p,f]]*len(iv)
+            for f in range(NF): n=len(V)*len(iv); V.append(iv*(.058+.040*act[l,p,f])+at(l,p,f)); F+=[tuple(n+i for i in q) for q in fi]; A+=[act[l,p,f]]*len(iv)
     mn,wn=live('unit',.085,2.1,7.5); cloud('units',np.concatenate(V),F,A,mn)
     EV_=[];EF=[];EA=[]
     def link(a,b,rad,s):
@@ -201,25 +201,27 @@ def _(asp):
         for j in range(5): EF.append((n+j,n+(j+1)%5,n+5+(j+1)%5,n+5+j))
     for l in range(NL-1):
         for p in range(NP):
-            for f in range(NF): link((X(l),Y(f),Z(p)),(X(l+1),Y(f),Z(p)),.0065,.35*act[l,p,f]+.05)
+            for f in range(NF): link(at(l,p,f),at(l+1,p,f),.0065,.35*act[l,p,f]+.05)
             for q in range(p):
-                for _ in range(3): f,g_=r.randint(NF),r.randint(NF); link((X(l),Y(f),Z(q)),(X(l+1),Y(g_),Z(p)),.0060,act[l,q,f]*act[l+1,p,g_]*1.1+.03)
-    for f in range(NF): link((X(NL-1),Y(f),Z(NP-1)),(X(NL-1)+.42,0,Z(NP-1)),.0085,.9)      # only the last word's row produces the next word
+                for _ in range(3): f,g_=r.randint(NF),r.randint(NF); link(at(l,q,f),at(l+1,p,g_),.0060,act[l,q,f]*act[l+1,p,g_]*1.1+.03)
+    for f in range(NF): link(at(NL-1,NP-1,f),(X(NL-1)+.42,0,Z(NP-1)) if not TALL else (2.5*SX,0,ZL-(NL-1)*SZ-.30),.0085,.9)      # only the last word's row produces the next word
     ml,wl=live('link',.030,1.25,3.6); cloud('links',np.array(EV_),EF,EA,ml)
     fo=bpy.data.fonts.load(os.path.abspath('fonts/inter-tight-800.ttf'))
     def word(tx,size,loc,al,col,st):
         c=bpy.data.curves.new('w','FONT'); c.body=tx; c.font=fo; c.size=size; c.align_x=al; c.align_y='CENTER'; c.extrude=.015*size; o=bpy.data.objects.new('w',c); bpy.context.collection.objects.link(o); o.location=loc; o.rotation_euler=(math.pi/2,0,0); m=mat('w'+tx,(0,0,0),1.0,emit=col,estr=st); next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED').inputs['Specular IOR Level'].default_value=0; c.materials.append(m); return o,next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED').inputs['Emission Strength']
-    IN=[word(w_,.54,(X0-.56,0,Z(p)-.02),'RIGHT',(1,.88,.74),1.0) for p,w_ in enumerate(WORDS)]; OUT,oe=word('humanity',.93,(X(NL-1)+.58,0,Z(NP-1)-.02),'LEFT',(1,.42,.15),0)
+    IN=[word(w_,.54,(X0-.56,0,Z(p)-.02),'RIGHT',(1,.88,.74),1.0) if not TALL else word(w_,.44,((p-2.5)*SX+(.10 if p==0 else 0),0,ZL+.48),'CENTER',(1,.88,.74),1.0) for p,w_ in enumerate(WORDS)]; OUT,oe=word('humanity',.93,(X(NL-1)+.58,0,Z(NP-1)-.02),'LEFT',(1,.42,.15),0) if not TALL else word('humanity',1.0,(2.5*SX+.26,0,ZL-(NL-1)*SZ-.68),'RIGHT',(1,.42,.15),0)
     # far behind: words from this film, the human writing a model learns from
     BG=[]
     for w_ in ('fire writing pyramid stonehenge law bronze temple empire mosaic army mountain republic cross arena city book voyage tapestry crusade khan gold plague bible ocean fresco island globe gravity freedom revolution vaccine railway telegraph light flight trench tank vote penicillin crash depression airship ruins harbor winter beach flag atom peace nation sound helix summit satellite orbit crisis dream moon wall telescope web station tower desert phone booster virus helicopter refuge deep field'.split()*3):
-        o,_e=word(w_,r.uniform(.34,.95),(r.uniform(-15,17),r.uniform(8,24),r.uniform(-6.5,9.5)),'CENTER',(.42,.50,.78),r.uniform(.035,.11)); BG.append((o,o.location.copy(),r.uniform(.5,1.4)))
-    area((-5,-7,5),620,4,(.50,.62,1)); area((7,-6,-2),240,3,(.8,.7,1)); cam=camera(44 if asp>1 else 26); cam.data.dof.use_dof=True; cam.data.dof.aperture_fstop=.17
+        o,_e=word(w_,r.uniform(.34,.95),(r.uniform(-15,17),r.uniform(8,24),r.uniform(-6.5,9.5)) if not TALL else (r.uniform(-9,9),r.uniform(8,24),r.uniform(-21,9)),'CENTER',(.42,.50,.78),r.uniform(.035,.11)); BG.append((o,o.location.copy(),r.uniform(.5,1.4)))
+    area((-5,-7,5),620,4,(.50,.62,1)); area((7,-6,-2),240,3,(.8,.7,1)); cam=camera(44); cam.data.dof.use_dof=True; cam.data.dof.aperture_fstop=.17
     def u(t,i):
-        w=lerp(X0-1.6,X(NL-1)+1.0,ease(min(1,max(0,(i-1)/26.0)))); wn.default_value=w; wl.default_value=w
+        w=lerp(X0-1.6,X(NL-1)+1.0,ease(min(1,max(0,(i-1)/26.0)))) if not TALL else lerp(-ZL-1.3,-(ZL-(NL-1)*SZ)+1.0,ease(min(1,max(0,(i-1)/26.0)))); wn.default_value=w; wl.default_value=w
         for k,(o,e) in enumerate(IN): e.default_value=1.15+1.5*math.exp(-((i-k*.8)/2.2)**2)
         z=i-24; oe.default_value=0 if z<-1.2 else lerp(0,4.6,min(1,(z+1.2)/1.2))*(1+.7*math.exp(-max(0,z)/3.0)); k=1e-4 if z<-1.2 else 1+.10*math.exp(-max(0,z)/2.6)-.10*max(0,-z/1.2); OUT.scale=(k,k,k)
         for o,p0,v in BG: o.location.x=p0.x+v*(t-.5)*1.6
-        L=(lerp(-2.6,.5,ease(t)),lerp(-15.2,-14.2,t),lerp(3.4,2.3,t)); T_=(lerp(-.10,.05,t),0,.42); look(cam,L,T_,lerp(-1.4,.8,t)); cam.data.dof.focus_distance=(Vector(L)-Vector(T_)).length-.3
+        L=(lerp(-2.6,.5,ease(t)),lerp(-15.2,-14.2,t),lerp(3.4,2.3,t)); T_=(lerp(-.10,.05,t),0,.42)
+        if TALL: L=(lerp(-2.3,1.3,ease(t)),lerp(-14.3,-13.4,t),lerp(2.7,1.5,t)); T_=(lerp(.02,.10,t),0,lerp(.02,-.02,t))
+        look(cam,L,T_,lerp(-1.4,.8,t)); cam.data.dof.focus_distance=(Vector(L)-Vector(T_)).length-.3
     return u,[]
 if __name__=='__main__': run(sys.argv[1:])

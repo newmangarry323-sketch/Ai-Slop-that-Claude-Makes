@@ -131,5 +131,23 @@ event(9.5,'1 APRIL 2026','ARTEMIS II',[S(I('art_lift1'),3,(.5,.50,1.0),(.5,.42,1
 event(6.5,'6 APRIL 2026','252,756 MILES FROM EARTH',[S(I('media/nasa/art002e013361.jpg'),3,(.5,.52,1.05),(.5,.50,1.20),g=N(NAT,con=1.08)),S(I('media/nasa/art002e009288.jpg'),4,(.5,.60,1.0),(.5,.55,1.22),g=N(SP,con=1.12)),S(I('media/nasa/art002e021110.jpg'),4,(.45,.5,1.0),(.56,.5,1.18),g=N(SP,con=1.12)),S(I('media/nasa/art002e009276.jpg'),2,(.42,.5,1.0),(.46,.5,1.10),g=N(SP,con=1.12))],sub='THE FARTHEST HUMANS HAVE EVER BEEN',era='now')
 event(8,'8.3 BILLION OF US','TODAY',[S(Q('crowd'),16,(.5,.5,1.0),(.5,.5,1.0),ez='lin',g=N(D3,punch=.4,pulse=.35,shake=.25,bloom=1.0,bri=1.12,lift=(36,9,.55)),fx='soft')],sub='EACH FIGURE IS ONE MILLION PEOPLE',era='now')
 event(8,'8.3 BILLION OF US','TODAY',[S(Q('crowd'),16,(.5,.5,1.0),(.5,.5,1.0),start=95,rate=0,ez='lin',g=N(SP,punch=0,pulse=.22,shake=0,sat=1.0,con=1.0),fx='soft earthx',tag='PHOTO · REID WISEMAN / NASA, 2 APRIL 2026')],sub='SEEN BY THE ARTEMIS II CREW, 2 APRIL 2026',era='now')
+# ================= PORTRAIT (9:16) =================
+# Same cut, same frames. Stills are framed automatically from the landscape framing (engine.vframe); these need a hand: {key: [per appearance: None | (from, to)]}
+VF=dict(impact=[((.5,.5,1.0),(.5,.545,1.20))],tiktaalik=[((.70,.5,1.0),(.29,.5,1.03),'io')],lucyw=[((.5,.215,1.75),(.5,.37,1.0))],jesusw=[((.5,.5,1.0),(.5,.38,1.20))],sennedjem=[((.29,.5,1.0),(.64,.5,1.03),'io')],cuneiform=[((.46,.42,1.0),(.53,.5,1.25))],issus=[None,((.275,.46,1.8),(.285,.47,2.05)),((.69,.40,1.8),(.68,.41,2.05))],
+ pollice=[((.36,.5,1.0),(.43,.5,1.08)),((.335,.54,1.5),(.33,.53,1.75))],genghis=[((.5,.48,1.0),(.5,.44,1.08))],adam2=[((.42,.5,1.0),(.47,.5,1.06)),None],fleming=[None,((.60,.71,1.85),(.62,.70,2.15))],empire=[((.36,.5,1.0),(.40,.47,1.15)),((.36,.49,1.6),(.34,.47,1.42))],
+ gagarin=[((.5,.44,1.06),(.5,.41,1.14))],a11launch=[((.5,.64,1.10),(.5,.5,1.0))],jobs=[((.5,.5,1.0),(.5,.5,1.05))],nehru2=[((.36,.5,1.0),(.21,.42,1.36))])
+if VERT:
+    seen={}
+    for x in SH:
+        k=name_of(x); i=seen[k]=seen.get(k,-1)+1
+        if x.src.startswith('img:') and k in VF and VF[k][i]: x.v=VF[k][i][:2]; x.ez=(VF[k][i]+(x.ez,))[2]
+        if k in('lucyw','jesusw'): x.vs='img:'+k[:-1]                       # the landscape cut pads these tall pictures; portrait shows them whole
+        if k=='tiktaalik': x.vw=.56; x.fx=''                              # its pan replaces the whip, which flickered over the bright sand
+        if k=='impact': x.vw=.50                                            # keeps the white-hot glow above the date instead of behind it
+        if k=='flyer': x.v=((.483,.5,1.0),(.483,.5,1.0))                      # keeps Wilbur, running at the wingtip, inside the frame
+        if k=='a11launch': x.vm='full'
+        if k=='jobs': x.vw=.46                                              # shallower window, so the whole word on the screen fits
+        if k in('trin1','trin2','trin3','trin4','hiroshima','blackhole','jobs','f9land','art_ir','art_sep','deepfield') or k.startswith('media/nasa/art002e0') and 'e013361' not in k: x.g={**x.g,'tail':1}
+        if k in('iwojima','mandela_b'): x.g={**x.g,'tail':.8}
 assert EV[-1]['f1']==TOTAL,(EV[-1]['f1'],TOTAL)
 for b in (32,64,96,128,160,192,224,256,288): assert any(e['f0']==b*BEAT for e in EV),b

@@ -1,7 +1,7 @@
 """Photosensitivity check after WCAG 2.3.1 / ITU-R BT.1702: a flash is a pair of opposing changes of >=10 % relative luminance (darker state <80 %)
 happening together over a block of at least 1/3 x 1/3 of the picture. More than three in any one second fails. Saturated-red flashes are counted the same way."""
 import subprocess as sp, sys, numpy as np
-F=sys.argv[1]; w,h=192,108; p=sp.Popen(['ffmpeg','-v','error','-i',F,'-vf',f'scale={w}:{h}:flags=area','-f','rawvideo','-pix_fmt','rgb24','-'],stdout=sp.PIPE)
+F=sys.argv[1]; w,h=(192,108) if (lambda a,b:a>b)(*map(int,sp.run(['ffprobe','-v','error','-select_streams','v','-show_entries','stream=width,height','-of','csv=p=0',F],capture_output=True,text=True).stdout.strip().split(',')[:2])) else (108,192); p=sp.Popen(['ffmpeg','-v','error','-i',F,'-vf',f'scale={w}:{h}:flags=area','-f','rawvideo','-pix_fmt','rgb24','-'],stdout=sp.PIPE)
 LIN=np.array([(c/255/12.92 if c/255<=.04045 else ((c/255+.055)/1.055)**2.4) for c in range(256)],np.float32); bw,bh=w//3,h//3; X=range(0,w-bw+1,bw//4); Y=range(0,h-bh+1,bh//4); A=[];Rr=[]
 while True:
     b=p.stdout.read(w*h*3)
@@ -25,4 +25,4 @@ def transitions(S,th,dark):
     return out
 def worst(tr): c=np.vstack([np.zeros((1,n),int),np.cumsum(tr,0)]); return np.array([(c[t+1]-c[max(0,t-29)]).max() for t in range(T)])
 for name,S_,th,dk in(('luminance',A,.10,.80),('saturated red',Rr,20,1e9)):
-    m=worst(transitions(S_,th,dk)); bad=np.where(m>6)[0]; print(f'{name}: worst second has {m.max()} transitions = {m.max()/2:.1f} flashes (limit 3) at {m.argmax()/30:.1f}s |','FAIL' if len(bad) else 'PASS',[ (round(q[0]/30,1),round(q[-1]/30,1)) for q in np.split(bad,np.where(np.diff(bad)>1)[0]+1)] if len(bad) else '')
+    m=worst(transitions(S_,th,dk)); bad=np.where(m>6)[0]; near=np.where(m>=5)[0]; near=[round(q[-1]/30,1) for q in np.split(near,np.where(np.diff(near)>1)[0]+1)] if len(near) else 'none'; print(f'{name}: worst second has {m.max()} transitions = {m.max()/2:.1f} flashes (limit 3) at {m.argmax()/30:.1f}s |','FAIL' if len(bad) else 'PASS',[ (round(q[0]/30,1),round(q[-1]/30,1)) for q in np.split(bad,np.where(np.diff(bad)>1)[0]+1)] if len(bad) else '','| seconds with 2.5 or more:',near)
