@@ -170,4 +170,56 @@ def _(asp):
         for x,gn in EMS: x.default_value=lerp(.0,5.2,min(1,max(0,(q-.35)/.6))**1.5)*gn
         look(cam,(0,back,h),(0,back+.001+13*b+.02,1.15*b),0)
     return u,[]
+@scene('mind',36,20,.3)
+def _(asp):
+    """A language model at work: six words go in on the left, activity passes from layer to layer, and on the third beat the predicted next word lights up.
+    Rows are word positions, columns are layers. Links only run from earlier words to later ones, as in a real transformer."""
+    bpy.context.scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.0035,.0035,.0065,1); r=RS(7); WORDS=['make','an','edit','of','all','of']; NL,NP,NF=8,6,6; DX,DZ,DY=.76,.64,.44; X0=-3.72; ZT=2.90
+    X=lambda l:X0+l*DX; Z=lambda p:ZT-p*DZ; Y=lambda f:(f-(NF-1)/2)*DY
+    # one shader for everything: dark until the wave front passes, a bright crest, then each unit keeps its own activation
+    def live(name,base,keep,crest):
+        m=bpy.data.materials.new(name); m.use_nodes=True; t=m.node_tree; b_=next(n for n in t.nodes if n.type=='BSDF_PRINCIPLED'); b_.inputs['Base Color'].default_value=(.045,.05,.07,1); b_.inputs['Roughness'].default_value=.35
+        g=nd(t,'NewGeometry'); sx=nd(t,'SeparateXYZ'); t.links.new(g.outputs['Position'],sx.inputs[0]); w=nd(t,'Value'); d=nd(t,'Math',operation='SUBTRACT'); t.links.new(w.outputs[0],d.inputs[0]); t.links.new(sx.outputs['X'],d.inputs[1]); a=nd(t,'Attribute'); a.attribute_name='act'
+        lit=nd(t,'MapRange',interpolation_type='SMOOTHSTEP'); lit.inputs[1].default_value=-.15; lit.inputs[2].default_value=.75; t.links.new(d.outputs[0],lit.inputs[0]); q=nd(t,'Math',operation='DIVIDE'); q.inputs[1].default_value=.50; t.links.new(d.outputs[0],q.inputs[0]); q2=nd(t,'Math',operation='MULTIPLY'); t.links.new(q.outputs[0],q2.inputs[0]); t.links.new(q.outputs[0],q2.inputs[1]); q3=nd(t,'Math',operation='MULTIPLY'); q3.inputs[1].default_value=-1; t.links.new(q2.outputs[0],q3.inputs[0]); cr=nd(t,'Math',operation='EXPONENT'); t.links.new(q3.outputs[0],cr.inputs[0])
+        k1=nd(t,'Math',operation='MULTIPLY'); t.links.new(lit.outputs[0],k1.inputs[0]); t.links.new(a.outputs['Fac'],k1.inputs[1]); k2=nd(t,'Math',operation='MULTIPLY_ADD'); k2.inputs[1].default_value=keep; k2.inputs[2].default_value=base; t.links.new(k1.outputs[0],k2.inputs[0]); c1=nd(t,'Math',operation='MULTIPLY_ADD'); c1.inputs[1].default_value=.75; c1.inputs[2].default_value=.25; t.links.new(a.outputs['Fac'],c1.inputs[0]); c2=nd(t,'Math',operation='MULTIPLY'); t.links.new(cr.outputs[0],c2.inputs[0]); t.links.new(c1.outputs[0],c2.inputs[1]); c3=nd(t,'Math',operation='MULTIPLY_ADD'); c3.inputs[1].default_value=crest; t.links.new(c2.outputs[0],c3.inputs[0]); t.links.new(k2.outputs[0],c3.inputs[2])
+        mx=nd(t,'Mix'); mx.data_type='RGBA'; ci=[i for i in mx.inputs if i.type=='RGBA']; ci[0].default_value=(1,.23,.06,1); ci[1].default_value=(1,.70,.40,1); t.links.new(c2.outputs[0],mx.inputs[0]); t.links.new([o_ for o_ in mx.outputs if o_.type=='RGBA'][0],b_.inputs['Emission Color']); t.links.new(c3.outputs[0],b_.inputs['Emission Strength']); return m,w.outputs[0]
+    def cloud(name,V,F,A,m): o=mesh_obj(name,V,F,m); at=o.data.attributes.new('act','FLOAT','POINT'); at.data.foreach_set('value',np.asarray(A,np.float32)); return o
+    act=np.zeros((NL,NP,NF))
+    for l in range(NL):
+        for p in range(NP):
+            for f in range(NF): act[l,p,f]=min(1,(r.uniform(0,1)**2.2)*(.75+.75*(p==NP-1)*l/(NL-1))+.05)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3,radius=1); io=bpy.context.object; iv=np.array([v.co[:] for v in io.data.vertices]); fi=[tuple(q.vertices) for q in io.data.polygons]; bpy.data.objects.remove(io); V=[];F=[];A=[]
+    for l in range(NL):
+        for p in range(NP):
+            for f in range(NF): n=len(V)*len(iv); V.append(iv*(.058+.040*act[l,p,f])+(X(l),Y(f),Z(p))); F+=[tuple(n+i for i in q) for q in fi]; A+=[act[l,p,f]]*len(iv)
+    mn,wn=live('unit',.085,2.1,7.5); cloud('units',np.concatenate(V),F,A,mn)
+    EV_=[];EF=[];EA=[]
+    def link(a,b,rad,s):
+        a,b=np.array(a,float),np.array(b,float); d=b-a; d/=np.linalg.norm(d); u=np.cross(d,(0,0,1.)); u/=np.linalg.norm(u)+1e-9; v=np.cross(d,u); n=len(EV_)
+        for e in(a,b):
+            for j in range(5): c=2*math.pi*j/5; EV_.append(e+rad*(math.cos(c)*u+math.sin(c)*v)); EA.append(s)
+        for j in range(5): EF.append((n+j,n+(j+1)%5,n+5+(j+1)%5,n+5+j))
+    for l in range(NL-1):
+        for p in range(NP):
+            for f in range(NF): link((X(l),Y(f),Z(p)),(X(l+1),Y(f),Z(p)),.0065,.35*act[l,p,f]+.05)
+            for q in range(p):
+                for _ in range(3): f,g_=r.randint(NF),r.randint(NF); link((X(l),Y(f),Z(q)),(X(l+1),Y(g_),Z(p)),.0060,act[l,q,f]*act[l+1,p,g_]*1.1+.03)
+    for f in range(NF): link((X(NL-1),Y(f),Z(NP-1)),(X(NL-1)+.42,0,Z(NP-1)),.0085,.9)      # only the last word's row produces the next word
+    ml,wl=live('link',.030,1.25,3.6); cloud('links',np.array(EV_),EF,EA,ml)
+    fo=bpy.data.fonts.load(os.path.abspath('fonts/inter-tight-800.ttf'))
+    def word(tx,size,loc,al,col,st):
+        c=bpy.data.curves.new('w','FONT'); c.body=tx; c.font=fo; c.size=size; c.align_x=al; c.align_y='CENTER'; c.extrude=.015*size; o=bpy.data.objects.new('w',c); bpy.context.collection.objects.link(o); o.location=loc; o.rotation_euler=(math.pi/2,0,0); m=mat('w'+tx,(0,0,0),1.0,emit=col,estr=st); next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED').inputs['Specular IOR Level'].default_value=0; c.materials.append(m); return o,next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED').inputs['Emission Strength']
+    IN=[word(w_,.54,(X0-.56,0,Z(p)-.02),'RIGHT',(1,.88,.74),1.0) for p,w_ in enumerate(WORDS)]; OUT,oe=word('humanity',.93,(X(NL-1)+.58,0,Z(NP-1)-.02),'LEFT',(1,.42,.15),0)
+    # far behind: words from this film, the human writing a model learns from
+    BG=[]
+    for w_ in ('fire writing pyramid stonehenge law bronze temple empire mosaic army mountain republic cross arena city book voyage tapestry crusade khan gold plague bible ocean fresco island globe gravity freedom revolution vaccine railway telegraph light flight trench tank vote penicillin crash depression airship ruins harbor winter beach flag atom peace nation sound helix summit satellite orbit crisis dream moon wall telescope web station tower desert phone booster virus helicopter refuge deep field'.split()*3):
+        o,_e=word(w_,r.uniform(.34,.95),(r.uniform(-15,17),r.uniform(8,24),r.uniform(-6.5,9.5)),'CENTER',(.42,.50,.78),r.uniform(.035,.11)); BG.append((o,o.location.copy(),r.uniform(.5,1.4)))
+    area((-5,-7,5),620,4,(.50,.62,1)); area((7,-6,-2),240,3,(.8,.7,1)); cam=camera(44 if asp>1 else 26); cam.data.dof.use_dof=True; cam.data.dof.aperture_fstop=.17
+    def u(t,i):
+        w=lerp(X0-1.6,X(NL-1)+1.0,ease(min(1,max(0,(i-1)/26.0)))); wn.default_value=w; wl.default_value=w
+        for k,(o,e) in enumerate(IN): e.default_value=1.15+1.5*math.exp(-((i-k*.8)/2.2)**2)
+        z=i-24; oe.default_value=0 if z<-1.2 else lerp(0,4.6,min(1,(z+1.2)/1.2))*(1+.7*math.exp(-max(0,z)/3.0)); k=1e-4 if z<-1.2 else 1+.10*math.exp(-max(0,z)/2.6)-.10*max(0,-z/1.2); OUT.scale=(k,k,k)
+        for o,p0,v in BG: o.location.x=p0.x+v*(t-.5)*1.6
+        L=(lerp(-2.6,.5,ease(t)),lerp(-15.2,-14.2,t),lerp(3.4,2.3,t)); T_=(lerp(-.10,.05,t),0,.42); look(cam,L,T_,lerp(-1.4,.8,t)); cam.data.dof.focus_distance=(Vector(L)-Vector(T_)).length-.3
+    return u,[]
 if __name__=='__main__': run(sys.argv[1:])

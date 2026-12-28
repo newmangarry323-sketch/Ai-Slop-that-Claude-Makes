@@ -9,6 +9,7 @@
 - **The Vietnam War** is dated from 1955, which the U.S. National Archives gives as the U.S. government's official start. Other historians use 1954 or 1959.
 - **The 19th Amendment** is worded "Votes for women · U.S." because, as the National Archives points out, many women were still kept from voting for decades afterwards.
 - **Death tolls** are rounded estimates from the linked institutions. Hiroshima estimates range from roughly 70,000 to 140,000; the film uses the estimate that runs to the end of 1945.
+- **"Claude is released" (14 March 2023)** was added at the request of the person who commissioned the film. Claude, an AI made by Anthropic, also made this edit, so treat the entry as you would any author writing about themselves. The date is confirmed by an independent news report from the same day. The first version had finished training in summer 2022 and was held back, according to TIME, which is why the caption says *released* and not *created*. The scene is an illustration: a real model has far more layers and units, and it works on fragments of words as well as whole ones.
 - **65 armed conflicts in 2025** counts conflicts with a state on at least one side, as defined by the Uppsala Conflict Data Program.
 
 ## About the sources

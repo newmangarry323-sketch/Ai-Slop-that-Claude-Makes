@@ -135,7 +135,7 @@ Studio yet, so check the Output window on the first run.
 ![Frames from the film](humanity-edit/docs/contact-sheet.jpg)
 
 A beat-synced edit of the whole human story, from the first cells to the Artemis II crew
-looking back at Earth: 101 moments, 170 shots, and 38 3D scenes with motion-captured
+looking back at Earth: 102 moments, 171 shots, and 39 3D scenes with motion-captured
 people, a dogfight, the Battle of Britain, tanks and rockets.
 
 * every cut lands on the music, and the drops follow the bass line

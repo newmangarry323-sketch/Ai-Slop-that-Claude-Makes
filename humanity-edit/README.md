@@ -1,6 +1,6 @@
 # Humanity, in 128 seconds
 
-A beat-synced edit of the whole human story, from the first cells to the Artemis II crew looking back at Earth. It runs 2:08 at 1920×1080, 30 fps, and covers 101 moments in 170 shots, including 38 3D scenes built for the film.
+A beat-synced edit of the whole human story, from the first cells to the Artemis II crew looking back at Earth. It runs 2:08 at 1920×1080, 30 fps, and covers 102 moments in 171 shots, including 39 3D scenes built for the film.
 
 **The finished video is not in this repository.** The song ("VLONE" by Salem Slut) is copyrighted, so only the code, the cut list and the sources are here.
 
@@ -45,6 +45,7 @@ Three exercises, easiest first:
 - **What is real and what is not.** A small label in the bottom-right corner of every shot says what you are looking at: `PHOTO`, `PAINTING`, `3D SCAN`, `3D RECONSTRUCTION`. Reconstructions are never passed off as footage, and paintings show how a later artist imagined an event.
 - **The people in the 3D scenes** use real motion capture of people walking, running and climbing. Their faces are generic and depict nobody.
 - **The crowd at the end** has exactly 8,300 figures, one per million people alive. They start in everyday colours. As the camera climbs, those colours turn into the photo of Earth taken by the Artemis II crew.
+- **The edit includes its own maker.** The 2023 scene shows a language model reading the request that started this project ("make an edit of all of ...") and predicting the next word. It lights up on the third beat of the shot.
 - **It loops.** The Earth in the last frame has the same size and position as the cell in the first.
 - **War and loss** have red dates. Hiroshima and 9/11 are cut without flashes, shakes or zoom punches.
 

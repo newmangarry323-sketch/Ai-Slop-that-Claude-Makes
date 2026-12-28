@@ -150,7 +150,7 @@ NASA imagery is generally not copyrighted; its use here does not imply endorseme
 - **Mount Everest:** [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) (elevation data from SRTM and other public sources).
 - **Earth textures:** [Blue Marble Next Generation](https://commons.wikimedia.org/wiki/File:Blue_Marble_Next_Generation_%2B_topography_%2B_bathymetry.jpg) and [land, ocean, ice and cloud composite](https://commons.wikimedia.org/wiki/File:Land_ocean_ice_cloud_hires.jpg), NASA.
 - **Skies behind the aircraft:** [Aerial photography Burbach Hesse 02.jpg](https://commons.wikimedia.org/wiki/File:Aerial_photography_Burbach_Hesse_02.jpg), flightlog, CC BY 2.0; [10000 Ft.jpg](https://commons.wikimedia.org/wiki/File:10000_Ft.jpg), Brian Lopez, Public domain; [Breaking Line (137611703).jpeg](https://commons.wikimedia.org/wiki/File:Breaking_Line_%28137611703%29.jpeg), Valiant Art, CC BY 3.0; [Above the Clouds.jpg](https://commons.wikimedia.org/wiki/File:Above_the_Clouds.jpg), Arun Kulshreshtha, CC BY 3.0 us.
-- **Built from scratch for this film** from published dimensions: Spitfire, Heinkel He 111, Mitsubishi Zero, B-29, Sopwith Camel, Fokker Dr.I, Bell UH-1, Mark I tank, T-34, Edison's 1879 lamp, Sputnik, DNA, the cell, and all clothing, shields, rifles, ropes and terrain.
+- **Built from scratch for this film** from published dimensions: Spitfire, Heinkel He 111, Mitsubishi Zero, B-29, Sopwith Camel, Fokker Dr.I, Bell UH-1, Mark I tank, T-34, Edison's 1879 lamp, Sputnik, DNA, the cell, the language model, and all clothing, shields, rifles, ropes and terrain.
 
 ## Typefaces (all SIL Open Font License 1.1)
 

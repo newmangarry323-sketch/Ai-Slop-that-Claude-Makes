@@ -31,7 +31,7 @@ o += ['', '## Other 3D sources', '',
  '- **Mount Everest:** [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) (elevation data from SRTM and other public sources).',
  '- **Earth textures:** [Blue Marble Next Generation](' + M['bluemarble']['page'].replace('(', '%28').replace(')', '%29') + ') and [land, ocean, ice and cloud composite](' + M['bmclouds']['page'] + '), NASA.',
  '- **Skies behind the aircraft:** ' + '; '.join(f"[{clean(M[k]['title'])}]({M[k]['page'].replace('(', '%28').replace(')', '%29')}), {clean(M[k]['artist'])}, {M[k]['lic']}" for k in ('sky_cumulus', 'sky_moody', 'sky_deep', 'sky_tower')) + '.',
- '- **Built from scratch for this film** from published dimensions: Spitfire, Heinkel He 111, Mitsubishi Zero, B-29, Sopwith Camel, Fokker Dr.I, Bell UH-1, Mark I tank, T-34, Edison\'s 1879 lamp, Sputnik, DNA, the cell, and all clothing, shields, rifles, ropes and terrain.', '',
+ '- **Built from scratch for this film** from published dimensions: Spitfire, Heinkel He 111, Mitsubishi Zero, B-29, Sopwith Camel, Fokker Dr.I, Bell UH-1, Mark I tank, T-34, Edison\'s 1879 lamp, Sputnik, DNA, the cell, the language model, and all clothing, shields, rifles, ropes and terrain.', '',
  '## Typefaces (all SIL Open Font License 1.1)', '', 'The date changes typeface with the period: Old Standard TT, Cinzel, Grenze Gotisch, IM Fell Double Pica, Abril Fatface, Anton, Michroma, Inter Tight. Labels: Inter and JetBrains Mono.', '',
  '## Music', '', '"VLONE" by Salem Slut, ℗ 2026. **Not included in this repository.** Posting the finished film publicly needs the rights holder\'s permission.', '']
 if __name__ == '__main__':

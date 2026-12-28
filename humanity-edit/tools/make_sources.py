@@ -99,6 +99,7 @@ S = {
  'FLIGHT ON MARS': ['https://www.nasa.gov/news-release/nasas-ingenuity-mars-helicopter-succeeds-in-historic-first-flight/'],
  'RUSSIA INVADES UKRAINE': ['https://www.iwm.org.uk/history/contemporary-conflict/ukraine/how-putin-lost-in-10-days', 'https://www.history.com/this-day-in-history/february-24/russia-invades-ukraine'],
  'WEBB SEES THE DEEP UNIVERSE': ['https://www.nasa.gov/news-release/nasa-reveals-webb-telescopes-first-images-of-unseen-universe/'],
+ 'CLAUDE IS RELEASED': ['https://www.anthropic.com/news/introducing-claude', 'https://techcrunch.com/2023/03/14/anthropic-launches-claude-a-chatbot-to-rival-openais-chatgpt/', 'https://time.com/collections/time100-companies-2024/6980000/anthropic-2/', 'https://www.anthropic.com/research/tracing-thoughts-language-model', 'https://www.ibm.com/think/topics/large-language-models'],
  '65 ARMED CONFLICTS': ['https://www.uu.se/en/press/press-releases/2026/2026-06-09-ucdp-record-number-of-conflicts-between-states'],
  'T-MINUS': ['https://www.nasa.gov/news-release/liftoff-nasa-launches-astronauts-on-historic-artemis-moon-mission/'],
  'ARTEMIS II': ['https://www.nasa.gov/mission/artemis-ii/', 'https://www.nasa.gov/news-release/nasas-artemis-ii-mission-leaves-earth-orbit-for-flight-around-moon/'],
