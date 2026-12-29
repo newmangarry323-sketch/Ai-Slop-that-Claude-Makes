@@ -1,0 +1,25 @@
+{
+	"schemaVersion": 1,
+	"id": "rustdeathsound",
+	"version": "${version}",
+	"name": "Rust Death Sound",
+	"description": "Replaces the death sound of every player, you included, with the headshot sound from Rust. Client-side only.",
+	"authors": [
+		"newmangarry323-sketch"
+	],
+	"contributors": [
+		"Claude Code (Anthropic)"
+	],
+	"contact": {
+		"sources": "https://github.com/newmangarry323-sketch/Ai-Slop-that-Claude-Makes/tree/main/rust-death-sound-mod",
+		"issues": "https://github.com/newmangarry323-sketch/Ai-Slop-that-Claude-Makes/issues"
+	},
+	"license": "Unlicense",
+	"environment": "client",
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

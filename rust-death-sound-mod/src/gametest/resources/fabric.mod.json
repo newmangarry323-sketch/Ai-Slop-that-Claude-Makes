@@ -1,0 +1,17 @@
+{
+	"schemaVersion": 1,
+	"id": "rustdeathsound-test",
+	"version": "1.0.0",
+	"name": "Rust Death Sound tests",
+	"description": "Automated client game test for Rust Death Sound. Not shipped in the mod jar.",
+	"license": "Unlicense",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"io.github.newmangarry323sketch.rustdeathsound.test.DeathSoundClientGameTest"
+		]
+	},
+	"depends": {
+		"rustdeathsound": "*"
+	}
+}

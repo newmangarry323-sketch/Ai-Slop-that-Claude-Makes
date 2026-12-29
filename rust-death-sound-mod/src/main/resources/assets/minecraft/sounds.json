@@ -1,0 +1,9 @@
+{
+	"entity.player.death": {
+		"replace": true,
+		"subtitle": "subtitles.entity.player.death",
+		"sounds": [
+			"rustdeathsound:headshot"
+		]
+	}
+}
