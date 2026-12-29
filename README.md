@@ -28,6 +28,15 @@ Everything is in [`rust-building-mod/`](rust-building-mod/), including the ready
 `rust-building-1.1.0.jar` and a guide to playing and building it.
 
 
+## Rust Death Sound (Minecraft mod)
+
+A small **Fabric** mod for **Minecraft 26.3** that replaces the death sound of every player, you
+included, with the headshot sound from Rust. It is client-side only and separate from Rust Building.
+
+Everything is in [`rust-death-sound-mod/`](rust-death-sound-mod/), including the ready-to-use
+`rust-death-sound-1.0.0.jar`.
+
+
 ## SkarletOS (x86-64 hobby OS)
 
 <img src="skarletos/docs/logo/skarletos-logo-128.png" alt="SkarletOS logo" width="80" align="right">

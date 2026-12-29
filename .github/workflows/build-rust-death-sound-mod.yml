@@ -9,8 +9,6 @@ on:
     paths:
       - 'rust-death-sound-mod/**'
       - '.github/workflows/build-rust-death-sound-mod.yml'
-      # The committed jar comes out of this workflow; it needs no rebuild.
-      - '!rust-death-sound-mod/rust-death-sound-*.jar'
 
 permissions:
   contents: read
@@ -42,6 +40,15 @@ jobs:
 
       - name: Build
         run: ./gradlew build --stacktrace
+
+      # The mod has no compiled code, so the jar in the repo must hold exactly these files.
+      - name: Check that the committed jar matches the build
+        run: |
+          version=$(sed -n 's/^mod_version=//p' gradle.properties)
+          unzip -q "rust-death-sound-$version.jar" -d "$RUNNER_TEMP/committed"
+          unzip -q "build/libs/rust-death-sound-$version.jar" -d "$RUNNER_TEMP/built"
+          diff -r --exclude=META-INF "$RUNNER_TEMP/committed" "$RUNNER_TEMP/built"
+          echo "The committed jar matches."
 
       - uses: actions/upload-artifact@v7
         with:
