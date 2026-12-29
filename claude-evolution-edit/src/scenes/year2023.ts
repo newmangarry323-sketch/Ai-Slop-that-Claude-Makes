@@ -35,7 +35,8 @@ const longDate = (iso: string) => {
 
 /** Launch 1. A title page. The starburst grows by one step on every kick until it swallows the page. */
 export const first: Scene = {
-  id: "Claude",
+  id: "1. Claude",
+  color: CLAY,
   at: 0,
   len: 8,
   draw: (g, b) => {
@@ -163,7 +164,8 @@ const count = (n: number) =>
 
 /** Launch 2. 100,000 tokens, one cell each, read in from the top. Together they draw the 2. */
 export const second: Scene = {
-  id: "Claude 2",
+  id: "2. Claude 2",
+  color: CLAY,
   at: 8,
   len: 8,
   steady: true,
@@ -207,7 +209,8 @@ export const second: Scene = {
 
 /** Launch 3. The kick doubles; so does the pace. */
 export const instant: Scene = {
-  id: "Claude Instant 1.2",
+  id: "3. Claude Instant 1.2",
+  color: CLAY,
   at: 16,
   len: 8,
   draw: (g, b) => {
@@ -257,7 +260,8 @@ export const instant: Scene = {
 
 /** Launch 4. Drum roll: the second 100,000 cells arrive in sixteen chunks. */
 export const twoPages: Scene = {
-  id: "Claude 2.1",
+  id: "4. Claude 2.1",
+  color: CLAY,
   at: 24,
   len: 4,
   steady: true,
@@ -291,7 +295,8 @@ export const twoPages: Scene = {
 
 /** The music stops. Everything falls into a seed; the seed becomes a trillium in bud. Then half a beat of dark. */
 export const bud: Scene = {
-  id: "(bud)",
+  id: "the break: a bud",
+  color: LEAF,
   at: 28,
   len: 4,
   steady: true,

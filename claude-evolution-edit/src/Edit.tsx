@@ -2,7 +2,7 @@ import { Audio } from "@remotion/media";
 import { useLayoutEffect, useRef } from "react";
 import {
   AbsoluteFill,
-  Sequence,
+  Marker,
   getStaticFiles,
   staticFile,
   useCurrentFrame,
@@ -35,17 +35,11 @@ export const EditVideo: React.FC = () => {
     <AbsoluteFill style={{ backgroundColor: "#FAF9F5" }}>
       <Picture />
       {hasSong ? <Audio src={staticFile("clip.wav")} /> : null}
-      {/* Empty, named markers: they label the timeline in Remotion Studio so you can find each launch. */}
+      {/* Markers draw nothing. They label the timeline in Remotion Studio so you can jump to any launch. */}
       {SCENES.map((s) => (
-        <Sequence
-          key={s.id}
-          name={s.id}
-          layout="none"
-          from={Math.round(s.at * secondsPerBeat * FPS)}
-          durationInFrames={Math.round(s.len * secondsPerBeat * FPS)}
-        >
-          {null}
-        </Sequence>
+        <Marker key={s.at} color={s.color} from={Math.round(s.at * secondsPerBeat * FPS)}>
+          {s.id}
+        </Marker>
       ))}
     </AbsoluteFill>
   );

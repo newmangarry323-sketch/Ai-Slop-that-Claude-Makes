@@ -8,7 +8,7 @@
  */
 import { type G, H, M, W, circle, fill, halftone, row, text, withClip } from "../engine/draw";
 import { hit, inExpo, lerp, span, track } from "../engine/math";
-import { type Inks } from "../engine/palette";
+import { INKS, type Inks } from "../engine/palette";
 import { type Launch, launch, prettyDate } from "../timeline";
 import type { Scene } from "./index";
 
@@ -95,7 +95,8 @@ export const card = (o: CardOpts): Scene => {
   // lettering starts moving a hair early so the downbeat frame is already full
   const EARLY = 0.07;
   return {
-    id: `${NAME} ${VER}`,
+    id: `${o.no}. ${o.name ?? n.name} ${o.version ?? n.version}`,
+    color: n.family === "mythos" ? INKS.mythos.type : INKS[n.family].flood,
     at: o.at,
     len,
     draw: (g, b) => {

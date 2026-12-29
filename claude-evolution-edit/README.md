@@ -72,6 +72,9 @@ npm run dev                                        # live preview in the browser
 npm run render                                     # writes out/claude-evolution.mp4
 ```
 
+In the preview, the coloured markers above the timeline are the launches: hover over one to see its name, click to
+jump there.
+
 Without the song everything still works, silently. On a machine without a graphics card, use
 `npm run render -- --gl=swangle` and expect roughly a quarter of an hour on four CPU cores.
 

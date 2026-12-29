@@ -23,7 +23,8 @@ const inkFor = (f: Launch["names"][number]["family"]) =>
 
 /** 29 rays, one per launch, one per sixteenth note: the whole history is one starburst. */
 export const wheel: Scene = {
-  id: "all 29",
+  id: "all 29 launches",
+  color: CLAY,
   at: 152,
   len: 8,
   steady: true,
@@ -103,6 +104,7 @@ export const wheel: Scene = {
 /** Last hit. The opening title page again, four years older and in flower. */
 export const end: Scene = {
   id: "end card",
+  color: CLAY,
   at: 160,
   len: 16,
   draw: (g, b) => {

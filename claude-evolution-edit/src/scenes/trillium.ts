@@ -58,7 +58,8 @@ const petal = (g: G, k: number, L: number, paint: number, nameOn: number, vein: 
 };
 
 export const bloom: Scene = {
-  id: "Claude 3 (Haiku, Sonnet, Opus)",
+  id: "5. Claude 3 (the drop)",
+  color: "#12925F",
   at: 32,
   len: 8,
   draw: (g, b) => {

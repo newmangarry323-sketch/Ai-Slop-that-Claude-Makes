@@ -10,7 +10,10 @@ import { bloom } from "./trillium";
 import { bud, first, instant, second, twoPages } from "./year2023";
 
 export type Scene = {
+  /** label on the Remotion Studio timeline: launch number and name */
   id: string;
+  /** colour of that label */
+  color?: string;
   /** first beat, counted from the start of the video */
   at: number;
   /** length in beats */

@@ -28,7 +28,8 @@ const { haiku, sonnet, opus, fable } = INKS;
  * pink, orange), so four full-screen cuts in 1.4 s do not strobe. The last one opens into Opus 4.6.
  */
 export const digits: Scene = {
-  id: "2026",
+  id: "2 - 0 - 2 - 6",
+  color: STAMEN,
   at: 92,
   len: 4,
   draw: (g, b) => {
@@ -56,7 +57,8 @@ export const digits: Scene = {
  * drawn as a court card: one figure, two heads. Turn it over and it is still the same card.
  */
 export const courtCard: Scene = {
-  id: "Fable 5 + Mythos 5",
+  id: "21. Fable 5 + Mythos 5",
+  color: fable.flood,
   at: 116,
   len: 4,
   draw: (g, b) => {
@@ -120,7 +122,8 @@ const half = (g: G, name: string, bg: string, ink: string, shade: string, w: num
 
 /** Fable 5.1 + Mythos 5.1: their text carries a watermark. Switch the lamp to ultraviolet and it glows. */
 export const ultraviolet: Scene = {
-  id: "Fable 5.1 + Mythos 5.1",
+  id: "24. Fable 5.1 + Mythos 5.1",
+  color: fable.flood,
   at: 128,
   len: 4,
   draw: (g, b) => {
@@ -280,7 +283,8 @@ export const makeSwarm = (): P[] => {
   });
 };
 export const fermat: Scene = {
-  id: "Fable 5.2 + Mythos 5.2",
+  id: "28. Fable 5.2 + Mythos 5.2",
+  color: fable.flood,
   at: 144,
   len: 4,
   draw: (g, b) => {
@@ -320,7 +324,8 @@ export const fermat: Scene = {
 
 /** The newest pair: an orange sun and a blue planet of fourteen bands, sharing one number. */
 export const newest: Scene = {
-  id: "Opus 5.6 + Sonnet 5.6",
+  id: "29. Opus 5.6 + Sonnet 5.6",
+  color: opus.flood,
   at: 148,
   len: 4,
   draw: (g, b) => {
