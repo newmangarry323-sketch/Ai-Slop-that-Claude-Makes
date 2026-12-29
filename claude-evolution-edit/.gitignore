@@ -1,0 +1,10 @@
+node_modules
+dist
+build
+out
+.DS_Store
+.env
+
+# The song belongs to S3RL. Keep it, and anything cut from it, out of this public repo.
+public/*
+!public/.gitkeep

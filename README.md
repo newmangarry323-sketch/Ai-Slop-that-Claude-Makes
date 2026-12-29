@@ -129,6 +129,29 @@ to how it works, troubleshooting and things to try changing. It has not been tes
 Studio yet, so check the Output window on the first run.
 
 
+## Every Claude, one edit (video)
+
+![Frames from the edit](claude-evolution-edit/docs/frames.jpg)
+
+A 60-second vertical edit of every Claude launch, from the first one on March 14, 2023 to
+Opus 5.6 and Sonnet 5.6 on December 21, 2026, cut to S3RL feat. Sara, "Trillium". All of it
+is drawn by code: no footage, nothing from an image generator.
+
+* the song's drop is a trillium opening, three petals for the three Claude 3 models, and the
+  fourteen launches of 2026 take one bar each
+* every family has its own colour and form: Haiku comes in 17 pieces (5-7-5), Sonnet in 14
+  parts, Opus as orchestras, records and suns
+* every date and fact on screen is listed with its source in the
+  [project README](claude-evolution-edit/README.md#dates-and-facts)
+* fast cuts and bright colour changes: see the
+  [note on flashing](claude-evolution-edit/README.md#flashing)
+
+**The song is not in the repo** (it's S3RL's), so to render it you need your own copy. Change
+the text, dates, colours or order in
+[`src/timeline.ts`](claude-evolution-edit/src/timeline.ts); the
+[README](claude-evolution-edit/README.md#change-it-yourself) shows where everything is.
+
+
 
 
 
